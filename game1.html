@@ -36,7 +36,18 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .skin-card.owned{border-color:rgba(125,249,255,0.3)}
 .skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
 .skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
+.skin-preview{width:74px;height:74px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative;overflow:visible}
+.skin-preview::before{content:'';position:absolute;inset:-10px;border-radius:50%;border:1.5px dashed currentColor;opacity:0.45;animation:skinOrbit 6s linear infinite;pointer-events:none}
+.skin-preview::after{content:'';position:absolute;inset:-22px;border-radius:50%;border:1px solid currentColor;opacity:0.2;animation:skinOrbit 9s linear infinite reverse;pointer-events:none}
+@keyframes skinOrbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* Variantes premium por skin para hacer cada preview único */
+.skin-preview.sk-aurora{background:conic-gradient(from 0deg,#00ffaa,#7df9ff,#9b59ff,#ff39b8,#00ffaa)!important;animation:pulseGlow 2.5s ease-in-out infinite,skinOrbit 8s linear infinite}
+.skin-preview.sk-singularity{box-shadow:0 0 0 2px rgba(255,0,68,0.6) inset,0 0 28px rgba(255,0,68,0.5)}
+.skin-preview.sk-solar-flare{box-shadow:0 0 22px rgba(255,200,0,0.7),0 0 40px rgba(255,120,0,0.4) inset}
+.skin-preview.sk-vortex-edge::before{border-style:dotted;border-width:2px}
+.skin-preview.sk-electric-blue::after{border-color:#7df9ff;animation-duration:1.4s}
+.skin-preview.sk-neon-lime{box-shadow:0 0 22px rgba(57,255,20,0.6),inset 0 0 10px rgba(0,0,0,0.6)}
+.skin-preview.sk-hot-pink::before{border-color:#ff77c6;border-style:double;border-width:3px}
 .skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
 .skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
 .skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
@@ -46,6 +57,28 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .level-card .lname{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:600}
 .level-card .lstars{font-size:15px;color:#ffd84d;letter-spacing:2px;margin-top:4px}
 .level-card .lnum{font-size:26px;font-weight:900;color:rgba(125,249,255,0.25)}
+
+/* CONTADOR DE LANZAMIENTO 3-2-1 SOBREIMPRESO EN PANTALLA */
+#hudCountdown{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(140px,28vw,300px);font-weight:900;color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35);pointer-events:none;display:none;font-family:system-ui,-apple-system,sans-serif;letter-spacing:-0.02em;z-index:60;will-change:transform,opacity;line-height:1}
+#hudCountdown.show{display:block}
+#hudCountdown.pulse-3{animation:countdownBeat 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35)}
+#hudCountdown.pulse-2{animation:countdownBeat 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ffd84d;text-shadow:0 0 35px rgba(255,216,77,0.95),0 0 70px rgba(255,216,77,0.6),0 0 110px rgba(255,216,77,0.35)}
+#hudCountdown.pulse-1{animation:countdownBeat 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ff39b8;text-shadow:0 0 35px rgba(255,57,184,0.95),0 0 70px rgba(255,57,184,0.6),0 0 110px rgba(255,57,184,0.35)}
+@keyframes countdownBeat{
+  0%{transform:translate(-50%,-50%) scale(0.35);opacity:0;filter:blur(8px)}
+  18%{transform:translate(-50%,-50%) scale(1.25);opacity:1;filter:blur(0)}
+  35%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  78%{transform:translate(-50%,-50%) scale(0.98);opacity:0.92}
+  100%{transform:translate(-50%,-50%) scale(0.7);opacity:0}
+}
+#countdownRing{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(220px,40vw,420px);height:clamp(220px,40vw,420px);border-radius:50%;border:3px solid rgba(125,249,255,0.45);box-shadow:0 0 40px rgba(125,249,255,0.25),inset 0 0 40px rgba(125,249,255,0.15);pointer-events:none;display:none;z-index:59}
+#countdownRing.show{display:block;animation:ringRotate 3s linear infinite}
+@keyframes ringRotate{
+  0%{transform:translate(-50%,-50%) rotate(0deg);border-color:rgba(125,249,255,0.45)}
+  33%{border-color:rgba(255,216,77,0.55)}
+  66%{border-color:rgba(255,57,184,0.6)}
+  100%{transform:translate(-50%,-50%) rotate(360deg);border-color:rgba(125,249,255,0.45)}
+}
 </style>
 </head>
 <body>
@@ -116,6 +149,10 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   </div>
 </div>
 
+<!-- CONTADOR REGRESIVO DE LANZAMIENTO 3-2-1 (OVERLAY ANIMADO LLAMATIVO) -->
+<div id="countdownRing"></div>
+<div id="hudCountdown">3</div>
+
 <!-- MINI MONITOR SUTIL DE FPS (ESTILO INTEGRADO PREMIUM) -->
 <div id="fpsCounter" style="position:absolute;bottom:12px;left:12px;font-family:monospace;font-size:11px;color:rgba(57,255,136,0.75);display:block;z-index:10;pointer-events:none;letter-spacing:1px;background:rgba(5,5,12,0.6);padding:3px 6px;border-radius:4px">
   FPS: --
@@ -182,6 +219,12 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+
+  // SISTEMA DE COOLDOWN POST-LANZAMIENTO 3-2-1 (Voz sintetizada y overlay animado)
+  launchCooldown: 0,           // ms restantes del contador
+  launchCooldownTotal: 3000,   // duración fija de 3 segundos
+  lastCountdownNumber: 0,      // último número locutado para evitar repeticiones
+  preferredVoice: null,        // voz Spanish cacheada de speechSynthesis
 
   audioCtx: null,
 
@@ -722,6 +765,151 @@ const G = {
     }
   },
 
+  // =========================================================================
+  // VOZ DE CUENTA REGRESIVA: usa Web Speech API si está disponible, con
+  // fallback a un sintetizador formántico (vocoder simple) basado en
+  // múltiples osciladores con frecuencias cercanas a formantes vocales.
+  // =========================================================================
+  loadPreferredVoice: function() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      var voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return;
+      // Preferir voz femenina en español por sonar más agradable y nítida
+      var match = voices.find(function(v) {
+        return /^es/i.test(v.lang) && /female|fem|mujer|elena|paulina|monica|lucia|sof[ií]a|helena/i.test(v.name);
+      });
+      if (!match) match = voices.find(function(v) { return /^es/i.test(v.lang); });
+      if (!match) match = voices[0];
+      this.preferredVoice = match || null;
+    } catch (e) { /* silent */ }
+  },
+
+  speakCountdown: function(n) {
+    // Camino primario: Web Speech API con voz española agradable
+    if ('speechSynthesis' in window) {
+      try {
+        if (!this.preferredVoice) this.loadPreferredVoice();
+        var u = new SpeechSynthesisUtterance(String(n));
+        u.lang = 'es-ES';
+        u.rate = 1.05;
+        u.pitch = 1.18;
+        u.volume = 1.0;
+        if (this.preferredVoice) u.voice = this.preferredVoice;
+        // Cancelar cualquier locución previa para evitar acumulación
+        try { window.speechSynthesis.cancel(); } catch (e) { /* silent */ }
+        window.speechSynthesis.speak(u);
+        // Acompañamos con un suave click sintético para garantizar feedback
+        // incluso si el TTS está silenciado en este dispositivo
+        this.synthVoiceCue(n);
+        return;
+      } catch (e) { /* fall back */ }
+    }
+    this.synthVoiceCue(n);
+  },
+
+  // Sintetizador formántico de respaldo (sonidos vocálicos digitales).
+  // Cada número tiene formantes característicos para sonar como una voz.
+  synthVoiceCue: function(n) {
+    if (!this.audioCtx) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    // Formantes aproximados (F1, F2, F3) para palabras españolas:
+    // 3 (tres) -> vocal /e/   2 (dos) -> vocal /o/   1 (uno) -> /u/+/o/
+    var formantTable = {
+      3: { f: [420, 1900, 2550], dur: 0.35, pitch: 0.96 },
+      2: { f: [520, 950, 2400],  dur: 0.32, pitch: 0.92 },
+      1: { f: [340, 720, 2300],  dur: 0.40, pitch: 1.0  }
+    };
+    var info = formantTable[n] || formantTable[3];
+    // Master gain con envolvente suave para sonar natural
+    var master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, t);
+    master.gain.exponentialRampToValueAtTime(0.42, t + 0.04);
+    master.gain.exponentialRampToValueAtTime(0.18, t + info.dur * 0.7);
+    master.gain.exponentialRampToValueAtTime(0.0001, t + info.dur);
+    master.connect(ctx.destination);
+    // Tres osciladores triangulares aproximan los formantes de una voz humana
+    var weights = [0.55, 0.32, 0.18];
+    for (var i = 0; i < info.f.length; i++) {
+      var osc = ctx.createOscillator();
+      var fGain = ctx.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(info.f[i] * info.pitch, t);
+      // Pequeño descenso final para imitar entonación natural decreciente
+      osc.frequency.exponentialRampToValueAtTime(info.f[i] * info.pitch * 0.94, t + info.dur);
+      fGain.gain.setValueAtTime(weights[i], t);
+      osc.connect(fGain);
+      fGain.connect(master);
+      osc.start(t);
+      osc.stop(t + info.dur + 0.02);
+    }
+    // Pequeño "tick" en la consonante inicial para definir la palabra
+    var tick = ctx.createOscillator();
+    var tickGain = ctx.createGain();
+    tick.type = 'square';
+    tick.frequency.setValueAtTime(2400, t);
+    tickGain.gain.setValueAtTime(0.0001, t);
+    tickGain.gain.exponentialRampToValueAtTime(0.18, t + 0.005);
+    tickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    tick.connect(tickGain);
+    tickGain.connect(ctx.destination);
+    tick.start(t);
+    tick.stop(t + 0.06);
+  },
+
+  // Avance del contador post-lanzamiento. Llamado cada frame con deltaMs.
+  updateCooldown: function(deltaMs) {
+    if (this.launchCooldown <= 0) return;
+    this.launchCooldown -= deltaMs;
+    var num = Math.ceil(this.launchCooldown / 1000);
+    if (num >= 1 && num <= 3 && num !== this.lastCountdownNumber) {
+      this.lastCountdownNumber = num;
+      this.speakCountdown(num);
+      this.flashCountdownDOM(num);
+    }
+    if (this.launchCooldown <= 0) {
+      this.launchCooldown = 0;
+      this.lastCountdownNumber = 0;
+      this.hideCountdownDOM();
+      if (this.orb && this.orb.alive) {
+        this.orb.grounded = true; // Ahora puede volver a tirar
+      }
+    }
+  },
+
+  flashCountdownDOM: function(n) {
+    var el = document.getElementById('hudCountdown');
+    var ring = document.getElementById('countdownRing');
+    if (!el) return;
+    el.textContent = n;
+    el.classList.add('show');
+    if (ring) ring.classList.add('show');
+    // Reiniciar la animación quitando y agregando la clase de pulso
+    el.classList.remove('pulse-1', 'pulse-2', 'pulse-3');
+    // Forzar reflow para reiniciar la animación CSS
+    void el.offsetWidth;
+    el.classList.add('pulse-' + n);
+  },
+
+  hideCountdownDOM: function() {
+    var el = document.getElementById('hudCountdown');
+    var ring = document.getElementById('countdownRing');
+    if (el) {
+      el.classList.remove('show', 'pulse-1', 'pulse-2', 'pulse-3');
+    }
+    if (ring) ring.classList.remove('show');
+  },
+
+  cancelCountdown: function() {
+    this.launchCooldown = 0;
+    this.lastCountdownNumber = 0;
+    this.hideCountdownDOM();
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* silent */ }
+    }
+  },
+
   save: function() {
     var data = {
       stardust: this.stardust,
@@ -780,6 +968,14 @@ const G = {
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
     document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
+
+    // Ocultar contador 3-2-1 al salir de PLAYING (pausa, menú, victoria, derrota)
+    if (s !== 'PLAYING') {
+      this.hideCountdownDOM();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) { /* silent */ }
+      }
+    }
     
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
@@ -839,9 +1035,10 @@ const G = {
       card.className = 'skin-card' + (equipped ? ' equipped' : owned ? ' owned' : ' locked');
 
       var preview = document.createElement('div');
-      preview.className = 'skin-preview';
+      preview.className = 'skin-preview sk-' + skin.id;
       preview.style.background = 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.65))';
       preview.style.setProperty('--glow-color', skin.colorCore);
+      preview.style.color = skin.colorCore; // usado por los pseudo-elementos (currentColor)
       card.appendChild(preview);
 
       var name = document.createElement('div');
@@ -912,6 +1109,7 @@ const G = {
 
   startLevel: function(idx) {
     this.initAudio();
+    this.cancelCountdown();   // Asegurar que cualquier contador previo se limpie
     this.currentLevel = idx;
     this.shots = 0;
     this.starsCollected = 0;
@@ -928,7 +1126,7 @@ const G = {
       y: lv.spawn.y * this.vH,
       vx: 0,
       vy: 0,
-      r: minDim * 0.021, 
+      r: minDim * 0.0294, // 0.021 base * 1.4 = personajes 0.4 más grandes (40% mayor presencia visual y de hitbox)
       alive: true,
       launched: false,
       grounded: true,
@@ -1008,6 +1206,7 @@ const G = {
     var total = starReward + perfect + 15;
     this.stardust += total;
 
+    this.cancelCountdown();   // Limpiar contador al ganar
     this.screenShake = 10;
 
     if (this.starsCollected > this.bestScores[this.currentLevel]) {
@@ -1067,6 +1266,7 @@ const G = {
   die: function() {
     if (!this.orb || !this.orb.alive) return;
     this.orb.alive = false;
+    this.cancelCountdown();   // Detener cualquier voz/overlay activo al morir
     this.sfx.death();
 
     this.screenShake = 15;
@@ -1228,13 +1428,23 @@ const G = {
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
-      orb.grounded = true;
-      orb.launched = false;
+      // Si el orbe estaba en vuelo, iniciar contador de 3s antes de poder relanzar.
+      // Si nunca fue lanzado (estado inicial del nivel), permitir tirar de inmediato.
+      if (orb.launched) {
+        orb.launched = false;
+        orb.grounded = false;        // Bloqueado durante el cooldown
+        this.launchCooldown = this.launchCooldownTotal;
+        this.lastCountdownNumber = 0;  // El primer número (3) será disparado en updateCooldown
+      } else {
+        orb.grounded = true;
+      }
     }
 
-    if (speed > 0.4) {
+    if (speed > 0.3) {
+      // Estela: captura una muestra por paso de física (60Hz) cuando hay movimiento real.
+      // El historial extendido (28 muestras) permite ~0.47s de cola fluida sin lag.
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      if (this.trail.length > 28) this.trail.shift();
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1272,11 +1482,12 @@ const G = {
     }
     this.particles = activeParticles;
 
-    // Desvanecer estela
+    // Desvanecer estela: fade lento (~30 frames de vida útil promedio) para una
+    // cola más continua y fluida sin acumular puntos antiguos
     var activeTrail = [];
     for (i = 0; i < this.trail.length; i++) {
       var t = this.trail[i];
-      t.life -= 0.05;
+      t.life -= 0.028;
       if (t.life > 0) activeTrail.push(t);
     }
     this.trail = activeTrail;
@@ -1663,58 +1874,104 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE PLASMA MULTI-CAPA (FLUIDA, LLAMATIVA Y OPTIMIZADA)
+    // Tres pasadas sobre UNA SOLA path Catmull-Rom suavizada con quadraticCurveTo:
+    //   (a) Halo gigante ultra-suave, (b) glow medio del color de skin, (c) núcleo blanco brillante.
+    // Esto produce una estela "viva" tipo plasma sin gastar draw calls extra ni gradientes.
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var trailLen = this.trail.length;
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
-      }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; // aditivo: glow se suma naturalmente
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
-      }
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
-          this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
-            color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
-          });
+      // Construir una sola path con curvas cuadráticas suaves (Bézier de paso medio)
+      // que pasan POR los puntos. Esto evita la oscilación tipo "diente de sierra".
+      var buildPath = function() {
+        ctx.beginPath();
+        var first = G.trail[0];
+        ctx.moveTo(first.x, first.y);
+        for (var k = 1; k < trailLen - 1; k++) {
+          var p0 = G.trail[k];
+          var p1 = G.trail[k + 1];
+          var midX = (p0.x + p1.x) * 0.5;
+          var midY = (p0.y + p1.y) * 0.5;
+          ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
         }
-      }
+        var last = G.trail[trailLen - 1];
+        ctx.lineTo(last.x, last.y);
+      };
 
+      // Pasada 1: HALO EXTERIOR (muy ancho, baja opacidad, color de skin)
+      buildPath();
+      ctx.strokeStyle = skin.colorTrail + '0.18)';
+      ctx.lineWidth = baseR * 2.6;
+      ctx.stroke();
+
+      // Pasada 2: GLOW MEDIO (ancho medio, opacidad media)
+      buildPath();
+      ctx.strokeStyle = skin.colorTrail + '0.45)';
+      ctx.lineWidth = baseR * 1.45;
+      ctx.stroke();
+
+      // Pasada 3: NÚCLEO BRILLANTE (estrecho, alta opacidad, color principal)
+      buildPath();
+      ctx.strokeStyle = skin.colorCore;
+      ctx.globalAlpha = 0.92;
+      ctx.lineWidth = baseR * 0.55;
+      ctx.stroke();
+
+      // Pasada 4: FILAMENTO BLANCO INCANDESCENTE (la "chispa" caliente del plasma)
+      buildPath();
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = baseR * 0.18;
+      ctx.stroke();
+
+      ctx.globalAlpha = 1.0;
       ctx.restore();
+
+      // Cabezas de plasma "afterimage" en los puntos más recientes con tamaño tapered.
+      // Solo 4 muestras finales para mantenerlo barato (≈ 4 fillRect baratos).
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var sampleCount = Math.min(4, trailLen);
+      for (i = 0; i < sampleCount; i++) {
+        var idx = trailLen - 1 - i;
+        if (idx < 0) break;
+        var tr = this.trail[idx];
+        var ageFactor = (i + 1) / sampleCount;        // 0..1 (más antiguo = mayor)
+        var puffR = baseR * (1.05 - ageFactor * 0.55) * tr.life;
+        if (puffR <= 0.5) continue;
+        ctx.fillStyle = skin.colorTrail + (0.32 * tr.life * (1 - ageFactor)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, puffR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Spawn moderado de chispas: solo si la pelota va rápido. Antes se generaban
+      // partículas en CADA punto del trail; ahora generamos como máximo 1 por frame
+      // a partir del punto más nuevo, lo que es ~10x más barato.
+      if (speed > 2 && Math.random() < 0.55) {
+        var lastPt = this.trail[trailLen - 1];
+        var perpX = -this.orb.vy;
+        var perpY = this.orb.vx;
+        var perpLen = Math.sqrt(perpX * perpX + perpY * perpY) || 1;
+        perpX /= perpLen; perpY /= perpLen;
+        var sideOffset = (Math.random() - 0.5) * baseR * 0.9;
+        this.particles.push({
+          x: lastPt.x + perpX * sideOffset,
+          y: lastPt.y + perpY * sideOffset,
+          vx: -this.orb.vx * 0.05 + (Math.random() - 0.5) * 1.2,
+          vy: -this.orb.vy * 0.05 + (Math.random() - 0.5) * 1.2,
+          life: 0.55,
+          color: skin.colorCore,
+          size: Math.random() * 2.0 + 1.0
+        });
+      }
     }
 
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
@@ -1835,14 +2092,18 @@ const G = {
         ctx.stroke();
       } 
       else if (skin.id === 'vortex-edge') {
-        var orbitAngle = Date.now() * 0.005;
-        var rOrbit = or * 1.45;
-        var mx = Math.cos(orbitAngle) * rOrbit;
-        var my = Math.sin(orbitAngle) * rOrbit;
-        ctx.fillStyle = '#0a0014';
-        ctx.strokeStyle = '#9b59ff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Tres satélites orbitales en lugar de uno solo (presencia más distintiva)
+        var orbitT = Date.now() * 0.005;
+        for (var sat = 0; sat < 3; sat++) {
+          var sa = orbitT + (sat / 3) * Math.PI * 2;
+          var rOrbit = or * 1.55;
+          var mx = Math.cos(sa) * rOrbit;
+          var my = Math.sin(sa) * rOrbit;
+          ctx.fillStyle = '#0a0014';
+          ctx.strokeStyle = '#9b59ff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
       } 
       else if (skin.id === 'solar-flare') {
         var flareCount = 10;
@@ -1878,6 +2139,67 @@ const G = {
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      else if (skin.id === 'neon-lime') {
+        // Lluvia digital tipo Matrix: 5 dígitos verticales que caen alrededor del orbe
+        var matrixT = Date.now() * 0.001;
+        ctx.fillStyle = 'rgba(57,255,20,0.85)';
+        ctx.font = Math.floor(or * 0.45) + 'px monospace';
+        ctx.textAlign = 'center';
+        for (var dgi = 0; dgi < 5; dgi++) {
+          var dx = Math.cos((dgi / 5) * Math.PI * 2 + matrixT * 0.3) * or * 1.3;
+          var dy = ((matrixT * 60 + dgi * 23) % (or * 2.4)) - or * 1.2;
+          var glyph = String.fromCharCode(48 + ((Math.floor(matrixT * 4) + dgi * 7) % 10));
+          ctx.globalAlpha = 0.55 + 0.4 * Math.sin(matrixT * 3 + dgi);
+          ctx.fillText(glyph, dx, dy);
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.textAlign = 'start';
+      }
+      else if (skin.id === 'hot-pink') {
+        // Pétalos rosados orbitando en doble anillo contrarrotante
+        var petalT = Date.now() * 0.002;
+        ctx.fillStyle = 'rgba(255,20,147,0.55)';
+        for (var pi = 0; pi < 6; pi++) {
+          var ang = (pi / 6) * Math.PI * 2 + petalT;
+          var px = Math.cos(ang) * or * 1.35;
+          var py = Math.sin(ang) * or * 1.35;
+          ctx.beginPath();
+          if (ctx.ellipse) ctx.ellipse(px, py, or * 0.18, or * 0.08, ang + Math.PI / 2, 0, Math.PI * 2);
+          else ctx.arc(px, py, or * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255,150,200,0.4)';
+        for (var pi2 = 0; pi2 < 4; pi2++) {
+          var ang2 = (pi2 / 4) * Math.PI * 2 - petalT * 1.4;
+          var px2 = Math.cos(ang2) * or * 1.65;
+          var py2 = Math.sin(ang2) * or * 1.65;
+          ctx.beginPath();
+          ctx.arc(px2, py2, or * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      else if (skin.id === 'aurora') {
+        // Halo aurora que cambia de matiz suavemente entre cian/verde/violeta
+        var aurT = Date.now() * 0.0015;
+        for (var auri = 0; auri < 3; auri++) {
+          var hue = (aurT * 30 + auri * 120) % 360;
+          ctx.strokeStyle = 'hsla(' + hue + ', 90%, 60%, ' + (0.45 - auri * 0.12) + ')';
+          ctx.lineWidth = 2.2 - auri * 0.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, or * (1.25 + auri * 0.18 + Math.sin(aurT * 2 + auri) * 0.06), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      else if (skin.id === 'default') {
+        // Anillo de eco pulsante sutil para no dejar al skin base sin identidad
+        var defT = Date.now() * 0.003;
+        var defPulse = (Math.sin(defT) + 1) / 2;       // 0..1
+        ctx.strokeStyle = 'rgba(125,249,255,' + (0.5 - defPulse * 0.45).toFixed(3) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, or * (1.05 + defPulse * 0.45), 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -2148,6 +2470,8 @@ const G = {
       if (this.accumulator >= this.dt) {
         this.accumulator = 0; 
       }
+      // Avance del contador 3-2-1 (post-lanzamiento). En ms reales.
+      this.updateCooldown(delta * 1000);
     }
 
     this.updateParticles();
@@ -2266,6 +2590,16 @@ const G = {
     var resumeAudio = function() { self.initAudio(); };
     document.addEventListener('click', resumeAudio, { once: false, passive: true });
     document.addEventListener('touchstart', resumeAudio, { once: false, passive: true });
+
+    // Cargar voz preferida en español para el contador (puede llegar asíncrona)
+    if ('speechSynthesis' in window) {
+      try {
+        self.loadPreferredVoice();
+        if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+          window.speechSynthesis.onvoiceschanged = function() { self.loadPreferredVoice(); };
+        }
+      } catch (e) { /* silent */ }
+    }
 
     this.canvas.addEventListener('mousedown', function(e) { self.onDown(e); });
     this.canvas.addEventListener('mousemove', function(e) { self.onMove(e); });
