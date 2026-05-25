@@ -46,6 +46,59 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .level-card .lname{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:600}
 .level-card .lstars{font-size:15px;color:#ffd84d;letter-spacing:2px;margin-top:4px}
 .level-card .lnum{font-size:26px;font-weight:900;color:rgba(125,249,255,0.25)}
+/* CUENTA REGRESIVA DE 4 SEGUNDOS */
+#countdownOverlay{position:absolute;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;z-index:80;pointer-events:none;background:radial-gradient(ellipse at center,rgba(125,249,255,0.05) 0%,rgba(0,0,0,0.35) 100%)}
+#countdownOverlay.active{display:flex}
+.countdown-num{font-size:clamp(140px,28vw,260px);font-weight:900;letter-spacing:-4px;line-height:1;text-shadow:0 0 60px rgba(125,249,255,0.85),0 0 120px rgba(125,249,255,0.5);will-change:transform,opacity;animation:countdownPulse 1s cubic-bezier(0.25,1.5,0.45,1) forwards;font-family:'Trebuchet MS',Arial,sans-serif}
+.countdown-num.go{font-size:clamp(80px,18vw,180px);letter-spacing:8px;color:#39ff88;text-shadow:0 0 60px rgba(57,255,136,0.95),0 0 120px rgba(57,255,136,0.6);animation:countdownGoBurst 0.6s cubic-bezier(0.25,1.5,0.45,1) forwards}
+.countdown-num.n4{color:#7df9ff}
+.countdown-num.n3{color:#ffd84d}
+.countdown-num.n2{color:#ff9c39}
+.countdown-num.n1{color:#ff3970}
+@keyframes countdownPulse{0%{transform:scale(0.3) rotate(-12deg);opacity:0;filter:blur(8px)}25%{transform:scale(1.15) rotate(0deg);opacity:1;filter:blur(0)}80%{transform:scale(1.0) rotate(0deg);opacity:1}100%{transform:scale(1.7) rotate(0deg);opacity:0;filter:blur(2px)}}
+@keyframes countdownGoBurst{0%{transform:scale(0.2);opacity:0;filter:blur(6px)}30%{transform:scale(1.3);opacity:1;filter:blur(0)}70%{transform:scale(1.05);opacity:1}100%{transform:scale(2.4);opacity:0}}
+#countdownRing{position:absolute;width:clamp(220px,42vw,400px);height:clamp(220px,42vw,400px);border-radius:50%;border:3px solid rgba(125,249,255,0.35);box-shadow:inset 0 0 60px rgba(125,249,255,0.25),0 0 80px rgba(125,249,255,0.4);animation:ringSpin 4s linear infinite}
+@keyframes ringSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+/* PANEL DE VICTORIA MEJORADO - DISEÑO INFANTIL Y LLAMATIVO */
+#victoryPanel{background:radial-gradient(ellipse at center,rgba(20,40,30,0.96) 0%,rgba(4,4,10,0.97) 70%);overflow:hidden}
+#victoryPanel::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 20% 30%,rgba(57,255,136,0.18) 0%,transparent 25%),radial-gradient(circle at 80% 70%,rgba(255,216,77,0.18) 0%,transparent 25%),radial-gradient(circle at 50% 50%,rgba(125,249,255,0.12) 0%,transparent 35%);pointer-events:none;animation:victoryBgPulse 4s ease-in-out infinite}
+@keyframes victoryBgPulse{0%,100%{opacity:0.7}50%{opacity:1}}
+.victory-trophy{width:140px;height:140px;position:relative;margin-bottom:14px;display:flex;align-items:center;justify-content:center}
+.trophy-cup{width:90px;height:90px;background:radial-gradient(circle at 35% 30%,#fff5b8,#ffd84d 45%,#ff9c00 80%,#a86600 100%);border-radius:50% 50% 40% 40%;box-shadow:0 0 50px rgba(255,216,77,0.7),0 0 100px rgba(255,216,77,0.4),inset -8px -10px 16px rgba(150,80,0,0.4),inset 6px 6px 14px rgba(255,255,255,0.6);position:relative;animation:trophyBounce 1.4s cubic-bezier(0.25,1.5,0.45,1) infinite}
+.trophy-cup::after{content:'★';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:46px;color:#fff;text-shadow:0 0 18px rgba(255,255,255,0.95);font-family:Arial,sans-serif}
+.trophy-rays{position:absolute;width:200px;height:200px;background:conic-gradient(from 0deg,transparent 0deg,rgba(255,216,77,0.55) 10deg,transparent 20deg,transparent 40deg,rgba(255,216,77,0.55) 50deg,transparent 60deg,transparent 80deg,rgba(255,216,77,0.55) 90deg,transparent 100deg,transparent 120deg,rgba(255,216,77,0.55) 130deg,transparent 140deg,transparent 160deg,rgba(255,216,77,0.55) 170deg,transparent 180deg,transparent 200deg,rgba(255,216,77,0.55) 210deg,transparent 220deg,transparent 240deg,rgba(255,216,77,0.55) 250deg,transparent 260deg,transparent 280deg,rgba(255,216,77,0.55) 290deg,transparent 300deg,transparent 320deg,rgba(255,216,77,0.55) 330deg,transparent 340deg);animation:raysSpin 6s linear infinite;pointer-events:none;filter:blur(0.5px);opacity:0.65}
+@keyframes raysSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+.victory-title{font-size:clamp(28px,6.5vw,52px) !important;animation:victoryTitleBounce 1.2s cubic-bezier(0.25,1.6,0.45,1)}
+@keyframes victoryTitleBounce{0%{opacity:0;transform:scale(0.5) rotate(-6deg)}50%{transform:scale(1.15) rotate(2deg)}100%{opacity:1;transform:scale(1)}}
+#victoryStars{display:flex;gap:18px;margin:8px 0 24px 0;justify-content:center}
+.vstar{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,0.9),rgba(255,216,77,0.9) 50%,rgba(180,100,0,0.9));color:#fff;text-shadow:0 0 12px rgba(255,255,255,0.95);box-shadow:0 0 25px rgba(255,216,77,0.85),inset -3px -4px 8px rgba(120,60,0,0.5),inset 3px 3px 6px rgba(255,255,255,0.6);transform:scale(0);animation:vstarPop 0.5s cubic-bezier(0.25,1.7,0.45,1) forwards}
+.vstar.empty{background:radial-gradient(circle at 35% 35%,rgba(80,80,90,0.5),rgba(40,40,50,0.5));box-shadow:inset 0 0 8px rgba(0,0,0,0.6);color:rgba(255,255,255,0.2);text-shadow:none;opacity:0.55}
+.vstar:nth-child(1){animation-delay:0.4s}
+.vstar:nth-child(2){animation-delay:0.7s}
+.vstar:nth-child(3){animation-delay:1.0s}
+@keyframes vstarPop{0%{transform:scale(0) rotate(-180deg)}60%{transform:scale(1.3) rotate(20deg)}100%{transform:scale(1) rotate(0)}}
+.victory-bonus-cards{display:flex;gap:12px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;max-width:90%}
+.bonus-card{background:linear-gradient(135deg,rgba(15,25,40,0.85),rgba(20,40,60,0.65));border:2px solid rgba(125,249,255,0.35);border-radius:14px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;min-width:105px;box-shadow:0 0 20px rgba(125,249,255,0.15),inset 0 0 15px rgba(125,249,255,0.06);opacity:0;transform:translateY(20px);animation:bonusCardSlide 0.4s cubic-bezier(0.25,1.4,0.45,1) forwards}
+.bonus-card:nth-child(1){animation-delay:1.2s;border-color:#ffd84d;box-shadow:0 0 20px rgba(255,216,77,0.3)}
+.bonus-card:nth-child(2){animation-delay:1.4s;border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.3)}
+.bonus-card:nth-child(3){animation-delay:1.6s;border-color:#ff39b8;box-shadow:0 0 20px rgba(255,57,184,0.3)}
+@keyframes bonusCardSlide{0%{opacity:0;transform:translateY(25px) scale(0.8)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.bonus-icon{font-size:26px;margin-bottom:4px;line-height:1;font-weight:900}
+.bonus-icon.gold{color:#ffd84d;text-shadow:0 0 12px rgba(255,216,77,0.85)}
+.bonus-icon.green{color:#39ff88;text-shadow:0 0 12px rgba(57,255,136,0.85)}
+.bonus-icon.pink{color:#ff39b8;text-shadow:0 0 12px rgba(255,57,184,0.85)}
+.bonus-label{font-size:9px;color:rgba(255,255,255,0.6);letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-top:2px}
+.bonus-value{font-size:20px;font-weight:900;color:#fff;letter-spacing:1px;margin-top:3px}
+.victory-total{margin:8px 0 22px 0;text-align:center;opacity:0;animation:totalAppear 0.6s cubic-bezier(0.25,1.4,0.45,1) 1.8s forwards}
+@keyframes totalAppear{0%{opacity:0;transform:scale(0.7)}100%{opacity:1;transform:scale(1)}}
+.total-label{font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.total-value{font-size:clamp(24px,5vw,38px);font-weight:900;color:#ffd84d;text-shadow:0 0 20px rgba(255,216,77,0.85);letter-spacing:2px;animation:totalGlow 2s ease-in-out infinite}
+@keyframes totalGlow{0%,100%{text-shadow:0 0 20px rgba(255,216,77,0.85)}50%{text-shadow:0 0 35px rgba(255,216,77,1.0),0 0 55px rgba(255,216,77,0.5)}}
+.victory-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;opacity:0;animation:totalAppear 0.5s ease-out 2.0s forwards}
+.victory-sparkle{position:absolute;pointer-events:none;color:#ffd84d;font-size:18px;animation:sparkleFloat 1.8s ease-out forwards;text-shadow:0 0 10px rgba(255,216,77,0.85)}
+@keyframes sparkleFloat{0%{opacity:0;transform:translateY(0) scale(0)}30%{opacity:1;transform:translateY(-30px) scale(1.2)}100%{opacity:0;transform:translateY(-90px) scale(0.4) rotate(180deg)}}
 </style>
 </head>
 <body>
@@ -84,13 +137,40 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   <button class="btn btn-red" onclick="G.setState('MENU')">VOLVER AL MENÚ</button>
 </div>
 
-<!-- PANEL DE VICTORIA -->
+<!-- PANEL DE VICTORIA - DISEÑO PREMIUM INFANTIL CON TROFEO Y CARDS DE BONUS -->
 <div id="victoryPanel" class="panel">
-  <div class="panel-title green">NIVEL COMPLETADO</div>
-  <div id="victoryStars" style="font-size:36px;margin:12px 0;letter-spacing:12px"></div>
-  <div id="victoryScore" style="font-size:15px;color:rgba(255,255,255,0.75);letter-spacing:2px;margin-bottom:28px;text-align:center;line-height:2.2"></div>
-  <button class="btn btn-green btn-large" id="nextLevelBtn" onclick="G.nextLevel()">SIGUIENTE NIVEL</button>
-  <button class="btn btn-cyan" onclick="G.setState('MENU')">MENÚ</button>
+  <div class="victory-trophy">
+    <div class="trophy-rays"></div>
+    <div class="trophy-cup"></div>
+  </div>
+  <div class="panel-title green victory-title">¡NIVEL COMPLETADO!</div>
+  <div id="victoryStars"></div>
+  <div class="victory-bonus-cards">
+    <div class="bonus-card">
+      <div class="bonus-icon gold">★</div>
+      <div class="bonus-label">ESTRELLAS</div>
+      <div class="bonus-value" id="bonusStarsVal">+0</div>
+    </div>
+    <div class="bonus-card">
+      <div class="bonus-icon green">✦</div>
+      <div class="bonus-label">PERFECTO</div>
+      <div class="bonus-value" id="bonusPerfectVal">+0</div>
+    </div>
+    <div class="bonus-card">
+      <div class="bonus-icon pink">◆</div>
+      <div class="bonus-label">BONUS BASE</div>
+      <div class="bonus-value" id="bonusBaseVal">+0</div>
+    </div>
+  </div>
+  <div class="victory-total">
+    <div class="total-label">RECOMPENSA TOTAL</div>
+    <div class="total-value" id="victoryTotalVal">+0 STARDUST</div>
+  </div>
+  <div id="victoryScore" style="display:none"></div>
+  <div class="victory-buttons">
+    <button class="btn btn-green btn-large" id="nextLevelBtn" onclick="G.nextLevel()">SIGUIENTE NIVEL</button>
+    <button class="btn btn-cyan" onclick="G.setState('MENU')">MENÚ</button>
+  </div>
 </div>
 
 <!-- PANEL DE DERROTA -->
@@ -116,6 +196,12 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   </div>
 </div>
 
+<!-- OVERLAY DE CUENTA REGRESIVA DE 4 SEGUNDOS -->
+<div id="countdownOverlay">
+  <div id="countdownRing"></div>
+  <div id="countdownNumber" class="countdown-num n4">4</div>
+</div>
+
 <!-- MINI MONITOR SUTIL DE FPS (ESTILO INTEGRADO PREMIUM) -->
 <div id="fpsCounter" style="position:absolute;bottom:12px;left:12px;font-family:monospace;font-size:11px;color:rgba(57,255,136,0.75);display:block;z-index:10;pointer-events:none;letter-spacing:1px;background:rgba(5,5,12,0.6);padding:3px 6px;border-radius:4px">
   FPS: --
@@ -134,7 +220,8 @@ const G = {
   W: 0,
   H: 0,
   dpr: 1,
-  baseDpr: 1.5, // DPR fijo ideal para máxima nitidez y rendimiento óptimo en GPUs móviles
+  baseDpr: 3.0, // DPR elevado para renderizado nítido 1080p+ (skins ultra-HD vectoriales)
+  qualityTier: 'high', // Nivel de calidad gráfica: 'high' = máxima nitidez, 'auto' = adaptativo
 
   // COORDENADAS VIRTUALES (Eliminan de raíz tirones, resets de nivel y adaptan el POV de forma espaciosa)
   vW: 1200,      
@@ -183,6 +270,37 @@ const G = {
   fpsFrames: 0,
   fpsLastTime: 0,
 
+  // GESTOR DE RENDIMIENTO ADAPTATIVO - Ajusta calidad según FPS medio para mantener fluidez
+  perfMgr: {
+    recentFps: [60, 60, 60, 60, 60, 60],
+    lowQuality: false,
+    particleBudget: 120,
+    trailLength: 10,
+    bgParticleCount: 45,
+    skipBgEvery: 1, // 1 = cada frame, 2 = cada 2 frames
+
+    update: function(fps) {
+      if (fps <= 0) return;
+      this.recentFps.shift();
+      this.recentFps.push(fps);
+      var sum = 0;
+      for (var i = 0; i < this.recentFps.length; i++) sum += this.recentFps[i];
+      var avg = sum / this.recentFps.length;
+      // Degradación adaptativa con histéresis
+      if (avg < 42 && !this.lowQuality) {
+        this.lowQuality = true;
+        this.particleBudget = 55;
+        this.trailLength = 6;
+        this.skipBgEvery = 2;
+      } else if (avg > 56 && this.lowQuality) {
+        this.lowQuality = false;
+        this.particleBudget = 120;
+        this.trailLength = 10;
+        this.skipBgEvery = 1;
+      }
+    }
+  },
+
   audioCtx: null,
 
   cache: null,
@@ -209,30 +327,43 @@ const G = {
     for (var si = 0; si < this.skins.length; si++) {
       var skin = this.skins[si];
       var cv = document.createElement('canvas');
-      cv.width = cv.height = 128;
+      // Resolución de caché elevada a 512x512 para nitidez 1080p+ en skins (vector ultra-HD)
+      cv.width = cv.height = 512;
       var cx = cv.getContext('2d');
-      var grad = cx.createRadialGradient(64, 64, 20, 64, 64, 64);
+      cx.imageSmoothingEnabled = true;
+      cx.imageSmoothingQuality = 'high';
+      // Halo exterior (escalado x4 vs versión anterior)
+      var grad = cx.createRadialGradient(256, 256, 80, 256, 256, 256);
       grad.addColorStop(0, skin.colorGlow.replace('0.22', '0.6'));
       grad.addColorStop(0.5, skin.colorGlow.replace('0.22', '0.12'));
       grad.addColorStop(1, 'transparent');
       cx.fillStyle = grad;
-      cx.beginPath(); cx.arc(64, 64, 64, 0, Math.PI * 2); cx.fill();
-      var sphereGrad = cx.createRadialGradient(50, 50, 4, 64, 64, 26);
+      cx.beginPath(); cx.arc(256, 256, 256, 0, Math.PI * 2); cx.fill();
+      // Esfera principal con gradientes radiales detallados
+      var sphereGrad = cx.createRadialGradient(200, 200, 16, 256, 256, 104);
       sphereGrad.addColorStop(0, '#ffffff');
       sphereGrad.addColorStop(0.4, skin.colorCore);
       sphereGrad.addColorStop(0.85, skin.colorTrail + '0.8)');
       sphereGrad.addColorStop(1, 'rgba(0,0,0,0.9)');
       cx.fillStyle = sphereGrad;
-      cx.beginPath(); cx.arc(64, 64, 26, 0, Math.PI * 2); cx.fill();
-      var shadowGrad = cx.createRadialGradient(72, 72, 0, 72, 72, 26);
+      cx.beginPath(); cx.arc(256, 256, 104, 0, Math.PI * 2); cx.fill();
+      // Sombra inferior derecha (profundidad 3D)
+      var shadowGrad = cx.createRadialGradient(288, 288, 0, 288, 288, 104);
       shadowGrad.addColorStop(0, 'rgba(0,0,0,0.3)');
       shadowGrad.addColorStop(1, 'transparent');
       cx.fillStyle = shadowGrad;
-      cx.beginPath(); cx.arc(64, 64, 26, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      cx.beginPath(); cx.arc(256, 256, 104, 0, Math.PI * 2); cx.fill();
+      // Reflejo especular brillante (highlight)
+      cx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       cx.beginPath();
-      if (cx.ellipse) cx.ellipse(54, 54, 12, 5, -Math.PI/4, 0, Math.PI*2);
-      else cx.arc(54, 54, 8, 0, Math.PI*2);
+      if (cx.ellipse) cx.ellipse(216, 216, 48, 20, -Math.PI/4, 0, Math.PI*2);
+      else cx.arc(216, 216, 32, 0, Math.PI*2);
+      cx.fill();
+      // Segundo highlight más sutil
+      cx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      cx.beginPath();
+      if (cx.ellipse) cx.ellipse(208, 232, 18, 6, -Math.PI/4, 0, Math.PI*2);
+      else cx.arc(208, 232, 12, 0, Math.PI*2);
       cx.fill();
       this.cache.orbs[skin.id] = cv;
     }
@@ -364,21 +495,37 @@ const G = {
 
   levels: [
     {
-      name: 'Primer Destello',
+      name: 'Génesis Estelar',
       par: 3,
-      spawn: { x: 0.12, y: 0.78 },
-      goal: { x: 0.88, y: 0.22, r: 0.035 },
-      stars: [{ x: 0.35, y: 0.55 }, { x: 0.55, y: 0.4 }, { x: 0.72, y: 0.3 }],
+      spawn: { x: 0.12, y: 0.86 },
+      goal: { x: 0.88, y: 0.14, r: 0.045 },
+      // MAPA ÚNICO NIVEL 1: Mandala de Bienvenida - Santuario simétrico floral con 5 bumpers en pétalo
+      // Diseño amigable de introducción sin agujeros negros ni zonas mortales
+      stars: [{ x: 0.5, y: 0.86 }, { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.14 }],
       walls: [
+        // Bordes externos
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
         { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.3, y: 0.35, w: 0.03, h: 0.35 }
+        // Cuatro brazos en cruz (santuario floral)
+        { x: 0.16, y: 0.32, w: 0.18, h: 0.025 },
+        { x: 0.66, y: 0.32, w: 0.18, h: 0.025 },
+        { x: 0.16, y: 0.65, w: 0.18, h: 0.025 },
+        { x: 0.66, y: 0.65, w: 0.18, h: 0.025 },
+        // Pilares verticales decorativos centrales
+        { x: 0.485, y: 0.18, w: 0.025, h: 0.13 },
+        { x: 0.485, y: 0.68, w: 0.025, h: 0.13 }
       ],
-      bumpers: [{ x: 0.5, y: 0.55, r: 0.035 }],
+      bumpers: [
+        { x: 0.5, y: 0.5, r: 0.05 },
+        { x: 0.26, y: 0.5, r: 0.028 },
+        { x: 0.74, y: 0.5, r: 0.028 },
+        { x: 0.5, y: 0.26, r: 0.028 },
+        { x: 0.5, y: 0.74, r: 0.028 }
+      ],
       blackHoles: [],
-      killZones: [{ x: 0.45, y: 0.85, w: 0.2, h: 0.03 }]
+      killZones: []
     },
     {
       name: 'Bulevar del Rebote',
@@ -610,48 +757,91 @@ const G = {
       ]
     },
     {
-      name: 'Singularidad Omega',
-      par: 8,
-      spawn: { x: 0.1, y: 0.9 },
-      goal: { x: 0.9, y: 0.1, r: 0.02 },
-      stars: [{ x: 0.5, y: 0.5 }, { x: 0.26, y: 0.4 }, { x: 0.74, y: 0.6 }],
+      name: 'Núcleo Omega',
+      par: 9,
+      spawn: { x: 0.08, y: 0.92 },
+      goal: { x: 0.92, y: 0.08, r: 0.028 },
+      // MAPA ÚNICO NIVEL FINAL: Templo Cuántico Octogonal - Mandala con singularidad central épica
+      // Octágono con 4 aberturas cardinales (acceso al núcleo gravitacional supremo)
+      stars: [{ x: 0.18, y: 0.5 }, { x: 0.82, y: 0.5 }, { x: 0.5, y: 0.5 }],
       walls: [
+        // Bordes externos
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
         { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.24, y: 0.1, w: 0.025, h: 0.48 },
-        { x: 0.74, y: 0.42, w: 0.025, h: 0.48 },
-        { x: 0.36, y: 0.28, w: 0.28, h: 0.035 },
-        { x: 0.36, y: 0.72, w: 0.28, h: 0.035 }
+        // Octágono interior (8 segmentos con aberturas cardinales para entrar al núcleo)
+        { x: 0.36, y: 0.32, w: 0.09, h: 0.025 },
+        { x: 0.55, y: 0.32, w: 0.09, h: 0.025 },
+        { x: 0.36, y: 0.655, w: 0.09, h: 0.025 },
+        { x: 0.55, y: 0.655, w: 0.09, h: 0.025 },
+        { x: 0.32, y: 0.36, w: 0.025, h: 0.09 },
+        { x: 0.32, y: 0.55, w: 0.025, h: 0.09 },
+        { x: 0.645, y: 0.36, w: 0.025, h: 0.09 },
+        { x: 0.645, y: 0.55, w: 0.025, h: 0.09 },
+        // Cuatro alas decorativas externas (brazos del templo cuántico)
+        { x: 0.04, y: 0.22, w: 0.18, h: 0.025 },
+        { x: 0.78, y: 0.22, w: 0.18, h: 0.025 },
+        { x: 0.04, y: 0.78, w: 0.18, h: 0.025 },
+        { x: 0.78, y: 0.78, w: 0.18, h: 0.025 }
       ],
       bumpers: [
-        { x: 0.18, y: 0.65, r: 0.024 },
-        { x: 0.82, y: 0.35, r: 0.024 },
-        { x: 0.5, y: 0.15, r: 0.026 },
-        { x: 0.5, y: 0.85, r: 0.026 }
+        { x: 0.18, y: 0.32, r: 0.024 },
+        { x: 0.82, y: 0.32, r: 0.024 },
+        { x: 0.18, y: 0.68, r: 0.024 },
+        { x: 0.82, y: 0.68, r: 0.024 },
+        { x: 0.5, y: 0.13, r: 0.026 },
+        { x: 0.5, y: 0.88, r: 0.026 }
       ],
       blackHoles: [
-        { x: 0.5, y: 0.5, r: 0.08, strength: 0.95 },
-        { x: 0.18, y: 0.22, r: 0.048, strength: 0.48 },
-        { x: 0.82, y: 0.78, r: 0.048, strength: 0.48 }
+        { x: 0.5, y: 0.5, r: 0.075, strength: 1.05 },
+        { x: 0.5, y: 0.18, r: 0.04, strength: 0.45 },
+        { x: 0.5, y: 0.82, r: 0.04, strength: 0.45 }
       ],
       killZones: [
-        { x: 0.265, y: 0.45, w: 0.47, h: 0.03 },
-        { x: 0.265, y: 0.55, w: 0.47, h: 0.03 },
-        { x: 0.02, y: 0.32, w: 0.14, h: 0.03 },
-        { x: 0.84, y: 0.68, w: 0.14, h: 0.03 }
+        { x: 0.04, y: 0.06, w: 0.12, h: 0.025 },
+        { x: 0.84, y: 0.94, w: 0.12, h: 0.025 },
+        { x: 0.04, y: 0.94, w: 0.12, h: 0.025 },
+        { x: 0.84, y: 0.06, w: 0.12, h: 0.025 }
       ]
     }
   ],
 
   // =========================================================================
-  // SISTEMA DE SINTETIZADOR DE AUDIO DIGITAL (BALANCING PREMIUM)
+  // SISTEMA DE SINTETIZADOR DE AUDIO PREMIUM v2.0
+  // Sonidos relajantes/satisfactorios con envolventes ADSR, filtros y reverb
   // =========================================================================
   initAudio: function() {
     if (!this.audioCtx) {
       try {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // Mixer maestro: limita el volumen global y previene clipping
+        this.masterGain = this.audioCtx.createGain();
+        this.masterGain.gain.value = 0.55;
+        // Compresor suave para que los sonidos no saturen
+        this.masterCompressor = this.audioCtx.createDynamicsCompressor();
+        this.masterCompressor.threshold.value = -10;
+        this.masterCompressor.knee.value = 8;
+        this.masterCompressor.ratio.value = 4;
+        this.masterCompressor.attack.value = 0.005;
+        this.masterCompressor.release.value = 0.12;
+        this.masterGain.connect(this.masterCompressor);
+        this.masterCompressor.connect(this.audioCtx.destination);
+        // Bus de reverb suave: delay de 90ms con feedback bajo (efecto "sala espacial")
+        this.reverbBus = this.audioCtx.createGain();
+        this.reverbBus.gain.value = 0.18;
+        var dly1 = this.audioCtx.createDelay(0.5);
+        dly1.delayTime.value = 0.09;
+        var dlyFb = this.audioCtx.createGain();
+        dlyFb.gain.value = 0.32;
+        var dlyFilter = this.audioCtx.createBiquadFilter();
+        dlyFilter.type = 'lowpass';
+        dlyFilter.frequency.value = 4200;
+        this.reverbBus.connect(dly1);
+        dly1.connect(dlyFilter);
+        dlyFilter.connect(dlyFb);
+        dlyFb.connect(dly1);
+        dlyFilter.connect(this.masterGain);
       } catch (e) { /* silent */ }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
@@ -661,64 +851,257 @@ const G = {
     }
   },
 
-  playTone: function(freq, duration, type, gain, delay) {
+  // Reproductor genérico con ADSR + filtro pasa-bajos + envío opcional a reverb
+  // params: { freq, type, gain, attack, decay, sustain, release, dur, delay,
+  //          filterFreq, filterQ, sweepTo, sweepTime, vibratoRate, vibratoDepth, reverb }
+  playSound: function(params) {
     if (!this.audioCtx) return;
     var ctx = this.audioCtx;
-    var t = ctx.currentTime + (delay || 0);
+    var t0 = ctx.currentTime + (params.delay || 0);
+    var freq = params.freq || 440;
+    var type = params.type || 'sine';
+    var attack = params.attack !== undefined ? params.attack : 0.005;
+    var decay = params.decay !== undefined ? params.decay : 0.05;
+    var sustainLvl = params.sustain !== undefined ? params.sustain : 0.5;
+    var release = params.release !== undefined ? params.release : 0.15;
+    var dur = params.dur !== undefined ? params.dur : 0.18;
+    var peak = (params.gain !== undefined ? params.gain : 0.4);
+    var sustainEnd = t0 + attack + decay + dur;
+    var endT = sustainEnd + release;
+
     var osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (params.sweepTo) {
+      var sweepEnd = t0 + (params.sweepTime || (attack + decay + dur));
+      osc.frequency.exponentialRampToValueAtTime(Math.max(params.sweepTo, 1), sweepEnd);
+    }
+
     var gn = ctx.createGain();
-    
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t);
-    
-    // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
-    gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
-    gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    
-    osc.connect(gn);
-    gn.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + duration);
+    // ADSR
+    gn.gain.setValueAtTime(0, t0);
+    gn.gain.linearRampToValueAtTime(peak, t0 + attack);
+    gn.gain.linearRampToValueAtTime(peak * sustainLvl, t0 + attack + decay);
+    gn.gain.setValueAtTime(peak * sustainLvl, sustainEnd);
+    gn.gain.exponentialRampToValueAtTime(0.0001, endT);
+
+    // Filtro pasa-bajos para suavizar (más relajante)
+    var filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = params.filterFreq || 5200;
+    filter.Q.value = params.filterQ || 0.7;
+
+    osc.connect(filter);
+    filter.connect(gn);
+    gn.connect(this.masterGain);
+    if (params.reverb && this.reverbBus) {
+      gn.connect(this.reverbBus);
+    }
+
+    // Vibrato opcional para vida orgánica
+    var vibOsc = null, vibGain = null;
+    if (params.vibratoDepth) {
+      vibOsc = ctx.createOscillator();
+      vibOsc.type = 'sine';
+      vibOsc.frequency.value = params.vibratoRate || 6;
+      vibGain = ctx.createGain();
+      vibGain.gain.value = params.vibratoDepth;
+      vibOsc.connect(vibGain);
+      vibGain.connect(osc.frequency);
+      vibOsc.start(t0);
+      vibOsc.stop(endT + 0.05);
+    }
+
+    osc.start(t0);
+    osc.stop(endT + 0.05);
+  },
+
+  // Compatibilidad con código previo (legacy)
+  playTone: function(freq, duration, type, gain, delay) {
+    this.playSound({
+      freq: freq, dur: duration * 0.6, type: type, gain: (gain || 0.4) * 1.4,
+      delay: delay || 0, attack: 0.004, decay: duration * 0.2,
+      sustain: 0.6, release: duration * 0.6, reverb: true
+    });
   },
 
   sfx: {
     launch: function() {
-      G.playTone(160, 0.15, 'sawtooth', 0.6, 0);
-      G.playTone(320, 0.18, 'sine', 0.65, 0.02);
-      G.playTone(640, 0.12, 'sine', 0.45, 0.04);
+      // Lanzamiento: "whoosh" suave con sweep ascendente cristalino + sub-bajo cálido
+      // Capa 1: Sub-bajo redondo (warm body)
+      G.playSound({
+        freq: 110, sweepTo: 220, sweepTime: 0.18, type: 'sine',
+        gain: 0.55, attack: 0.008, decay: 0.04, sustain: 0.6,
+        release: 0.22, dur: 0.12, filterFreq: 1800, reverb: true
+      });
+      // Capa 2: Tono medio brillante con vibrato sutil (cuerpo melódico)
+      G.playSound({
+        freq: 440, sweepTo: 880, sweepTime: 0.22, type: 'triangle',
+        gain: 0.35, attack: 0.005, decay: 0.06, sustain: 0.4,
+        release: 0.28, dur: 0.1, filterFreq: 4500,
+        vibratoRate: 9, vibratoDepth: 8, reverb: true, delay: 0.01
+      });
+      // Capa 3: Brillo cristalino agudo (sparkle)
+      G.playSound({
+        freq: 1760, sweepTo: 2640, sweepTime: 0.18, type: 'sine',
+        gain: 0.18, attack: 0.003, decay: 0.05, sustain: 0.2,
+        release: 0.18, dur: 0.06, filterFreq: 7000, reverb: true, delay: 0.02
+      });
     },
     bounce: function() {
-      G.playTone(740, 0.05, 'triangle', 0.55);
-      G.playTone(1150, 0.04, 'sine', 0.4, 0.01);
+      // Rebote: campana de cristal corta y satisfactoria
+      G.playSound({
+        freq: 880, type: 'sine', gain: 0.42,
+        attack: 0.001, decay: 0.04, sustain: 0.0, release: 0.12,
+        dur: 0.02, filterFreq: 6500, reverb: true
+      });
+      G.playSound({
+        freq: 1320, type: 'triangle', gain: 0.22,
+        attack: 0.001, decay: 0.03, sustain: 0.0, release: 0.1,
+        dur: 0.02, delay: 0.005, filterFreq: 8000, reverb: true
+      });
     },
     star: function() {
-      G.playTone(523.25, 0.08, 'sine', 0.55);
-      G.playTone(659.25, 0.08, 'sine', 0.55, 0.05);
-      G.playTone(783.99, 0.08, 'sine', 0.55, 0.10);
-      G.playTone(1046.50, 0.16, 'sine', 0.65, 0.15);
+      // Recoger estrella: arpegio mágico ascendente brillante (Do-Mi-Sol-Do octava)
+      var notes = [523.25, 659.25, 783.99, 1046.50];
+      for (var i = 0; i < notes.length; i++) {
+        G.playSound({
+          freq: notes[i], type: 'sine', gain: 0.36,
+          attack: 0.004, decay: 0.05, sustain: 0.45,
+          release: 0.32, dur: 0.05, delay: i * 0.045,
+          filterFreq: 6000, reverb: true
+        });
+        // Capa armónica de octava para efecto cristalino
+        G.playSound({
+          freq: notes[i] * 2, type: 'triangle', gain: 0.14,
+          attack: 0.004, decay: 0.06, sustain: 0.3,
+          release: 0.28, dur: 0.05, delay: i * 0.045,
+          filterFreq: 8500, reverb: true
+        });
+      }
+      // Brillo final: armónico de tintineo
+      G.playSound({
+        freq: 2093, type: 'sine', gain: 0.18,
+        attack: 0.002, decay: 0.04, sustain: 0.2,
+        release: 0.5, dur: 0.04, delay: 0.18,
+        filterFreq: 9000, reverb: true
+      });
     },
     victory: function() {
-      G.playTone(523, 0.12, 'sine', 0.55);
-      G.playTone(659, 0.12, 'sine', 0.55, 0.08);
-      G.playTone(784, 0.12, 'sine', 0.55, 0.16);
-      G.playTone(1047, 0.28, 'triangle', 0.6, 0.24);
+      // Fanfarria de victoria: acorde mayor ascendente con final triunfal sostenido
+      var melody = [
+        { f: 523.25, d: 0.0,  l: 0.14 }, // C5
+        { f: 659.25, d: 0.1,  l: 0.14 }, // E5
+        { f: 783.99, d: 0.2,  l: 0.14 }, // G5
+        { f: 1046.5, d: 0.32, l: 0.5  }, // C6 (sostenido final)
+        { f: 1318.5, d: 0.32, l: 0.5  }  // E6 (armonía superior)
+      ];
+      for (var i = 0; i < melody.length; i++) {
+        G.playSound({
+          freq: melody[i].f, type: 'triangle', gain: 0.42,
+          attack: 0.01, decay: 0.06, sustain: 0.7,
+          release: 0.45, dur: melody[i].l, delay: melody[i].d,
+          filterFreq: 5500, reverb: true
+        });
+        // Octava grave que da cuerpo (bass)
+        G.playSound({
+          freq: melody[i].f * 0.5, type: 'sine', gain: 0.28,
+          attack: 0.012, decay: 0.08, sustain: 0.6,
+          release: 0.4, dur: melody[i].l, delay: melody[i].d,
+          filterFreq: 2200, reverb: true
+        });
+      }
+      // Brillo cristalino final (sparkle de coronación)
+      setTimeout(function() {
+        for (var s = 0; s < 6; s++) {
+          G.playSound({
+            freq: 1500 + s * 220, type: 'sine', gain: 0.12,
+            attack: 0.002, decay: 0.05, sustain: 0.2,
+            release: 0.4, dur: 0.04, delay: s * 0.03,
+            filterFreq: 9000, reverb: true
+          });
+        }
+      }, 600);
     },
     death: function() {
-      G.playTone(250, 0.22, 'sawtooth', 0.6);
-      G.playTone(170, 0.22, 'sawtooth', 0.5, 0.1);
-      G.playTone(85, 0.32, 'square', 0.55, 0.2);
+      // Muerte: descenso melancólico (no estridente) con cola de eco
+      G.playSound({
+        freq: 440, sweepTo: 110, sweepTime: 0.45, type: 'sine',
+        gain: 0.55, attack: 0.005, decay: 0.1, sustain: 0.5,
+        release: 0.5, dur: 0.4, filterFreq: 2200, reverb: true
+      });
+      G.playSound({
+        freq: 220, sweepTo: 55, sweepTime: 0.6, type: 'sine',
+        gain: 0.32, attack: 0.008, decay: 0.12, sustain: 0.4,
+        release: 0.5, dur: 0.45, delay: 0.05, filterFreq: 1400, reverb: true
+      });
     },
     bumper: function() {
-      G.playTone(440, 0.07, 'square', 0.65);
-      G.playTone(660, 0.06, 'sawtooth', 0.45, 0.02);
+      // Bumper: rebote elástico y juguetón (campanita doble)
+      G.playSound({
+        freq: 660, sweepTo: 990, sweepTime: 0.04, type: 'sine',
+        gain: 0.5, attack: 0.001, decay: 0.04, sustain: 0.3,
+        release: 0.16, dur: 0.04, filterFreq: 6500, reverb: true
+      });
+      G.playSound({
+        freq: 1320, type: 'triangle', gain: 0.28,
+        attack: 0.002, decay: 0.04, sustain: 0.15,
+        release: 0.12, dur: 0.03, delay: 0.02,
+        filterFreq: 8500, reverb: true
+      });
     },
     buy: function() {
-      // Arpegio retro-futurista ascendente nítido y altamente satisfactorio
-      G.playTone(523.25, 0.08, 'sine', 0.75, 0);     // C5
-      G.playTone(659.25, 0.08, 'sine', 0.75, 0.04);  // E5
-      G.playTone(783.99, 0.08, 'sine', 0.75, 0.08);  // G5
-      G.playTone(1046.50, 0.12, 'sine', 0.8, 0.12);   // C6
-      G.playTone(1318.51, 0.3, 'triangle', 0.7, 0.16); // E6
+      // Compra: arpegio cristalino ascendente (más mágico y satisfactorio)
+      var notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+      for (var i = 0; i < notes.length; i++) {
+        G.playSound({
+          freq: notes[i], type: 'sine', gain: 0.42,
+          attack: 0.004, decay: 0.06, sustain: 0.5,
+          release: 0.4, dur: 0.06, delay: i * 0.05,
+          filterFreq: 6500, reverb: true
+        });
+        G.playSound({
+          freq: notes[i] * 2, type: 'triangle', gain: 0.14,
+          attack: 0.004, decay: 0.06, sustain: 0.3,
+          release: 0.35, dur: 0.06, delay: i * 0.05,
+          filterFreq: 9000, reverb: true
+        });
+      }
+    },
+    // Tick de cuenta regresiva (notas 4, 3, 2, 1)
+    countdownTick: function(num) {
+      // num=4 más grave, num=1 más agudo (escala ascendente para tensión creciente)
+      var pitches = { 4: 392, 3: 440, 2: 494, 1: 587 }; // G4, A4, B4, D5
+      var freq = pitches[num] || 440;
+      G.playSound({
+        freq: freq, type: 'sine', gain: 0.5,
+        attack: 0.002, decay: 0.05, sustain: 0.3,
+        release: 0.3, dur: 0.1, filterFreq: 4500, reverb: true
+      });
+      G.playSound({
+        freq: freq * 2, type: 'triangle', gain: 0.18,
+        attack: 0.002, decay: 0.05, sustain: 0.2,
+        release: 0.25, dur: 0.08, filterFreq: 7500, reverb: true
+      });
+    },
+    // ¡VAMOS! Sonido de inicio (post-cuenta regresiva)
+    countdownGo: function() {
+      // Acorde brillante mayor ascendente (Do-Mi-Sol-Do)
+      var notes = [523.25, 659.25, 783.99, 1046.50];
+      for (var i = 0; i < notes.length; i++) {
+        G.playSound({
+          freq: notes[i], type: 'triangle', gain: 0.45,
+          attack: 0.003, decay: 0.06, sustain: 0.5,
+          release: 0.35, dur: 0.18, delay: i * 0.018,
+          filterFreq: 6500, reverb: true
+        });
+      }
+      // Whoosh ascendente brillante
+      G.playSound({
+        freq: 220, sweepTo: 1760, sweepTime: 0.3, type: 'sawtooth',
+        gain: 0.22, attack: 0.005, decay: 0.05, sustain: 0.5,
+        release: 0.25, dur: 0.18, filterFreq: 5200, reverb: true
+      });
     }
   },
 
@@ -779,7 +1162,11 @@ const G = {
     document.getElementById('pausePanel').classList.toggle('active', s === 'PAUSED');
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
-    document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
+    document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED' || s === 'COUNTDOWN') ? 'block' : 'none';
+    // Cancela countdown si se sale a un estado distinto a PLAYING/COUNTDOWN
+    if (s !== 'COUNTDOWN' && s !== 'PLAYING' && this._countdownTimers && this._countdownTimers.length) {
+      this.cancelCountdown();
+    }
     
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
@@ -910,6 +1297,64 @@ const G = {
     }
   },
 
+  // OPTIMIZACIÓN: pre-renderiza la capa estática del nivel (paredes + zonas mortales)
+  // a un canvas offscreen. Reduce drásticamente las draw calls por frame.
+  buildStaticLayer: function() {
+    var cv = document.createElement('canvas');
+    cv.width = Math.ceil(this.vW);
+    cv.height = Math.ceil(this.vH);
+    var c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+
+    var i;
+    // Zonas mortales (con rayas diagonales clip-path)
+    for (i = 0; i < this.killZones.length; i++) {
+      var kz = this.killZones[i];
+      c.fillStyle = 'rgba(255,57,57,0.13)';
+      c.fillRect(kz.x, kz.y, kz.w, kz.h);
+      c.strokeStyle = 'rgba(255,57,57,0.85)';
+      c.lineWidth = 1.8;
+      c.strokeRect(kz.x, kz.y, kz.w, kz.h);
+      c.fillStyle = 'rgba(255,57,57,0.22)';
+      var stripeW = 12;
+      c.save();
+      c.beginPath();
+      c.rect(kz.x, kz.y, kz.w, kz.h);
+      c.clip();
+      for (var sx = kz.x - kz.h; sx < kz.x + kz.w; sx += stripeW * 2) {
+        c.beginPath();
+        c.moveTo(sx, kz.y + kz.h);
+        c.lineTo(sx + kz.h, kz.y);
+        c.lineTo(sx + kz.h + stripeW, kz.y);
+        c.lineTo(sx + stripeW, kz.y + kz.h);
+        c.fill();
+      }
+      c.restore();
+    }
+    // Paredes con relleno y borde
+    c.fillStyle = 'rgba(125,249,255,0.035)';
+    c.strokeStyle = 'rgba(125,249,255,0.45)';
+    c.lineWidth = 1.6;
+    for (i = 0; i < this.walls.length; i++) {
+      var w = this.walls[i];
+      c.fillRect(w.x, w.y, w.w, w.h);
+      c.strokeRect(w.x, w.y, w.w, w.h);
+    }
+    // Esquinas decorativas brillantes
+    c.strokeStyle = 'rgba(125,249,255,0.8)';
+    c.lineWidth = 2.2;
+    var cPad = 4;
+    for (i = 0; i < this.walls.length; i++) {
+      var w = this.walls[i];
+      if (w.w > 16 && w.h > 16) {
+        c.beginPath(); c.moveTo(w.x + cPad, w.y + cPad + 8); c.lineTo(w.x + cPad, w.y + cPad); c.lineTo(w.x + cPad + 8, w.y + cPad); c.stroke();
+        c.beginPath(); c.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); c.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); c.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); c.stroke();
+      }
+    }
+    this.cache.staticLayer = cv;
+  },
+
   startLevel: function(idx) {
     this.initAudio();
     this.currentLevel = idx;
@@ -928,7 +1373,7 @@ const G = {
       y: lv.spawn.y * this.vH,
       vx: 0,
       vy: 0,
-      r: minDim * 0.021, 
+      r: minDim * 0.0357, // Tamaño aumentado +0.7 (1.7x el tamaño previo de 0.021) - bola más grande y prominente
       alive: true,
       launched: false,
       grounded: true,
@@ -959,7 +1404,75 @@ const G = {
 
     this.aiming = false;
     this.updateHUD();
-    this.setState('PLAYING');
+    // Pre-renderiza capa estática del nivel para optimización (-40 draw calls/frame)
+    this.buildStaticLayer();
+    // Entra en cuenta regresiva (4-3-2-1-VAMOS) antes de PLAYING
+    this.startCountdown();
+  },
+
+  // Inicia la cuenta regresiva de 4 segundos con sonido tick por número y "VAMOS" final
+  startCountdown: function() {
+    var self = this;
+    this.setState('COUNTDOWN');
+    var overlay = document.getElementById('countdownOverlay');
+    var numEl = document.getElementById('countdownNumber');
+    overlay.classList.add('active');
+
+    if (this._countdownTimers) {
+      this._countdownTimers.forEach(function(t) { clearTimeout(t); });
+    }
+    this._countdownTimers = [];
+
+    var sequence = [
+      { num: '4', cls: 'n4', tick: 4, delay: 0 },
+      { num: '3', cls: 'n3', tick: 3, delay: 1000 },
+      { num: '2', cls: 'n2', tick: 2, delay: 2000 },
+      { num: '1', cls: 'n1', tick: 1, delay: 3000 }
+    ];
+
+    sequence.forEach(function(step) {
+      var t = setTimeout(function() {
+        if (self.state !== 'COUNTDOWN') return;
+        numEl.classList.remove('n4', 'n3', 'n2', 'n1', 'go');
+        numEl.classList.add(step.cls);
+        numEl.textContent = step.num;
+        // Reinicia animación CSS forzando reflow
+        numEl.style.animation = 'none';
+        void numEl.offsetWidth;
+        numEl.style.animation = '';
+        self.sfx.countdownTick(step.tick);
+      }, step.delay);
+      self._countdownTimers.push(t);
+    });
+
+    // "¡VAMOS!" en t=4000ms y transición a PLAYING en t=4600ms
+    var goT = setTimeout(function() {
+      if (self.state !== 'COUNTDOWN') return;
+      numEl.classList.remove('n4', 'n3', 'n2', 'n1');
+      numEl.classList.add('go');
+      numEl.textContent = '¡VAMOS!';
+      numEl.style.animation = 'none';
+      void numEl.offsetWidth;
+      numEl.style.animation = '';
+      self.sfx.countdownGo();
+    }, 4000);
+    this._countdownTimers.push(goT);
+
+    var finalT = setTimeout(function() {
+      if (self.state !== 'COUNTDOWN') return;
+      overlay.classList.remove('active');
+      self.setState('PLAYING');
+    }, 4600);
+    this._countdownTimers.push(finalT);
+  },
+
+  cancelCountdown: function() {
+    if (this._countdownTimers) {
+      this._countdownTimers.forEach(function(t) { clearTimeout(t); });
+      this._countdownTimers = [];
+    }
+    var overlay = document.getElementById('countdownOverlay');
+    if (overlay) overlay.classList.remove('active');
   },
 
   restartLevel: function() {
@@ -976,12 +1489,18 @@ const G = {
 
   pause: function() {
     if (this.state === 'PLAYING') this.setState('PAUSED');
+    else if (this.state === 'COUNTDOWN') {
+      // Si el usuario pausa durante el countdown, lo cancelamos y vamos directo a PAUSED
+      this.cancelCountdown();
+      this.setState('PAUSED');
+    }
   },
 
   resume: function() {
     if (this.state === 'PAUSED') {
-      this.setState('PLAYING');
+      // Al reanudar, reiniciamos el countdown si veníamos de uno cancelado
       this.lastTime = 0;
+      this.startCountdown();
     }
   },
 
@@ -1027,14 +1546,65 @@ const G = {
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
       if (i < this.starsCollected) {
-        starHtml += '<span style="color:#ffd84d;font-size:38px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
+        starHtml += '<div class="vstar">★</div>';
       } else {
-        starHtml += '<span style="color:rgba(255,255,255,0.1;font-size:38px">&#9675;</span> ';
+        starHtml += '<div class="vstar empty">★</div>';
       }
     }
     document.getElementById('victoryStars').innerHTML = starHtml;
-    document.getElementById('victoryScore').innerHTML =
-      'ESTRELLAS: +' + starReward + ' POLVO' + (perfect ? ' | ¡PERFECTO!: +35 POLVO' : '') + '<br>OBTENIDO: +' + total + ' STARDUST';
+    // Pobla bonus cards (se animan con CSS)
+    document.getElementById('bonusStarsVal').textContent = '+' + starReward;
+    document.getElementById('bonusPerfectVal').textContent = perfect ? '+' + perfect : '—';
+    document.getElementById('bonusBaseVal').textContent = '+15';
+    // Animación de conteo del total stardust (efecto de tablero de premio)
+    var totalEl = document.getElementById('victoryTotalVal');
+    var displayed = 0;
+    var startTs = performance.now();
+    var animDuration = 1800; // ms
+    var self = this;
+    var tickAnim = function() {
+      if (self.state !== 'VICTORY') return;
+      var elapsed = performance.now() - startTs;
+      var p = Math.min(elapsed / animDuration, 1);
+      // Easing easeOutCubic
+      var eased = 1 - Math.pow(1 - p, 3);
+      displayed = Math.floor(total * eased);
+      totalEl.textContent = '+' + displayed + ' STARDUST';
+      if (p < 1) {
+        requestAnimationFrame(tickAnim);
+      } else {
+        totalEl.textContent = '+' + total + ' STARDUST';
+      }
+    };
+    setTimeout(function() { requestAnimationFrame(tickAnim); }, 1850);
+
+    // Generación de destellos flotantes decorativos sobre el panel (sparkles)
+    var panel = document.getElementById('victoryPanel');
+    // Limpiar sparkles previos
+    var oldSparks = panel.querySelectorAll('.victory-sparkle');
+    for (var sp = 0; sp < oldSparks.length; sp++) oldSparks[sp].remove();
+    var spawnSparkle = function() {
+      if (self.state !== 'VICTORY') return;
+      var s = document.createElement('div');
+      s.className = 'victory-sparkle';
+      var symbols = ['✦', '★', '✧', '◆', '✯'];
+      s.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      s.style.left = (10 + Math.random() * 80) + '%';
+      s.style.top = (50 + Math.random() * 40) + '%';
+      s.style.color = ['#ffd84d', '#39ff88', '#7df9ff', '#ff39b8'][Math.floor(Math.random() * 4)];
+      s.style.fontSize = (12 + Math.random() * 14) + 'px';
+      panel.appendChild(s);
+      setTimeout(function() { s.remove(); }, 1900);
+    };
+    var sparkleInterval = setInterval(function() {
+      if (self.state !== 'VICTORY') {
+        clearInterval(sparkleInterval);
+        return;
+      }
+      spawnSparkle();
+    }, 220);
+    // Auto-detener tras 6s o salir del estado
+    setTimeout(function() { clearInterval(sparkleInterval); }, 6000);
 
     this.confetti = [];
     for (var c = 0; c < 90; c++) {
@@ -1101,14 +1671,17 @@ const G = {
       var bh = this.blackHoles[i];
       dx = bh.x - orb.x;
       dy = bh.y - orb.y;
-      dist = Math.sqrt(dx * dx + dy * dy);
+      var distSq = dx * dx + dy * dy;
+      var bhKillRadiusSq = (bh.r * 0.42) * (bh.r * 0.42);
+      var bhInfluenceRadiusSq = (bh.r * 6.5) * (bh.r * 6.5);
 
-      if (dist < bh.r * 0.42) {
+      if (distSq < bhKillRadiusSq) {
         this.die();
         return;
       }
 
-      if (dist < bh.r * 6.5) {
+      if (distSq < bhInfluenceRadiusSq) {
+        dist = Math.sqrt(distSq);
         var safeDist = Math.max(dist, 0.001);
         force = bh.strength * 170 / (safeDist * safeDist + 100);
         orb.vx += (dx / safeDist) * force;
@@ -1158,9 +1731,10 @@ const G = {
       var b = this.bumpers[i];
       dx = orb.x - b.x;
       dy = orb.y - b.y;
-      dist = Math.sqrt(dx * dx + dy * dy);
-
-      if (dist < orb.r + b.r) {
+      var bDistSq = dx * dx + dy * dy;
+      var bSumR = orb.r + b.r;
+      if (bDistSq < bSumR * bSumR) {
+        dist = Math.sqrt(bDistSq);
         nx = dx / dist;
         ny = dy / dist;
         speed = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
@@ -1199,7 +1773,8 @@ const G = {
       if (star.collected) continue;
       dx = orb.x - star.x;
       dy = orb.y - star.y;
-      if (Math.sqrt(dx * dx + dy * dy) < orb.r + star.r) {
+      var sSumR = orb.r + star.r;
+      if (dx * dx + dy * dy < sSumR * sSumR) {
         star.collected = true;
         this.starsCollected++;
         this.sfx.star();
@@ -1219,7 +1794,8 @@ const G = {
 
     dx = orb.x - this.goal.x;
     dy = orb.y - this.goal.y;
-    if (Math.sqrt(dx * dx + dy * dy) < this.goal.r + orb.r * 0.65) {
+    var goalReach = this.goal.r + orb.r * 0.65;
+    if (dx * dx + dy * dy < goalReach * goalReach) {
       this.completeLevel();
       return;
     }
@@ -1234,7 +1810,8 @@ const G = {
 
     if (speed > 0.4) {
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      var trailMax = this.perfMgr.trailLength;
+      if (this.trail.length > trailMax) this.trail.shift();
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1266,9 +1843,10 @@ const G = {
       p.life -= 0.025;
       if (p.life > 0) activeParticles.push(p);
     }
-    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (120 ítems activos)
-    if (activeParticles.length > 120) {
-      activeParticles = activeParticles.slice(-120);
+    // CAPACIDAD DINÁMICA DE PARTÍCULAS (gestionada por perfMgr según FPS)
+    var pBudget = this.perfMgr.particleBudget;
+    if (activeParticles.length > pBudget) {
+      activeParticles = activeParticles.slice(-pBudget);
     }
     this.particles = activeParticles;
 
@@ -1395,18 +1973,20 @@ const G = {
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    ctx.strokeStyle = 'rgba(125,249,255,0.012)';
-    ctx.lineWidth = 1.0;
-    var gridSize = 45; 
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (omitida en modo ECO)
+    if (!this.perfMgr.lowQuality) {
+      ctx.strokeStyle = 'rgba(125,249,255,0.012)';
+      ctx.lineWidth = 1.0;
+      var gridSize = 45; 
+      ctx.beginPath();
+      for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
+        ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+      }
+      for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
+        ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
+      }
+      ctx.stroke();
     }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
 
     this.updateBgParticles();
     for (i = 0; i < this.parallaxStars.length; i++) {
@@ -1417,7 +1997,7 @@ const G = {
     }
     ctx.globalAlpha = 1.0;
 
-    if (this.state !== 'PLAYING' && this.state !== 'PAUSED') {
+    if (this.state !== 'PLAYING' && this.state !== 'PAUSED' && this.state !== 'COUNTDOWN') {
       if (this.state === 'VICTORY') this.renderConfetti(ctx);
       ctx.restore();
       return;
@@ -1425,51 +2005,9 @@ const G = {
 
     var skin = this.getSkin();
 
-    // 3. ZONAS MORTALES
-    for (i = 0; i < this.killZones.length; i++) {
-      var kz = this.killZones[i];
-      ctx.fillStyle = 'rgba(255,57,57,0.13)';
-      ctx.fillRect(kz.x, kz.y, kz.w, kz.h);
-      ctx.strokeStyle = 'rgba(255,57,57,0.85)';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(kz.x, kz.y, kz.w, kz.h);
-
-      ctx.fillStyle = 'rgba(255,57,57,0.22)';
-      var stripeW = 12;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(kz.x, kz.y, kz.w, kz.h);
-      ctx.clip();
-      for (var sx = kz.x - kz.h; sx < kz.x + kz.w; sx += stripeW * 2) {
-        ctx.beginPath();
-        ctx.moveTo(sx, kz.y + kz.h);
-        ctx.lineTo(sx + kz.h, kz.y);
-        ctx.lineTo(sx + kz.h + stripeW, kz.y);
-        ctx.lineTo(sx + stripeW, kz.y + kz.h);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 4. PAREDES
-    ctx.fillStyle = 'rgba(125,249,255,0.035)';
-    ctx.strokeStyle = 'rgba(125,249,255,0.45)';
-    ctx.lineWidth = 1.6;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
-
-    ctx.strokeStyle = 'rgba(125,249,255,0.8)';
-    ctx.lineWidth = 2.2;
-    var cPad = 4;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (w.w > 16 && w.h > 16) {
-        ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
-      }
+    // 3-4. CAPA ESTÁTICA DEL NIVEL (paredes + zonas mortales pre-renderizadas, 1 sola draw call)
+    if (this.cache.staticLayer) {
+      ctx.drawImage(this.cache.staticLayer, 0, 0);
     }
 
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
@@ -1500,11 +2038,13 @@ const G = {
 
       ctx.strokeStyle = 'rgba(255,100,0,0.38)';
       ctx.lineWidth = 2.0;
-      for (var arm = 0; arm < 3; arm++) {
-        var armOffset = (arm / 3) * Math.PI * 2;
+      var armCount = this.perfMgr.lowQuality ? 2 : 3;
+      var armSegments = this.perfMgr.lowQuality ? 10 : 16;
+      for (var arm = 0; arm < armCount; arm++) {
+        var armOffset = (arm / armCount) * Math.PI * 2;
         ctx.beginPath();
-        for (var pt = 0; pt < 16; pt++) {
-          var tt = pt / 16;
+        for (var pt = 0; pt < armSegments; pt++) {
+          var tt = pt / armSegments;
           var spiral_r = bh.r * 0.35 + tt * bh.r * 1.3;
           var spiral_a = armOffset + tt * Math.PI * 2.3;
           var px = Math.cos(spiral_a) * spiral_r;
@@ -2174,7 +2714,9 @@ const G = {
       this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
-      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+      this.perfMgr.update(this.fps);
+      var qualityTag = this.perfMgr.lowQuality ? ' [ECO]' : '';
+      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps + qualityTag;
     }
 
     var self = this;
@@ -2243,13 +2785,15 @@ const G = {
         this.goal.y = lv.goal.y * G.vH;
         this.goal.r = lv.goal.r * minDim;
       }
+      // Regenerar capa estática para nuevo tamaño tras resize
+      this.buildStaticLayer();
     }
 
     this.initBgParticles();
   },
 
   onVisChange: function() {
-    if (document.hidden && this.state === 'PLAYING') {
+    if (document.hidden && (this.state === 'PLAYING' || this.state === 'COUNTDOWN')) {
       this.pause();
     }
   },
