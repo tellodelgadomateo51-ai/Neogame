@@ -89,15 +89,14 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 
 /* ================== HUD COMPACTO ================== */
 #hud{position:absolute;inset:0;width:100%;pointer-events:none;z-index:50;display:none}
-.hud-top-bar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-.hud-info-block{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(8,4,20,0.78),rgba(15,8,30,0.78));border:1.5px solid rgba(125,249,255,0.32);border-radius:12px;padding:7px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 16px rgba(125,249,255,0.12)}
+.hud-top-bar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;gap:10px}
+.hud-info-block{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(8,4,20,0.7),rgba(15,8,30,0.7));border:1.5px solid rgba(125,249,255,0.3);border-radius:12px;padding:7px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 16px rgba(125,249,255,0.12)}
 #hudLevelBadge{font-size:13px;font-weight:900;color:#7df9ff;letter-spacing:1.5px;text-transform:uppercase}
-#hudLevelName{font-size:10px;letter-spacing:2px;color:rgba(255,255,255,0.55);text-transform:uppercase;font-weight:600}
+#hudLevelName{font-size:10px;letter-spacing:2px;color:rgba(255,255,255,0.55);text-transform:uppercase;font-weight:600;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hud-divider{width:1px;height:18px;background:rgba(125,249,255,0.3)}
 #hudShotsCompact{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:700}
-.hud-actions{display:flex;align-items:center;gap:8px;pointer-events:all}
-#hudStars{font-size:15px;letter-spacing:3px;color:#ffd84d;background:linear-gradient(135deg,rgba(8,4,20,0.78),rgba(15,8,30,0.78));border:1.5px solid rgba(255,216,77,0.32);border-radius:12px;padding:8px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.hud-icon-btn{width:42px;height:42px;border:1.5px solid rgba(125,249,255,0.45);background:linear-gradient(135deg,rgba(8,4,20,0.85),rgba(15,8,30,0.85));color:#7df9ff;font-size:15px;font-weight:900;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:all 0.18s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#hudStars{font-size:13px;letter-spacing:2.5px;color:#ffd84d;background:linear-gradient(135deg,rgba(8,4,20,0.55),rgba(15,8,30,0.55));border:1.5px solid rgba(255,216,77,0.3);border-radius:12px;padding:7px 11px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:700;white-space:nowrap}
+.hud-icon-btn{width:46px;height:46px;border:1.5px solid rgba(125,249,255,0.5);background:linear-gradient(135deg,rgba(8,4,20,0.85),rgba(15,8,30,0.85));color:#7df9ff;font-size:18px;font-weight:900;cursor:pointer;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:all 0.18s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .hud-icon-btn:active{transform:scale(0.92)}
 .hud-icon-btn:hover{background:rgba(125,249,255,0.12);box-shadow:0 0 14px rgba(125,249,255,0.4)}
 #hudCountdown{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:54px;font-weight:900;color:#ffd84d;text-shadow:0 0 30px rgba(255,216,77,0.7),0 0 60px rgba(255,216,77,0.4);letter-spacing:2px;display:none;pointer-events:none;font-family:'Segoe UI',monospace}
@@ -120,13 +119,110 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .grid-scroll::-webkit-scrollbar{width:6px}
 .grid-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,0.04);border-radius:3px}
 .grid-scroll::-webkit-scrollbar-thumb{background:rgba(125,249,255,0.3);border-radius:3px}
+
+/* ================== INTRO CINEMATOGRÁFICA ================== */
+@keyframes introFadeUp{0%{opacity:0;transform:translateY(18px) scale(0.97);filter:blur(10px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes introTitleReveal{0%{letter-spacing:36px;opacity:0;filter:blur(22px)}100%{letter-spacing:8px;opacity:1;filter:blur(0)}}
+@keyframes introLineGlow{0%,100%{text-shadow:0 0 18px rgba(125,249,255,0.45)}50%{text-shadow:0 0 30px rgba(125,249,255,0.85),0 0 56px rgba(125,249,255,0.4)}}
+@keyframes introNebulaPulse{0%,100%{opacity:0.75;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes introStarTwinkle{0%,100%{opacity:0.4}50%{opacity:1}}
+@keyframes introScanFast{0%{transform:translateY(-25%)}100%{transform:translateY(125vh)}}
+@keyframes introCometShoot{0%{transform:translate(-120px,-120px) rotate(-28deg);opacity:0}10%{opacity:1}90%{opacity:0.55}100%{transform:translate(120vw,80vh) rotate(-28deg);opacity:0}}
+@keyframes introOrbDrift{0%{transform:translate(0,0)}50%{transform:translate(28px,-22px)}100%{transform:translate(0,0)}}
+
+#introPanel{background:radial-gradient(ellipse at 50% 60%,rgba(20,8,50,0.98) 0%,rgba(2,1,8,1) 75%);overflow:hidden}
+.intro-bg{position:absolute;inset:0;pointer-events:none;z-index:0}
+.intro-stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 10% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 28% 72%,rgba(125,249,255,0.85),transparent),radial-gradient(1.8px 1.8px at 65% 35%,#fff,transparent),radial-gradient(1.2px 1.2px at 85% 80%,rgba(255,216,77,0.8),transparent),radial-gradient(2px 2px at 50% 92%,rgba(255,57,184,0.75),transparent),radial-gradient(1.5px 1.5px at 75% 14%,#fff,transparent),radial-gradient(1.5px 1.5px at 18% 50%,rgba(57,255,136,0.7),transparent),radial-gradient(1.2px 1.2px at 90% 50%,#fff,transparent),radial-gradient(1.4px 1.4px at 42% 8%,rgba(155,89,255,0.85),transparent),radial-gradient(1.6px 1.6px at 60% 65%,#fff,transparent);background-repeat:repeat;background-size:100% 100%;animation:introStarTwinkle 4.5s ease-in-out infinite}
+.intro-nebula{position:absolute;width:130%;height:90%;left:-15%;top:5%;background:radial-gradient(ellipse 50% 40% at 30% 40%,rgba(155,89,255,0.36),transparent 70%),radial-gradient(ellipse 40% 30% at 72% 60%,rgba(0,200,255,0.32),transparent 70%),radial-gradient(ellipse 30% 20% at 50% 25%,rgba(255,57,184,0.22),transparent 70%);filter:blur(48px);animation:introNebulaPulse 9s ease-in-out infinite}
+.intro-planet{position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#7df9ff 0%,#3a78c2 22%,#1a3068 58%,#080418 100%);box-shadow:0 0 100px rgba(125,249,255,0.5),inset -32px -32px 100px rgba(0,0,0,0.75),inset 25px 25px 60px rgba(255,255,255,0.08);bottom:-200px;left:-140px;animation:introOrbDrift 14s ease-in-out infinite}
+.intro-planet::after{content:'';position:absolute;width:580px;height:80px;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(125,249,255,0.45) 28%,rgba(255,255,255,0.55) 50%,rgba(125,249,255,0.45) 72%,transparent);top:48%;left:-100px;transform:translateY(-50%) rotate(18deg);box-shadow:0 0 38px rgba(125,249,255,0.35)}
+.intro-comet{position:absolute;width:140px;height:2px;background:linear-gradient(90deg,transparent,#fff,#7df9ff);box-shadow:0 0 14px #7df9ff;top:8%;left:5%;animation:introCometShoot 7s linear infinite;animation-delay:2s;border-radius:2px}
+.intro-comet.b{animation-duration:9s;animation-delay:5s;top:38%;background:linear-gradient(90deg,transparent,#fff,#ff39b8);box-shadow:0 0 14px #ff39b8}
+.intro-comet.c{animation-duration:11s;animation-delay:8s;top:60%;background:linear-gradient(90deg,transparent,#fff,#ffd84d);box-shadow:0 0 14px #ffd84d}
+.intro-scanline{position:absolute;top:0;left:0;width:100%;height:70px;background:linear-gradient(180deg,transparent,rgba(125,249,255,0.06) 45%,rgba(125,249,255,0.12) 50%,rgba(125,249,255,0.06) 55%,transparent);animation:introScanFast 8s linear infinite;pointer-events:none;z-index:3}
+.intro-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:60px 26px 90px;max-width:780px;margin:0 auto;text-align:center}
+.intro-chapter{font-size:clamp(10px,1.7vw,12px);letter-spacing:9px;color:rgba(125,249,255,0.6);text-transform:uppercase;font-weight:700;margin-bottom:14px;opacity:0;animation:introFadeUp 1s ease-out 0.1s forwards}
+.intro-title{font-size:clamp(44px,9vw,84px);font-weight:900;letter-spacing:8px;text-transform:uppercase;background:linear-gradient(180deg,#caf7ff 0%,#7df9ff 45%,#39a8d4 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;text-align:center;opacity:0;animation:introTitleReveal 1.6s cubic-bezier(0.22,1,0.36,1) 0.5s forwards;text-shadow:0 0 50px rgba(125,249,255,0.3)}
+.intro-subtitle{font-size:clamp(10px,1.8vw,13px);letter-spacing:7px;color:rgba(255,57,184,0.85);text-transform:uppercase;font-weight:700;margin-bottom:32px;opacity:0;animation:introFadeUp 1s ease-out 1.6s forwards}
+.intro-narrative{display:flex;flex-direction:column;gap:14px;width:100%;max-width:620px;margin:0 auto;font-size:clamp(13px,2.4vw,16px);line-height:1.6;color:rgba(255,255,255,0.88);letter-spacing:1px;font-weight:400}
+.intro-line{opacity:0;transform:translateY(14px);filter:blur(10px);transition:opacity 1.1s cubic-bezier(0.22,1,0.36,1),transform 1.1s cubic-bezier(0.22,1,0.36,1),filter 1.1s cubic-bezier(0.22,1,0.36,1)}
+.intro-line.show{opacity:1;transform:translateY(0);filter:blur(0)}
+.intro-line.accent{color:#7df9ff;font-weight:700;letter-spacing:2.5px;animation:introLineGlow 3s ease-in-out infinite}
+.intro-line.warning{color:#ff39b8;font-weight:600}
+.intro-line.dust{color:#ffd84d;font-weight:700;letter-spacing:3px}
+.intro-actions{display:flex;gap:12px;margin-top:38px;justify-content:center;flex-wrap:wrap;opacity:0;transform:translateY(12px);transition:opacity 0.6s ease,transform 0.6s ease;z-index:5}
+.intro-actions.show{opacity:1;transform:translateY(0)}
+.intro-skip{position:absolute;top:18px;right:18px;background:rgba(8,4,20,0.6);border:1.5px solid rgba(125,249,255,0.32);color:rgba(125,249,255,0.9);font-size:10px;letter-spacing:3px;text-transform:uppercase;font-weight:700;padding:9px 16px;border-radius:8px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:10;transition:all 0.2s}
+.intro-skip:hover{background:rgba(125,249,255,0.15);color:#fff;box-shadow:0 0 16px rgba(125,249,255,0.45)}
+.intro-skip:active{transform:scale(0.95)}
+.intro-tap-hint{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:5px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:700;animation:flicker 2s ease-in-out infinite;z-index:5;text-align:center;width:90%}
+.intro-tap-hint::before{content:'◈ ';color:#ff39b8}
+.intro-tap-hint::after{content:' ◈';color:#ff39b8}
+.intro-progress{position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,#7df9ff,#ff39b8,#ffd84d);width:0%;transition:width 0.4s ease;box-shadow:0 0 12px rgba(125,249,255,0.6);z-index:6}
+
+/* ================== HUD MEJORADO (sin overlap con goal) ================== */
+.hud-actions{position:absolute;bottom:18px;right:14px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;pointer-events:all;z-index:55}
+.hud-actions .hud-icon-btn{width:46px;height:46px;border:1.5px solid rgba(125,249,255,0.5);background:linear-gradient(135deg,rgba(8,4,20,0.85),rgba(15,8,30,0.85));box-shadow:0 4px 18px rgba(0,0,0,0.4),0 0 14px rgba(125,249,255,0.18)}
+.hud-stars-pill{font-size:13px;letter-spacing:2.5px;color:#ffd84d;background:linear-gradient(135deg,rgba(8,4,20,0.55),rgba(15,8,30,0.55));border:1.5px solid rgba(255,216,77,0.32);border-radius:12px;padding:7px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:700;display:inline-flex;align-items:center}
+
+/* ================== SHOP MEJORADO (preview clara + botones grandes) ================== */
+.skin-preview{width:96px;height:96px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.4s ease-in-out infinite;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,rgba(0,0,0,0.35) 70%,transparent 100%);margin:4px auto 6px;flex-shrink:0;pointer-events:none}
+.skin-preview canvas{width:96px;height:96px;border-radius:50%;display:block;pointer-events:none}
+.skin-buy-btn,.skin-equip-btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:40px;padding:9px 14px;border:2px solid;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:2.2px;cursor:pointer;border-radius:9px;margin-top:6px;transition:transform 0.18s cubic-bezier(0.25,1,0.5,1),background 0.18s,box-shadow 0.18s;-webkit-tap-highlight-color:transparent}
+.skin-buy-btn{border-color:#ffd84d;background:rgba(255,216,77,0.12);color:#ffd84d;box-shadow:0 0 14px rgba(255,216,77,0.22)}
+.skin-buy-btn:hover{background:rgba(255,216,77,0.25);box-shadow:0 0 22px rgba(255,216,77,0.55)}
+.skin-buy-btn:active{transform:scale(0.94)}
+.skin-buy-btn.disabled{opacity:0.45;pointer-events:none;border-color:rgba(255,216,77,0.28);color:rgba(255,216,77,0.55);box-shadow:none}
+.skin-equip-btn{border-color:#7df9ff;background:rgba(125,249,255,0.12);color:#7df9ff;box-shadow:0 0 14px rgba(125,249,255,0.2)}
+.skin-equip-btn:hover{background:rgba(125,249,255,0.25);box-shadow:0 0 22px rgba(125,249,255,0.55)}
+.skin-equip-btn:active{transform:scale(0.94)}
 </style>
 </head>
 <body>
 <canvas id="gc"></canvas>
 
+<!-- ============ INTRO CINEMATOGRÁFICA ============ -->
+<div id="introPanel" class="panel active">
+  <div class="intro-bg">
+    <div class="intro-stars"></div>
+    <div class="intro-nebula"></div>
+    <div class="intro-planet"></div>
+    <div class="intro-comet"></div>
+    <div class="intro-comet b"></div>
+    <div class="intro-comet c"></div>
+  </div>
+  <div class="intro-scanline"></div>
+  <button class="intro-skip" onclick="G.endIntro(true)">OMITIR ›</button>
+
+  <div class="intro-content">
+    <div class="intro-chapter">// CAPÍTULO 0 · DESPERTAR</div>
+    <div class="intro-title">NEO GRAVITY</div>
+    <div class="intro-subtitle">CYBER EDITION</div>
+
+    <div class="intro-narrative" id="introNarrative">
+      <div class="intro-line">Año 2099. El sol ha colapsado.</div>
+      <div class="intro-line">La humanidad sobrevive en colonias orbitales,</div>
+      <div class="intro-line">flotando entre las cenizas de un cosmos moribundo.</div>
+      <div class="intro-line dust">◆ Sólo el STARDUST puede sostenernos ◆</div>
+      <div class="intro-line">Fragmentos cuánticos dispersos en el vacío,</div>
+      <div class="intro-line">capaces de reactivar el corazón de un planeta.</div>
+      <div class="intro-line accent">Tú eres un OPERADOR ORBITAL.</div>
+      <div class="intro-line">Tu orbe es el último vestigio de una era brillante.</div>
+      <div class="intro-line warning">Esquiva los agujeros negros. Atraviesa los laberintos.</div>
+      <div class="intro-line">El destino del universo cabe en tu mano.</div>
+    </div>
+
+    <div class="intro-actions" id="introActions">
+      <button class="btn btn-cyan btn-large" onclick="G.endIntro(false)">▶ INICIAR MISIÓN</button>
+    </div>
+  </div>
+
+  <div class="intro-tap-hint" id="introTapHint">TOCA EN CUALQUIER PARTE PARA COMENZAR</div>
+  <div class="intro-progress" id="introProgress"></div>
+</div>
+
 <!-- ============ MENÚ PRINCIPAL ============ -->
-<div id="menuPanel" class="panel active">
+<div id="menuPanel" class="panel">
   <div class="menu-bg-deco">
     <div class="menu-planet"></div>
     <div class="menu-orbit"></div>
@@ -169,7 +265,8 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
     <div class="settings-row"><span class="label">CONTADOR FPS</span><div id="toggleFps" class="toggle on" onclick="G.toggleSetting('fps')"></div></div>
     <div class="settings-row"><span class="label">CALIDAD GRÁFICA ALTA</span><div id="toggleHighFx" class="toggle on" onclick="G.toggleSetting('highFx')"></div></div>
   </div>
-  <button class="btn btn-red" style="margin-top:22px" onclick="G.resetProgress()">RESTABLECER PROGRESO</button>
+  <button class="btn btn-pink" style="margin-top:18px" onclick="G.replayIntro()">▶ REPRODUCIR SINOPSIS</button>
+  <button class="btn btn-red" style="margin-top:10px" onclick="G.resetProgress()">RESTABLECER PROGRESO</button>
 </div>
 
 <!-- ============ PAUSA ============ -->
@@ -208,11 +305,11 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
       <span class="hud-divider"></span>
       <span id="hudShotsCompact">0/3</span>
     </div>
-    <div class="hud-actions">
-      <div id="hudStars">○ ○ ○ ○</div>
-      <button class="hud-icon-btn" onclick="G.setState('SETTINGS')">⚙</button>
-      <button class="hud-icon-btn" onclick="G.pause()">||</button>
-    </div>
+    <div id="hudStars">○ ○ ○ ○</div>
+  </div>
+  <div class="hud-actions">
+    <button class="hud-icon-btn" onclick="G.pause()" aria-label="Pausa">||</button>
+    <button class="hud-icon-btn" onclick="G.setState('SETTINGS')" aria-label="Ajustes">⚙</button>
   </div>
   <div id="hudCountdown">3</div>
 </div>
@@ -233,7 +330,7 @@ const G = {
   // MAPA EXPANDIDO (más espacioso para mejores diseños)
   vW: 1400, vH: 2200,
 
-  state: 'MENU', prevState: 'MENU',
+  state: 'INTRO', prevState: 'INTRO',
   currentLevel: 0, shots: 0, starsCollected: 0, starsTotal: 0, stardust: 0,
   unlockedLevels: [true,false,false,false,false,false,false,false,false,false],
   bestScores: [0,0,0,0,0,0,0,0,0,0],
@@ -803,6 +900,317 @@ const G = {
     } catch(e) {}
   },
 
+  // ==========================================================
+  // INTRO CINEMATOGRÁFICA + MÚSICA SINTETIZADA
+  // ==========================================================
+  introTimers: [],
+  introStarted: false,
+  introMusicGain: null,
+  introMusicNodes: [],
+
+  playIntro: function() {
+    // Limpiar cualquier intro previa
+    this.stopIntroMusic();
+    this.introTimers.forEach(function(t){ clearTimeout(t); });
+    this.introTimers = [];
+    this.introStarted = false;
+
+    var lines = document.querySelectorAll('#introNarrative .intro-line');
+    lines.forEach(function(l){ l.classList.remove('show'); });
+    var actionsEl = document.getElementById('introActions');
+    if (actionsEl) actionsEl.classList.remove('show');
+    var progEl = document.getElementById('introProgress');
+    if (progEl) progEl.style.width = '0%';
+    var hintEl = document.getElementById('introTapHint');
+    if (hintEl) hintEl.style.display = 'block';
+
+    var self = this;
+    // Animar el texto siempre, independientemente de si el audio se desbloqueó
+    self.scheduleIntroLines();
+
+    var startMusic = function() {
+      if (self.introStarted) return;
+      self.introStarted = true;
+      if (hintEl) hintEl.style.display = 'none';
+      self.initAudio();
+      // Pequeña espera tras el resume para alinear el currentTime
+      setTimeout(function() {
+        if (self.state === 'INTRO') self.playIntroMusic();
+      }, 80);
+    };
+
+    var introPanel = document.getElementById('introPanel');
+    var startOnce = function(e) {
+      // Ignorar toques sobre los botones (skip / iniciar)
+      if (e && e.target && (e.target.classList.contains('intro-skip') || e.target.closest('.intro-actions'))) return;
+      startMusic();
+      introPanel.removeEventListener('click', startOnce);
+      introPanel.removeEventListener('touchstart', startOnce);
+    };
+    introPanel.addEventListener('click', startOnce, { passive: true });
+    introPanel.addEventListener('touchstart', startOnce, { passive: true });
+
+    // Intento de auto-arranque (entornos sin política estricta de autoplay)
+    this.introTimers.push(setTimeout(function() {
+      try {
+        self.initAudio();
+        if (self.audioCtx && self.audioCtx.state === 'running') {
+          startMusic();
+        }
+      } catch(e) {}
+    }, 800));
+  },
+
+  scheduleIntroLines: function() {
+    var lines = document.querySelectorAll('#introNarrative .intro-line');
+    var startDelay = 1500;       // delay tras título
+    var lineDelay = 1300;        // ms entre líneas
+
+    lines.forEach(function(line, i) {
+      G.introTimers.push(setTimeout(function() {
+        if (G.state === 'INTRO') line.classList.add('show');
+      }, startDelay + i * lineDelay));
+    });
+
+    var actionsTime = startDelay + lines.length * lineDelay + 1500;
+    G.introTimers.push(setTimeout(function() {
+      if (G.state === 'INTRO') {
+        var el = document.getElementById('introActions');
+        if (el) el.classList.add('show');
+      }
+    }, actionsTime));
+
+    // Barra de progreso
+    var progressEl = document.getElementById('introProgress');
+    var progressStart = Date.now();
+    var progressTotal = actionsTime + 5000; // unos segundos extra para apreciar
+    var updateProgress = function() {
+      var elapsed = Date.now() - progressStart;
+      var pct = Math.min(100, (elapsed / progressTotal) * 100);
+      if (progressEl) progressEl.style.width = pct + '%';
+      if (pct < 100 && G.state === 'INTRO') {
+        G.introTimers.push(setTimeout(updateProgress, 80));
+      }
+    };
+    updateProgress();
+
+    // Auto-finalizar la intro (si el usuario no presionó el botón)
+    G.introTimers.push(setTimeout(function() {
+      if (G.state === 'INTRO') G.endIntro(false);
+    }, progressTotal));
+  },
+
+  endIntro: function(skipped) {
+    this.introTimers.forEach(function(t){ clearTimeout(t); });
+    this.introTimers = [];
+    this.stopIntroMusic();
+    this.setState('MENU');
+  },
+
+  replayIntro: function() {
+    // Resetear líneas para volver a animar
+    var lines = document.querySelectorAll('#introNarrative .intro-line');
+    lines.forEach(function(l){ l.classList.remove('show'); });
+    var actionsEl = document.getElementById('introActions');
+    if (actionsEl) actionsEl.classList.remove('show');
+    this.setState('INTRO');
+    this.playIntro();
+  },
+
+  // ----------------------------------------------------------
+  // BANDA SONORA SINTETIZADA · "Awakening of Neo Gravity"
+  // Compuesta enteramente con osciladores Web Audio:
+  //   - Pad armónico en La menor (sostenido)
+  //   - Pad shimmer agudo (etéreo)
+  //   - Arpegio cristalino con delay
+  //   - Pulso de sub-bajo (latido)
+  //   - Barrido de ruido cinematográfico
+  //   - Campanas en momentos narrativos clave
+  // Total ~32s, en sincronía con el ritmo del texto.
+  // ----------------------------------------------------------
+  playIntroMusic: function() {
+    if (!this.audioCtx || !this.settings.sound) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime + 0.05;
+
+    if (!this.introMusicGain) {
+      this.introMusicGain = ctx.createGain();
+      this.introMusicGain.gain.value = 0;
+      this.introMusicGain.connect(this.masterGain);
+    }
+    var mg = this.introMusicGain;
+    try { mg.gain.cancelScheduledValues(t); } catch(e) {}
+    mg.gain.setValueAtTime(0, t);
+    mg.gain.linearRampToValueAtTime(0.5, t + 1.6);
+
+    this.introMusicNodes = [];
+    var register = function() {
+      for (var i = 0; i < arguments.length; i++) G.introMusicNodes.push(arguments[i]);
+    };
+
+    // === TRACK 1: PAD CHORD (La menor: A2, C3, E3) — capa de saws con detune ===
+    var padFreqs = [110, 130.81, 164.81];
+    for (var i = 0; i < padFreqs.length; i++) {
+      for (var d = -1; d <= 1; d++) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        var f = ctx.createBiquadFilter();
+        o.type = 'sawtooth';
+        o.frequency.value = padFreqs[i];
+        o.detune.value = d * 9;
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(420, t);
+        f.frequency.linearRampToValueAtTime(2200, t + 14);
+        f.frequency.linearRampToValueAtTime(900, t + 28);
+        f.Q.value = 1.4;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.055, t + 3);
+        g.gain.setValueAtTime(0.055, t + 26);
+        g.gain.linearRampToValueAtTime(0, t + 30);
+        o.connect(f); f.connect(g); g.connect(mg);
+        o.start(t); o.stop(t + 31);
+        register(o, g, f);
+      }
+    }
+
+    // === TRACK 2: PAD SHIMMER (La menor agudo: A4, C5, E5) ===
+    var shimFreqs = [440, 523.25, 659.25];
+    for (var j = 0; j < shimFreqs.length; j++) {
+      var o2 = ctx.createOscillator();
+      var g2 = ctx.createGain();
+      o2.type = 'sine';
+      o2.frequency.value = shimFreqs[j];
+      o2.detune.value = (j - 1) * 4;
+      g2.gain.setValueAtTime(0, t + 4);
+      g2.gain.linearRampToValueAtTime(0.04, t + 9);
+      g2.gain.setValueAtTime(0.04, t + 25);
+      g2.gain.linearRampToValueAtTime(0, t + 30);
+      o2.connect(g2); g2.connect(mg);
+      o2.start(t + 4); o2.stop(t + 31);
+      register(o2, g2);
+    }
+
+    // === TRACK 3: ARPEGIO CRISTALINO con feedback delay ===
+    var delay = ctx.createDelay(1.5);
+    delay.delayTime.value = 0.375; // 1/8 a ~80 BPM
+    var dFb = ctx.createGain();
+    dFb.gain.value = 0.3;
+    var dWet = ctx.createGain();
+    dWet.gain.value = 0.55;
+    delay.connect(dFb); dFb.connect(delay);
+    delay.connect(dWet); dWet.connect(mg);
+    register(delay, dFb, dWet);
+
+    var arp = [659.25, 783.99, 880, 1046.5, 880, 783.99]; // E5, G5, A5, C6, A5, G5
+    for (var k = 0; k < 36; k++) {
+      var note = arp[k % arp.length];
+      var nt = t + 9 + k * 0.375;
+      if (nt > t + 25.5) break;
+      var ao = ctx.createOscillator();
+      var ag = ctx.createGain();
+      var af = ctx.createBiquadFilter();
+      ao.type = 'triangle';
+      ao.frequency.value = note;
+      af.type = 'bandpass';
+      af.frequency.value = note * 1.8;
+      af.Q.value = 4;
+      ag.gain.setValueAtTime(0, nt);
+      ag.gain.linearRampToValueAtTime(0.06, nt + 0.005);
+      ag.gain.exponentialRampToValueAtTime(0.001, nt + 0.42);
+      ao.connect(af); af.connect(ag); ag.connect(delay); ag.connect(mg);
+      ao.start(nt); ao.stop(nt + 0.5);
+      register(ao, ag, af);
+    }
+
+    // === TRACK 4: SUB-BAJO PULSO (latido cósmico) ===
+    for (var b = 0; b < 14; b++) {
+      var bt = t + 2 + b * 2;
+      if (bt > t + 28) break;
+      var bo = ctx.createOscillator();
+      var bg = ctx.createGain();
+      bo.type = 'sine';
+      bo.frequency.setValueAtTime(58, bt);
+      bo.frequency.exponentialRampToValueAtTime(34, bt + 0.45);
+      bg.gain.setValueAtTime(0, bt);
+      bg.gain.linearRampToValueAtTime(0.18, bt + 0.005);
+      bg.gain.exponentialRampToValueAtTime(0.001, bt + 0.75);
+      bo.connect(bg); bg.connect(mg);
+      bo.start(bt); bo.stop(bt + 0.85);
+      register(bo, bg);
+    }
+
+    // === TRACK 5: BARRIDO DE RUIDO (cinematic riser) ===
+    var bufSize = ctx.sampleRate * 4;
+    var nBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    var nData = nBuf.getChannelData(0);
+    for (var n = 0; n < bufSize; n++) nData[n] = Math.random() * 2 - 1;
+    var nSrc = ctx.createBufferSource();
+    nSrc.buffer = nBuf;
+    nSrc.loop = true;
+    var nFilt = ctx.createBiquadFilter();
+    nFilt.type = 'highpass';
+    nFilt.frequency.setValueAtTime(800, t);
+    nFilt.frequency.exponentialRampToValueAtTime(8000, t + 20);
+    nFilt.frequency.exponentialRampToValueAtTime(900, t + 28);
+    nFilt.Q.value = 1.8;
+    var nG = ctx.createGain();
+    nG.gain.setValueAtTime(0, t);
+    nG.gain.linearRampToValueAtTime(0.045, t + 6);
+    nG.gain.linearRampToValueAtTime(0.085, t + 20);
+    nG.gain.linearRampToValueAtTime(0, t + 28);
+    nSrc.connect(nFilt); nFilt.connect(nG); nG.connect(mg);
+    nSrc.start(t); nSrc.stop(t + 29);
+    register(nSrc, nG, nFilt);
+
+    // === TRACK 6: CAMPANAS NARRATIVAS (puntos clave del texto) ===
+    var bellTimes = [0.6, 6, 12, 18, 24];
+    var bellFreqs = [880, 1046.5, 1318.51, 1567.98, 880];
+    for (var bi = 0; bi < bellTimes.length; bi++) {
+      var bft = t + bellTimes[bi];
+      var bf = bellFreqs[bi];
+      var bbo = ctx.createOscillator();
+      var bbg = ctx.createGain();
+      bbo.type = 'sine';
+      bbo.frequency.value = bf;
+      bbg.gain.setValueAtTime(0, bft);
+      bbg.gain.linearRampToValueAtTime(0.11, bft + 0.01);
+      bbg.gain.exponentialRampToValueAtTime(0.001, bft + 1.9);
+      bbo.connect(bbg); bbg.connect(mg);
+      bbo.start(bft); bbo.stop(bft + 2);
+      // Armónico
+      var bbo2 = ctx.createOscillator();
+      var bbg2 = ctx.createGain();
+      bbo2.type = 'sine';
+      bbo2.frequency.value = bf * 2;
+      bbg2.gain.setValueAtTime(0, bft);
+      bbg2.gain.linearRampToValueAtTime(0.05, bft + 0.005);
+      bbg2.gain.exponentialRampToValueAtTime(0.001, bft + 1.5);
+      bbo2.connect(bbg2); bbg2.connect(mg);
+      bbo2.start(bft); bbo2.stop(bft + 1.6);
+      register(bbo, bbg, bbo2, bbg2);
+    }
+  },
+
+  stopIntroMusic: function() {
+    if (!this.audioCtx || !this.introMusicGain) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    try {
+      this.introMusicGain.gain.cancelScheduledValues(t);
+      var v = this.introMusicGain.gain.value;
+      this.introMusicGain.gain.setValueAtTime(v, t);
+      this.introMusicGain.gain.linearRampToValueAtTime(0, t + 0.6);
+    } catch(e) {}
+    var nodes = this.introMusicNodes.slice();
+    setTimeout(function() {
+      nodes.forEach(function(n) {
+        try { if (n.stop) n.stop(); } catch(e) {}
+        try { n.disconnect(); } catch(e) {}
+      });
+    }, 700);
+    this.introMusicNodes = [];
+  },
+
   resetProgress: function() {
     if (!confirm('¿Restablecer todo el progreso? Esta acción no se puede deshacer.')) return;
     this.stardust = 0;
@@ -828,6 +1236,7 @@ const G = {
   setState: function(s) {
     this.prevState = this.state;
     this.state = s;
+    document.getElementById('introPanel').classList.toggle('active', s==='INTRO');
     document.getElementById('menuPanel').classList.toggle('active', s==='MENU');
     document.getElementById('levelPanel').classList.toggle('active', s==='LEVEL_SELECT');
     document.getElementById('shopPanel').classList.toggle('active', s==='SHOP');
@@ -836,6 +1245,7 @@ const G = {
     document.getElementById('victoryPanel').classList.toggle('active', s==='VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s==='GAME_OVER');
     document.getElementById('hud').style.display = (s==='PLAYING' || s==='PAUSED') ? 'block' : 'none';
+    if (s !== 'INTRO') this.stopIntroMusic();
     if (s==='MENU') this.updateMenuUI();
     if (s==='SHOP') this.updateShopUI();
     if (s==='LEVEL_SELECT') this.updateLevelSelectUI();
@@ -881,31 +1291,37 @@ const G = {
     document.getElementById('shopStardustVal').textContent = this.stardust;
     var grid = document.getElementById('skinGrid');
     grid.innerHTML = '';
+    // Asegurar que el cache de orbes existe (por si la tienda se abre antes)
+    if (!this.cache || !this.cache.orbs) this.initCache();
+
     for (var si = 0; si < this.skins.length; si++) {
       var skin = this.skins[si];
       var owned = this.unlockedSkins.indexOf(skin.id) >= 0;
       var equipped = this.equippedSkin === skin.id;
-      var card = document.createElement('div');
-      card.className = 'skin-card' + (equipped?' equipped':owned?' owned':' locked');
 
+      var card = document.createElement('div');
+      card.className = 'skin-card' + (equipped ? ' equipped' : owned ? ' owned' : ' locked');
+
+      // Preview con orbe + cara (siempre visible, incluso para skins no compradas)
       var preview = document.createElement('div');
       preview.className = 'skin-preview';
       preview.style.setProperty('--glow-color', skin.colorCore);
-      // mini canvas preview con cara
       var pcv = document.createElement('canvas');
-      pcv.width = pcv.height = 72;
-      pcv.style.borderRadius = '50%';
+      pcv.width = 96; pcv.height = 96;
       var pctx = pcv.getContext('2d');
-      pctx.drawImage(this.cache.orbs[skin.id], 0, 0, 72, 72);
-      this.drawFaceOnContext(pctx, 36, 36, 26, skin, 0, 0);
+      var orbTex = this.cache.orbs[skin.id];
+      if (orbTex) pctx.drawImage(orbTex, 0, 0, 96, 96);
+      try { this.drawFaceOnContext(pctx, 48, 48, 36, skin, 0, 0); } catch(e) {}
       preview.appendChild(pcv);
       card.appendChild(preview);
 
+      // Nombre
       var name = document.createElement('div');
       name.className = 'skin-name';
       name.textContent = skin.name;
       card.appendChild(name);
 
+      // Etiqueta de aura
       var auraTag = document.createElement('div');
       auraTag.className = 'skin-aura-tag';
       auraTag.textContent = '◈ ' + skin.auraType.toUpperCase();
@@ -914,35 +1330,48 @@ const G = {
 
       if (equipped) {
         var st = document.createElement('div');
-        st.className = 'skin-status'; st.style.color = '#39ff88';
+        st.className = 'skin-status';
+        st.style.color = '#39ff88';
         st.textContent = '✓ EQUIPADO';
         card.appendChild(st);
       } else if (owned) {
-        var btn = document.createElement('button');
-        btn.className = 'btn btn-cyan';
-        btn.style.cssText = 'min-width:auto;padding:7px 18px;font-size:11px;margin-top:2px';
-        btn.textContent = 'EQUIPAR';
-        (function(id){ btn.onclick = function(){ G.equippedSkin = id; G.save(); G.updateShopUI(); }; })(skin.id);
-        card.appendChild(btn);
+        var equipBtn = document.createElement('button');
+        equipBtn.className = 'skin-equip-btn';
+        equipBtn.type = 'button';
+        equipBtn.textContent = 'EQUIPAR';
+        (function(id) {
+          equipBtn.addEventListener('click', function(ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            G.equippedSkin = id;
+            G.save();
+            G.updateShopUI();
+          });
+        })(skin.id);
+        card.appendChild(equipBtn);
       } else {
         var price = document.createElement('div');
         price.className = 'skin-price';
         price.textContent = '◆ ' + skin.price;
         card.appendChild(price);
+
+        var canAfford = this.stardust >= skin.price;
         var buyBtn = document.createElement('button');
-        buyBtn.className = 'btn btn-gold';
-        buyBtn.style.cssText = 'min-width:auto;padding:7px 18px;font-size:11px;margin-top:2px';
-        buyBtn.textContent = 'COMPRAR';
-        if (this.stardust < skin.price) { buyBtn.style.opacity = '0.35'; buyBtn.style.pointerEvents = 'none'; }
-        (function(s){
-          buyBtn.onclick = function() {
-            if (G.stardust >= s.price) {
-              G.stardust -= s.price;
-              G.unlockedSkins.push(s.id);
-              G.equippedSkin = s.id;
-              G.save(); G.sfx.buy(); G.updateShopUI();
-            }
-          };
+        buyBtn.className = 'skin-buy-btn' + (canAfford ? '' : ' disabled');
+        buyBtn.type = 'button';
+        buyBtn.textContent = canAfford ? 'COMPRAR' : 'INSUFICIENTE';
+        (function(s) {
+          buyBtn.addEventListener('click', function(ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            if (G.stardust < s.price) return;
+            G.stardust -= s.price;
+            if (G.unlockedSkins.indexOf(s.id) < 0) G.unlockedSkins.push(s.id);
+            G.equippedSkin = s.id;
+            G.save();
+            G.initAudio();
+            G.sfx.buy();
+            G.vibrate(40);
+            G.updateShopUI();
+          });
         })(skin);
         card.appendChild(buyBtn);
       }
@@ -2644,7 +3073,8 @@ const G = {
 
     this.unlockedLevels[0] = true;
     this.updateMenuUI();
-    this.setState('MENU');
+    this.setState('INTRO');
+    this.playIntro();
 
     requestAnimationFrame(function(t){ self.loop(t); });
   }
