@@ -3,49 +3,108 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>NEO GRAVITY - Edición Premium Optimizada</title>
+<title>NEO GRAVITY · Edición Cinemática 2026</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#030308;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#02020a;font-family:'Inter',-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
-.panel{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,4,10,0.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:0;pointer-events:none;transition:opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);z-index:100}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,rgba(20,8,42,0.78),rgba(2,2,10,0.96)),rgba(2,2,10,0.85);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);opacity:0;pointer-events:none;transition:opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);z-index:100;padding:20px}
 .panel.active{opacity:1;pointer-events:all}
-.panel-title{font-size:clamp(32px,7vw,64px);font-weight:900;text-transform:uppercase;letter-spacing:6px;margin-bottom:15px;text-align:center}
-.panel-title.cyan{color:#7df9ff;text-shadow:0 0 25px rgba(125,249,255,0.5)}
-.panel-title.green{color:#39ff88;text-shadow:0 0 25px rgba(57,255,136,0.5)}
-.panel-title.red{color:#ff3939;text-shadow:0 0 25px rgba(255,57,57,0.5)}
-.panel-title.pink{color:#ff39b8;text-shadow:0 0 25px rgba(255,57,184,0.5)}
-.panel-title.gold{color:#ffd84d;text-shadow:0 0 25px rgba(255,216,77,0.5)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-width:190px;min-height:50px;padding:12px 28px;border:2px solid;background:transparent;color:inherit;font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:3px;cursor:pointer;transition:all 0.2s cubic-bezier(0.25,1,0.5,1);border-radius:8px;text-decoration:none;margin:8px}
-.btn:active{transform:scale(0.95)}
-.btn-cyan{border-color:#7df9ff;color:#7df9ff}
-.btn-cyan:hover{background:rgba(125,249,255,0.1);box-shadow:0 0 20px rgba(125,249,255,0.35)}
-.btn-pink{border-color:#ff39b8;color:#ff39b8}
-.btn-pink:hover{background:rgba(255,57,184,0.1);box-shadow:0 0 20px rgba(255,57,184,0.35)}
-.btn-gold{border-color:#ffd84d;color:#ffd84d}
-.btn-gold:hover{background:rgba(255,216,77,0.1);box-shadow:0 0 20px rgba(255,216,77,0.35)}
-.btn-green{border-color:#39ff88;color:#39ff88}
-.btn-green:hover{background:rgba(57,255,136,0.1);box-shadow:0 0 20px rgba(57,255,136,0.35)}
-.btn-red{border-color:#ff3939;color:#ff3939}
-.btn-red:hover{background:rgba(255,57,57,0.1);box-shadow:0 0 20px rgba(255,57,57,0.35)}
-.btn-large{min-width:230px;min-height:58px;font-size:19px;padding:14px 32px}
-.back-btn{position:absolute;top:24px;left:24px;min-width:auto;padding:10px 18px;font-size:13px;z-index:110;border-radius:6px}
-@keyframes floatTitle{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes pulseGlow{0%,100%{box-shadow:0 0 10px var(--glow-color)}50%{box-shadow:0 0 25px var(--glow-color),0 0 50px var(--glow-color)}}
-.skin-card{background:rgba(15,15,30,0.85);border:2px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;transition:all 0.25s ease-out}
-.skin-card.owned{border-color:rgba(125,249,255,0.3)}
-.skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
-.skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
-.skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
-.skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
-.skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
-.level-card{background:rgba(15,15,30,0.85);border:2px solid rgba(125,249,255,0.12);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:all 0.25s cubic-bezier(0.25, 1, 0.5, 1)}
-.level-card:hover{border-color:#7df9ff;box-shadow:0 0 15px rgba(125,249,255,0.2);transform:translateY(-3px)}
-.level-card.locked{opacity:0.35;pointer-events:none;border-color:rgba(255,255,255,0.02)}
-.level-card .lname{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:600}
-.level-card .lstars{font-size:15px;color:#ffd84d;letter-spacing:2px;margin-top:4px}
-.level-card .lnum{font-size:26px;font-weight:900;color:rgba(125,249,255,0.25)}
+.panel::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 18% 22%,rgba(125,249,255,0.07),transparent 45%),radial-gradient(circle at 82% 78%,rgba(255,57,184,0.06),transparent 45%);pointer-events:none}
+.panel>*{position:relative;z-index:1}
+.panel-title{font-size:clamp(30px,6.4vw,58px);font-weight:900;text-transform:uppercase;letter-spacing:5px;margin-bottom:14px;text-align:center;line-height:1}
+.panel-title.cyan{color:#7df9ff;text-shadow:0 0 30px rgba(125,249,255,0.55),0 2px 0 rgba(0,0,0,0.4)}
+.panel-title.green{color:#39ff88;text-shadow:0 0 30px rgba(57,255,136,0.55)}
+.panel-title.red{color:#ff5959;text-shadow:0 0 30px rgba(255,57,57,0.55)}
+.panel-title.pink{color:#ff5fc8;text-shadow:0 0 30px rgba(255,57,184,0.55)}
+.panel-title.gold{color:#ffe57a;text-shadow:0 0 30px rgba(255,216,77,0.55)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-width:200px;min-height:52px;padding:13px 28px;border:1.5px solid;background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));color:inherit;font-family:inherit;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:3px;cursor:pointer;transition:transform 0.15s ease,box-shadow 0.2s ease,background 0.2s ease;border-radius:10px;margin:7px;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,0.12) 50%,transparent 70%);transform:translateX(-100%);transition:transform 0.6s ease}
+.btn:hover::after{transform:translateX(100%)}
+.btn:active{transform:scale(0.96)}
+.btn:disabled{opacity:0.35;cursor:not-allowed;pointer-events:none}
+.btn-cyan{border-color:#7df9ff;color:#7df9ff;box-shadow:0 0 0 1px rgba(125,249,255,0.05) inset,0 4px 22px rgba(125,249,255,0.12)}
+.btn-cyan:hover{background:linear-gradient(180deg,rgba(125,249,255,0.16),rgba(125,249,255,0.04));box-shadow:0 0 0 1px rgba(125,249,255,0.2) inset,0 6px 30px rgba(125,249,255,0.4)}
+.btn-pink{border-color:#ff5fc8;color:#ff7fd1;box-shadow:0 4px 22px rgba(255,57,184,0.12)}
+.btn-pink:hover{background:linear-gradient(180deg,rgba(255,95,200,0.18),rgba(255,95,200,0.04));box-shadow:0 6px 30px rgba(255,57,184,0.4)}
+.btn-gold{border-color:#ffd84d;color:#ffe57a;box-shadow:0 4px 22px rgba(255,216,77,0.12)}
+.btn-gold:hover{background:linear-gradient(180deg,rgba(255,216,77,0.18),rgba(255,216,77,0.04));box-shadow:0 6px 30px rgba(255,216,77,0.4)}
+.btn-green{border-color:#39ff88;color:#5cffa3;box-shadow:0 4px 22px rgba(57,255,136,0.12)}
+.btn-green:hover{background:linear-gradient(180deg,rgba(57,255,136,0.18),rgba(57,255,136,0.04));box-shadow:0 6px 30px rgba(57,255,136,0.4)}
+.btn-red{border-color:#ff5959;color:#ff7373;box-shadow:0 4px 22px rgba(255,57,57,0.12)}
+.btn-red:hover{background:linear-gradient(180deg,rgba(255,89,89,0.18),rgba(255,89,89,0.04));box-shadow:0 6px 30px rgba(255,57,57,0.4)}
+.btn-ghost{border-color:rgba(255,255,255,0.18);color:rgba(255,255,255,0.78)}
+.btn-ghost:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.35)}
+.btn-large{min-width:260px;min-height:62px;font-size:18px;padding:16px 36px;letter-spacing:4px}
+.back-btn{position:absolute;top:18px;left:18px;min-width:auto;padding:9px 16px;font-size:12px;z-index:110;border-radius:8px;letter-spacing:2px}
+.top-currency{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:10px;padding:8px 16px;background:linear-gradient(180deg,rgba(255,216,77,0.12),rgba(255,216,77,0.03));border:1px solid rgba(255,216,77,0.35);border-radius:30px;color:#ffe57a;font-size:13px;letter-spacing:2px;font-weight:800;text-transform:uppercase;box-shadow:0 4px 18px rgba(255,216,77,0.15)}
+.top-currency::before{content:'';width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8c4,#ffd84d 65%,#a86b00);box-shadow:0 0 8px #ffd84d}
+@keyframes floatTitle{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 12px var(--glow-color),0 0 0 1px rgba(255,255,255,0.04) inset}50%{box-shadow:0 0 28px var(--glow-color),0 0 56px var(--glow-color),0 0 0 1px rgba(255,255,255,0.04) inset}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes toastIn{0%{transform:translate(-50%,-30px);opacity:0}15%{transform:translate(-50%,0);opacity:1}85%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}
+@keyframes badgeBounce{0%{transform:scale(0.6) translateY(-10px);opacity:0}60%{transform:scale(1.12) translateY(0);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+.skin-card{background:linear-gradient(180deg,rgba(20,18,38,0.92),rgba(10,8,22,0.92));border:1.5px solid rgba(255,255,255,0.07);border-radius:18px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform 0.2s ease,border-color 0.2s ease,box-shadow 0.2s ease;position:relative;overflow:hidden}
+.skin-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--rarity-color,#7df9ff);opacity:0.85}
+.skin-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.18)}
+.skin-card.owned{border-color:rgba(125,249,255,0.32)}
+.skin-card.equipped{border-color:#39ff88;box-shadow:0 0 26px rgba(57,255,136,0.22),0 0 0 1px rgba(57,255,136,0.4) inset;background:linear-gradient(180deg,rgba(10,40,28,0.92),rgba(8,18,16,0.92))}
+.skin-card.locked .skin-preview{filter:saturate(0.4) brightness(0.7)}
+.skin-preview{width:62px;height:62px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.6s ease-in-out infinite;position:relative;flex-shrink:0}
+.skin-name{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.94);font-weight:700;text-align:center;line-height:1.25}
+.skin-rarity{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:900;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,0.04);color:var(--rarity-color,#7df9ff);border:1px solid var(--rarity-color,#7df9ff)}
+.skin-price{font-size:12px;color:#ffe57a;letter-spacing:1px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.skin-price::before{content:'';width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd84d 60%,#a86b00);box-shadow:0 0 5px #ffd84d}
+.skin-status{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;font-weight:900}
+.skin-locked-text{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,89,89,0.85);font-weight:700}
+.btn-small{min-width:auto;min-height:auto;padding:7px 14px;font-size:11px;letter-spacing:2px;margin:2px}
+.level-card{background:linear-gradient(180deg,rgba(18,16,38,0.92),rgba(8,8,18,0.92));border:1.5px solid rgba(125,249,255,0.12);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;transition:transform 0.2s ease,border-color 0.2s ease,box-shadow 0.2s ease;position:relative;overflow:hidden}
+.level-card:hover{border-color:#7df9ff;box-shadow:0 0 22px rgba(125,249,255,0.25);transform:translateY(-4px)}
+.level-card.locked{opacity:0.35;pointer-events:none;border-color:rgba(255,255,255,0.04);background:rgba(8,8,18,0.5)}
+.level-card.completed{border-color:rgba(57,255,136,0.35)}
+.level-card .lname{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:700;line-height:1.2}
+.level-card .lstars{font-size:14px;color:#ffd84d;letter-spacing:3px;margin-top:5px}
+.level-card .lnum{font-size:30px;font-weight:900;background:linear-gradient(180deg,#7df9ff,rgba(125,249,255,0.25));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.level-card .lbest{font-size:9px;letter-spacing:1.5px;color:rgba(255,255,255,0.5);margin-top:4px;text-transform:uppercase;font-weight:600}
+.level-card .lpar{font-size:9px;letter-spacing:1.5px;color:rgba(125,249,255,0.5);margin-top:2px;text-transform:uppercase;font-weight:600}
+.level-card .ldiff{font-size:8px;letter-spacing:2px;font-weight:900;padding:2px 7px;border-radius:10px;display:inline-block;margin-top:5px}
+.diff-easy{background:rgba(57,255,136,0.12);color:#39ff88;border:1px solid rgba(57,255,136,0.4)}
+.diff-mid{background:rgba(255,216,77,0.12);color:#ffe57a;border:1px solid rgba(255,216,77,0.4)}
+.diff-hard{background:rgba(255,89,89,0.14);color:#ff7373;border:1px solid rgba(255,89,89,0.5)}
+.icon-btn{width:46px;height:46px;border:1.5px solid rgba(125,249,255,0.42);background:linear-gradient(180deg,rgba(8,12,28,0.85),rgba(4,6,16,0.85));color:#7df9ff;font-size:16px;font-weight:900;cursor:pointer;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:transform 0.15s ease,border-color 0.2s ease,box-shadow 0.2s ease;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:inherit}
+.icon-btn:hover{border-color:#7df9ff;box-shadow:0 0 18px rgba(125,249,255,0.4)}
+.icon-btn:active{transform:scale(0.92)}
+.icon-btn.muted{color:#ff7373;border-color:rgba(255,89,89,0.42)}
+.synopsis{max-width:520px;width:90%;font-size:clamp(11px,2.2vw,13px);line-height:1.7;color:rgba(255,255,255,0.66);text-align:center;letter-spacing:0.6px;margin-bottom:32px;font-weight:400;font-style:italic;padding:0 14px}
+.synopsis strong{color:#7df9ff;font-style:normal;font-weight:700}
+.menu-orb-preview{position:absolute;top:50%;left:50%;transform:translate(-50%,calc(-50% + 130px));width:120px;height:120px;pointer-events:none;opacity:0.18;filter:blur(0.5px)}
+.toast{position:fixed;top:80px;left:50%;transform:translate(-50%,0);background:linear-gradient(180deg,rgba(20,18,40,0.96),rgba(8,8,18,0.96));border:1.5px solid #7df9ff;color:#fff;padding:14px 26px;border-radius:14px;font-size:13px;letter-spacing:1.5px;font-weight:700;z-index:200;animation:toastIn 3.5s ease forwards;pointer-events:none;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 25px rgba(125,249,255,0.3);max-width:88%;text-align:center}
+.toast.gold{border-color:#ffd84d;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 25px rgba(255,216,77,0.35)}
+.toast.green{border-color:#39ff88;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 25px rgba(57,255,136,0.35)}
+.toast.red{border-color:#ff5959;box-shadow:0 10px 40px rgba(0,0,0,0.5),0 0 25px rgba(255,89,89,0.35)}
+.settings-row{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:380px;padding:14px 18px;background:rgba(15,15,30,0.6);border:1px solid rgba(255,255,255,0.06);border-radius:12px;margin-bottom:10px}
+.settings-label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.85);font-weight:700}
+.toggle{position:relative;width:48px;height:26px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);border-radius:30px;cursor:pointer;transition:background 0.2s ease,border-color 0.2s ease}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform 0.2s ease,background 0.2s ease}
+.toggle.on{background:rgba(57,255,136,0.35);border-color:#39ff88}
+.toggle.on::after{transform:translateX(22px);background:#39ff88}
+.seg{display:flex;border:1px solid rgba(255,255,255,0.18);border-radius:10px;overflow:hidden}
+.seg button{padding:7px 12px;font-size:10px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase;background:transparent;border:none;color:rgba(255,255,255,0.55);cursor:pointer;font-family:inherit;transition:background 0.15s ease,color 0.15s ease}
+.seg button.active{background:#7df9ff;color:#020210}
+.achievement-card{background:linear-gradient(180deg,rgba(20,18,38,0.85),rgba(10,8,22,0.85));border:1.5px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px;display:flex;align-items:center;gap:12px;transition:border-color 0.2s ease}
+.achievement-card.unlocked{border-color:rgba(255,216,77,0.4);box-shadow:0 0 14px rgba(255,216,77,0.1)}
+.achievement-card.unlocked .ach-icon{background:radial-gradient(circle at 35% 35%,#fff8c4,#ffd84d 60%,#a86b00);color:#000}
+.ach-icon{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;font-weight:900;color:rgba(255,255,255,0.4)}
+.ach-info{display:flex;flex-direction:column;gap:2px;flex:1;text-align:left}
+.ach-name{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.95)}
+.ach-desc{font-size:10px;color:rgba(255,255,255,0.55);letter-spacing:0.5px;line-height:1.4}
+.ach-reward{font-size:10px;color:#ffe57a;letter-spacing:1px;font-weight:700}
+.scrollable{max-height:64vh;overflow-y:auto;padding:10px;width:95%;max-width:820px;scrollbar-width:thin;scrollbar-color:rgba(125,249,255,0.4) transparent}
+.scrollable::-webkit-scrollbar{width:6px}
+.scrollable::-webkit-scrollbar-thumb{background:rgba(125,249,255,0.4);border-radius:6px}
+.shop-tabs{display:flex;gap:6px;margin-bottom:14px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:4px;background:rgba(8,8,18,0.5)}
+.shop-tabs button{padding:8px 18px;font-size:11px;letter-spacing:2px;font-weight:800;text-transform:uppercase;background:transparent;border:none;color:rgba(255,255,255,0.55);cursor:pointer;font-family:inherit;border-radius:8px;transition:background 0.15s ease,color 0.15s ease}
+.shop-tabs button.active{background:linear-gradient(180deg,rgba(255,95,200,0.25),rgba(255,95,200,0.08));color:#ff7fd1}
 </style>
 </head>
 <body>
@@ -53,73 +112,127 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 
 <!-- PANEL MENÚ PRINCIPAL -->
 <div id="menuPanel" class="panel active">
-  <div id="menuStardust" style="position:absolute;top:24px;right:24px;color:#ffd84d;font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:800">STARDUST: <span id="menuStardustVal">0</span></div>
-  <div class="panel-title cyan" style="font-size:clamp(38px,8.5vw,72px);animation:floatTitle 3.5s ease-in-out infinite;margin-bottom:8px">NEO GRAVITY</div>
-  <div style="font-size:clamp(10px,2vw,14px);letter-spacing:8px;color:rgba(255,255,255,0.45);margin-bottom:50px;text-transform:uppercase">PRECISIÓN ORBITAL</div>
+  <div id="menuStardust" class="top-currency">STARDUST: <span id="menuStardustVal">0</span></div>
+  <div class="panel-title cyan" style="font-size:clamp(36px,8vw,76px);animation:floatTitle 3.6s ease-in-out infinite;margin-bottom:6px">NEO GRAVITY</div>
+  <div style="font-size:clamp(9px,1.8vw,12px);letter-spacing:9px;color:rgba(125,249,255,0.6);margin-bottom:24px;text-transform:uppercase;font-weight:700">// ARCHIVO ESTELAR · ED. 2026</div>
+  <div class="synopsis">
+    En el último <strong>horizonte</strong> de la galaxia, las estrellas se están apagando una por una. Tú comandas el <strong>Orbe Singular</strong>, el último vestigio de luz pura. Atraviesa <strong>10 ruinas orbitales</strong>, esquiva agujeros negros, recolecta polvo estelar y reenciende el cosmos antes del colapso final.
+  </div>
   <button class="btn btn-cyan btn-large" onclick="G.showLevelSelect()">JUGAR</button>
-  <button class="btn btn-pink" onclick="G.setState('SHOP')">BÓVEDA DE SKINS</button>
-  <div style="position:absolute;bottom:24px;color:rgba(255,255,255,0.25);font-size:11px;letter-spacing:2px;text-transform:uppercase">ARRASTRA PARA LANZAR - RECOLECTA LAS ESTRELLAS</div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px">
+    <button class="btn btn-pink" onclick="G.setState('SHOP')">TIENDA</button>
+    <button class="btn btn-gold" onclick="G.setState('ACHIEVEMENTS')">LOGROS</button>
+    <button class="btn btn-ghost" onclick="G.setState('SETTINGS')">AJUSTES</button>
+  </div>
+  <div style="position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.3);font-size:10px;letter-spacing:3px;text-transform:uppercase;text-align:center;width:90%">ARRASTRA · APUNTA · LANZA · TRASCIENDE</div>
 </div>
 
 <!-- PANEL SELECCIÓN DE NIVELES -->
 <div id="levelPanel" class="panel">
-  <button class="btn btn-cyan back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
-  <div class="panel-title cyan" style="margin-top:60px">SELECCIONAR MISIÓN</div>
-  <div id="levelGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;max-width:800px;width:90%;margin-top:20px;max-height:60vh;overflow-y:auto;padding:10px"></div>
+  <button class="btn btn-ghost back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
+  <div class="panel-title cyan" style="margin-top:50px">SELECCIONAR MISIÓN</div>
+  <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;margin-bottom:18px">10 SECTORES ORBITALES</div>
+  <div id="levelGrid" class="scrollable" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px"></div>
 </div>
 
-<!-- PANEL TIENDA DE SKINS -->
+<!-- PANEL TIENDA -->
 <div id="shopPanel" class="panel">
-  <button class="btn btn-cyan back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
-  <div style="position:absolute;top:24px;right:24px;color:#ffd84d;font-size:16px;letter-spacing:2px;text-transform:uppercase;font-weight:800">STARDUST: <span id="shopStardustVal">0</span></div>
-  <div class="panel-title pink" style="margin-top:70px">BÓVEDA DE SKINS</div>
-  <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px;max-width:800px;width:95%;margin-top:20px;max-height:56vh;overflow-y:auto;padding:10px"></div>
+  <button class="btn btn-ghost back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
+  <div id="shopStardust" class="top-currency">STARDUST: <span id="shopStardustVal">0</span></div>
+  <div class="panel-title pink" style="margin-top:60px">BÓVEDA DE SKINS</div>
+  <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;margin-bottom:14px">PERSONALIZA TU ORBE SINGULAR</div>
+  <div class="shop-tabs" id="shopTabs">
+    <button class="active" data-tab="all" onclick="G.setShopTab('all')">TODAS</button>
+    <button data-tab="owned" onclick="G.setShopTab('owned')">POSEÍDAS</button>
+    <button data-tab="locked" onclick="G.setShopTab('locked')">BLOQUEADAS</button>
+  </div>
+  <div id="skinGrid" class="scrollable" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;max-height:54vh"></div>
 </div>
 
 <!-- PANEL DE PAUSA -->
 <div id="pausePanel" class="panel">
   <div class="panel-title cyan">PAUSADO</div>
+  <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;margin-bottom:24px">EL TIEMPO SE DETIENE</div>
   <button class="btn btn-cyan btn-large" onclick="G.resume()">REANUDAR</button>
-  <button class="btn btn-gold" onclick="G.restartLevel()">REINICIAR</button>
+  <button class="btn btn-gold" onclick="G.restartLevel()">REINICIAR NIVEL</button>
+  <button class="btn btn-ghost" onclick="G.setState('SETTINGS')">AJUSTES</button>
   <button class="btn btn-red" onclick="G.setState('MENU')">VOLVER AL MENÚ</button>
 </div>
 
 <!-- PANEL DE VICTORIA -->
 <div id="victoryPanel" class="panel">
   <div class="panel-title green">NIVEL COMPLETADO</div>
-  <div id="victoryStars" style="font-size:36px;margin:12px 0;letter-spacing:12px"></div>
-  <div id="victoryScore" style="font-size:15px;color:rgba(255,255,255,0.75);letter-spacing:2px;margin-bottom:28px;text-align:center;line-height:2.2"></div>
+  <div id="victoryStars" style="font-size:38px;margin:10px 0;letter-spacing:14px"></div>
+  <div id="victoryScore" style="font-size:13px;color:rgba(255,255,255,0.78);letter-spacing:2px;margin-bottom:22px;text-align:center;line-height:2"></div>
   <button class="btn btn-green btn-large" id="nextLevelBtn" onclick="G.nextLevel()">SIGUIENTE NIVEL</button>
-  <button class="btn btn-cyan" onclick="G.setState('MENU')">MENÚ</button>
+  <button class="btn btn-cyan" onclick="G.restartLevel()">REINTENTAR</button>
+  <button class="btn btn-ghost" onclick="G.setState('MENU')">MENÚ</button>
 </div>
 
 <!-- PANEL DE DERROTA -->
 <div id="gameoverPanel" class="panel">
   <div class="panel-title red">MISIÓN FALLIDA</div>
-  <div style="color:rgba(255,255,255,0.5);font-size:13px;letter-spacing:2px;margin-bottom:28px;text-transform:uppercase">EL ORBE FUE DESTRUIDO</div>
+  <div style="color:rgba(255,255,255,0.55);font-size:12px;letter-spacing:3px;margin-bottom:24px;text-transform:uppercase;text-align:center">EL ORBE FUE DESTRUIDO · INTENTA OTRA TRAYECTORIA</div>
   <button class="btn btn-red btn-large" onclick="G.restartLevel()">REINTENTAR</button>
-  <button class="btn btn-cyan" onclick="G.setState('MENU')">MENÚ</button>
+  <button class="btn btn-ghost" onclick="G.setState('MENU')">MENÚ PRINCIPAL</button>
 </div>
 
-<!-- INTERFAZ HUD DURANTE EL JUEGO -->
-<div id="hud" style="position:absolute;top:0;left:0;width:100%;pointer-events:none;z-index:50;display:none">
-  <div style="position:absolute;top:16px;left:16px;pointer-events:none">
-    <div id="hudLevel" style="font-size:14px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.8);font-weight:700">LEVEL 1</div>
-    <div id="hudShots" style="font-size:13px;color:rgba(125,249,255,0.9);letter-spacing:1px;margin-top:4px;font-weight:600">DISPAROS: 0</div>
+<!-- PANEL DE AJUSTES -->
+<div id="settingsPanel" class="panel">
+  <button class="btn btn-ghost back-btn" onclick="G.closeSettings()">&lt; VOLVER</button>
+  <div class="panel-title gold" style="margin-top:40px">AJUSTES</div>
+  <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;margin-bottom:22px">CONFIGURA TU EXPERIENCIA</div>
+  <div style="width:95%;max-width:420px;display:flex;flex-direction:column">
+    <div class="settings-row">
+      <span class="settings-label">SONIDO</span>
+      <div id="settingSound" class="toggle on" onclick="G.toggleSetting('sound')"></div>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">SACUDIDA DE PANTALLA</span>
+      <div id="settingShake" class="toggle on" onclick="G.toggleSetting('shake')"></div>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">MOSTRAR FPS</span>
+      <div id="settingFps" class="toggle on" onclick="G.toggleSetting('fps')"></div>
+    </div>
+    <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:10px">
+      <span class="settings-label">CALIDAD DE PARTÍCULAS</span>
+      <div class="seg" id="qualitySeg" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr">
+        <button data-q="low" onclick="G.setQuality('low')">BAJO</button>
+        <button data-q="medium" class="active" onclick="G.setQuality('medium')">MEDIO</button>
+        <button data-q="high" onclick="G.setQuality('high')">ALTO</button>
+      </div>
+    </div>
   </div>
-  <div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:14px;pointer-events:all">
-    <div id="hudStars" style="font-size:18px;letter-spacing:4px;color:#ffd84d"></div>
-    <button id="pauseBtn" onclick="G.pause()" style="width:48px;height:48px;border:2px solid rgba(125,249,255,0.6);background:rgba(5,5,12,0.85);color:#7df9ff;font-size:18px;font-weight:900;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all 0.2s">||</button>
-  </div>
-  <div style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);pointer-events:none">
-    <div id="hudDust" style="font-size:12px;color:rgba(255,216,77,0.7);letter-spacing:2px;text-transform:uppercase;font-weight:700"></div>
-  </div>
+  <button class="btn btn-red btn-small" style="margin-top:18px" onclick="G.resetProgress()">REINICIAR PROGRESO</button>
 </div>
 
-<!-- MINI MONITOR SUTIL DE FPS (ESTILO INTEGRADO PREMIUM) -->
-<div id="fpsCounter" style="position:absolute;bottom:12px;left:12px;font-family:monospace;font-size:11px;color:rgba(57,255,136,0.75);display:block;z-index:10;pointer-events:none;letter-spacing:1px;background:rgba(5,5,12,0.6);padding:3px 6px;border-radius:4px">
-  FPS: --
+<!-- PANEL DE LOGROS -->
+<div id="achievementsPanel" class="panel">
+  <button class="btn btn-ghost back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
+  <div class="panel-title gold" style="margin-top:40px">LOGROS</div>
+  <div style="font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;margin-bottom:18px"><span id="achCount">0</span> / <span id="achTotal">6</span> DESBLOQUEADOS</div>
+  <div id="achievementGrid" class="scrollable" style="display:grid;grid-template-columns:1fr;gap:8px;max-width:520px"></div>
 </div>
+
+<!-- HUD -->
+<div id="hud" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none">
+  <div style="position:absolute;top:14px;left:14px;pointer-events:none;display:flex;flex-direction:column;gap:4px">
+    <div id="hudLevel" style="font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:rgba(255,255,255,0.85);font-weight:800">LEVEL 1</div>
+    <div id="hudShots" style="font-size:11px;color:rgba(125,249,255,0.92);letter-spacing:1px;font-weight:700">DISPAROS: 0 / PAR 3</div>
+    <div id="hudStars" style="font-size:14px;letter-spacing:6px;color:#ffd84d;margin-top:2px"></div>
+    <div id="fpsCounter" style="font-family:'SF Mono',Menlo,Consolas,monospace;font-size:10px;color:rgba(57,255,136,0.7);letter-spacing:1px;margin-top:6px;font-weight:600">FPS: --</div>
+  </div>
+  <div style="position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:8px;pointer-events:all">
+    <button id="muteBtn" class="icon-btn" onclick="G.toggleMute()" title="Silenciar">&#9834;</button>
+    <button class="icon-btn" onclick="G.openSettings()" title="Ajustes">&#9881;</button>
+    <button id="pauseBtn" class="icon-btn" onclick="G.pause()" title="Pausa">&#10074;&#10074;</button>
+  </div>
+  <div id="hudDust" style="position:absolute;top:62px;right:18px;font-size:11px;color:rgba(255,216,77,0.85);letter-spacing:2px;text-transform:uppercase;font-weight:700;text-align:right;pointer-events:none"></div>
+</div>
+
+<!-- CONTENEDOR DE TOASTS -->
+<div id="toastContainer" style="position:fixed;top:0;left:0;width:100%;pointer-events:none;z-index:200"></div>
 
 
 <script>
@@ -152,8 +265,20 @@ const G = {
   stardust: 0,
   unlockedLevels: [true, false, false, false, false, false, false, false, false, false],
   bestScores: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  bestShots: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   unlockedSkins: ['default'],
   equippedSkin: 'default',
+  unlockedAchievements: [],
+  hasReceivedWelcomeBonus: false,
+  hasSeenTutorial: false,
+  shopTab: 'all',
+
+  settings: {
+    sound: true,
+    shake: true,
+    fps: true,
+    quality: 'medium' // low | medium | high
+  },
 
   orb: null,
   trail: [],
@@ -347,15 +472,32 @@ const G = {
     gx.beginPath(); gx.arc(64, 64, 24, 0, Math.PI * 2); gx.fill();
   },
 
+  rarities: {
+    common:    { name: 'COMÚN',     color: '#9aa0b4' },
+    rare:      { name: 'RARO',      color: '#7df9ff' },
+    epic:      { name: 'ÉPICO',     color: '#c084ff' },
+    legendary: { name: 'LEGENDARIO', color: '#ffd84d' },
+    mythic:    { name: 'MÍTICO',    color: '#ff5fc8' }
+  },
+
+  achievementsList: [
+    { id: 'first_step',     name: 'PRIMER DESTELLO',  desc: 'Completa el nivel 1',                          reward: 25 },
+    { id: 'star_hunter',    name: 'CAZA-ESTRELLAS',   desc: 'Recolecta las 3 estrellas en cualquier nivel', reward: 40 },
+    { id: 'perfect_shot',   name: 'TIRADOR PERFECTO', desc: 'Completa un nivel en par o por debajo',        reward: 60 },
+    { id: 'collector',      name: 'COLECCIONISTA',    desc: 'Posee 3 skins distintas',                      reward: 80 },
+    { id: 'half_galaxy',    name: 'MEDIA GALAXIA',    desc: 'Completa los primeros 5 niveles',              reward: 120 },
+    { id: 'omega',          name: 'OMEGA',            desc: 'Completa el nivel 10',                         reward: 250 }
+  ],
+
   skins: [
-    { id: 'default', name: 'Cian Estándar', price: 0, colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,' },
-    { id: 'neon-lime', name: 'Verde Matriz', price: 30, colorCore: '#39ff14', colorGlow: 'rgba(57,255,20,0.22)', colorTrail: 'rgba(57,255,20,' },
-    { id: 'hot-pink', name: 'Rosa Sakura', price: 60, colorCore: '#ff1493', colorGlow: 'rgba(255,20,147,0.22)', colorTrail: 'rgba(255,20,147,' },
-    { id: 'electric-blue', name: 'Rayo Eléctrico', price: 100, colorCore: '#0066ff', colorGlow: 'rgba(0,102,255,0.22)', colorTrail: 'rgba(0,102,255,' },
-    { id: 'vortex-edge', name: 'Vórtice Púrpura', price: 160, colorCore: '#9b59ff', colorGlow: 'rgba(155,89,255,0.22)', colorTrail: 'rgba(155,89,255,' },
-    { id: 'solar-flare', name: 'Fuego Solar', price: 250, colorCore: '#ffd700', colorGlow: 'rgba(255,215,0,0.22)', colorTrail: 'rgba(255,215,0,' },
-    { id: 'singularity', name: 'Singularidad Roja', price: 420, colorCore: '#ff0044', colorGlow: 'rgba(255,0,68,0.22)', colorTrail: 'rgba(255,0,68,' },
-    { id: 'aurora', name: 'Aurora Celestial', price: 650, colorCore: '#00ffaa', colorGlow: 'rgba(0,255,170,0.22)', colorTrail: 'rgba(0,255,170,' }
+    { id: 'default',        name: 'Cian Estándar',    price: 0,    rarity: 'common',    colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,' },
+    { id: 'neon-lime',      name: 'Verde Matriz',     price: 30,   rarity: 'common',    colorCore: '#39ff14', colorGlow: 'rgba(57,255,20,0.22)',   colorTrail: 'rgba(57,255,20,' },
+    { id: 'hot-pink',       name: 'Rosa Sakura',      price: 60,   rarity: 'rare',      colorCore: '#ff1493', colorGlow: 'rgba(255,20,147,0.22)',  colorTrail: 'rgba(255,20,147,' },
+    { id: 'electric-blue',  name: 'Rayo Eléctrico',   price: 100,  rarity: 'rare',      colorCore: '#0066ff', colorGlow: 'rgba(0,102,255,0.22)',   colorTrail: 'rgba(0,102,255,' },
+    { id: 'vortex-edge',    name: 'Vórtice Púrpura',  price: 160,  rarity: 'epic',      colorCore: '#9b59ff', colorGlow: 'rgba(155,89,255,0.22)',  colorTrail: 'rgba(155,89,255,' },
+    { id: 'solar-flare',    name: 'Fuego Solar',      price: 250,  rarity: 'epic',      colorCore: '#ffd700', colorGlow: 'rgba(255,215,0,0.22)',   colorTrail: 'rgba(255,215,0,' },
+    { id: 'singularity',    name: 'Singularidad Roja', price: 420, rarity: 'legendary', colorCore: '#ff0044', colorGlow: 'rgba(255,0,68,0.22)',    colorTrail: 'rgba(255,0,68,' },
+    { id: 'aurora',         name: 'Aurora Celestial', price: 650,  rarity: 'mythic',    colorCore: '#00ffaa', colorGlow: 'rgba(0,255,170,0.22)',   colorTrail: 'rgba(0,255,170,' }
   ],
 
   getSkin: function() {
@@ -662,7 +804,7 @@ const G = {
   },
 
   playTone: function(freq, duration, type, gain, delay) {
-    if (!this.audioCtx) return;
+    if (!this.audioCtx || !this.settings.sound) return;
     var ctx = this.audioCtx;
     var t = ctx.currentTime + (delay || 0);
     var osc = ctx.createOscillator();
@@ -671,8 +813,7 @@ const G = {
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, t);
     
-    // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
-    gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
+    gn.gain.setValueAtTime((gain || 0.45) * 1.4, t);
     gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
     
     osc.connect(gn);
@@ -727,35 +868,30 @@ const G = {
       stardust: this.stardust,
       unlockedLevels: this.unlockedLevels,
       bestScores: this.bestScores,
+      bestShots: this.bestShots,
       unlockedSkins: this.unlockedSkins,
-      equippedSkin: this.equippedSkin
+      equippedSkin: this.equippedSkin,
+      unlockedAchievements: this.unlockedAchievements,
+      hasReceivedWelcomeBonus: this.hasReceivedWelcomeBonus,
+      hasSeenTutorial: this.hasSeenTutorial,
+      settings: this.settings
     };
     try { localStorage.setItem('neogravity_premium_ultimate_save', JSON.stringify(data)); } catch (e) { /* silent */ }
-    
-    // NATIVE ROOM STORAGE BRIDGE
+
     if (window.AndroidInterface) {
-      try {
-        window.AndroidInterface.saveGame(JSON.stringify(data));
-      } catch (err) {
-        console.error("AndroidInterface save failed", err);
-      }
+      try { window.AndroidInterface.saveGame(JSON.stringify(data)); } catch (err) {}
     }
   },
 
   load: function() {
     try {
       var raw = localStorage.getItem('neogravity_premium_ultimate_save');
-      
-      // NATIVE ROOM STORAGE BRIDGE LOAD
+
       if (window.AndroidInterface) {
         try {
           var androidRaw = window.AndroidInterface.loadGame();
-          if (androidRaw) {
-            raw = androidRaw;
-          }
-        } catch (err) {
-          console.error("AndroidInterface load failed", err);
-        }
+          if (androidRaw) raw = androidRaw;
+        } catch (err) {}
       }
 
       if (!raw) return;
@@ -763,11 +899,123 @@ const G = {
       if (data.stardust !== undefined) this.stardust = data.stardust;
       if (data.unlockedLevels) this.unlockedLevels = data.unlockedLevels;
       if (data.bestScores) this.bestScores = data.bestScores;
+      if (data.bestShots) this.bestShots = data.bestShots;
       if (data.unlockedSkins) this.unlockedSkins = data.unlockedSkins;
       if (data.equippedSkin) this.equippedSkin = data.equippedSkin;
+      if (data.unlockedAchievements) this.unlockedAchievements = data.unlockedAchievements;
+      if (data.hasReceivedWelcomeBonus !== undefined) this.hasReceivedWelcomeBonus = data.hasReceivedWelcomeBonus;
+      if (data.hasSeenTutorial !== undefined) this.hasSeenTutorial = data.hasSeenTutorial;
+      if (data.settings) {
+        for (var k in data.settings) {
+          if (this.settings[k] !== undefined) this.settings[k] = data.settings[k];
+        }
+      }
+
       while (this.unlockedLevels.length < 10) this.unlockedLevels.push(false);
       while (this.bestScores.length < 10) this.bestScores.push(0);
+      while (this.bestShots.length < 10) this.bestShots.push(0);
+      if (this.unlockedSkins.indexOf('default') < 0) this.unlockedSkins.push('default');
     } catch (e) { /* silent */ }
+  },
+
+  // -------- TOASTS ---------
+  toast: function(message, kind) {
+    var container = document.getElementById('toastContainer');
+    if (!container) return;
+    var t = document.createElement('div');
+    t.className = 'toast ' + (kind || '');
+    t.textContent = message;
+    container.appendChild(t);
+    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3600);
+  },
+
+  // -------- LOGROS ---------
+  unlockAchievement: function(id) {
+    if (this.unlockedAchievements.indexOf(id) >= 0) return;
+    var ach = null;
+    for (var i = 0; i < this.achievementsList.length; i++) {
+      if (this.achievementsList[i].id === id) { ach = this.achievementsList[i]; break; }
+    }
+    if (!ach) return;
+    this.unlockedAchievements.push(id);
+    this.stardust += ach.reward;
+    this.save();
+    this.toast('LOGRO: ' + ach.name + ' · +' + ach.reward + ' POLVO', 'gold');
+    this.sfx.star();
+  },
+
+  checkAchievementsAfterLevel: function() {
+    if (this.currentLevel === 0) this.unlockAchievement('first_step');
+    if (this.starsCollected >= 3) this.unlockAchievement('star_hunter');
+    var lv = this.levels[this.currentLevel];
+    if (this.shots <= lv.par) this.unlockAchievement('perfect_shot');
+    if (this.unlockedSkins.length >= 3) this.unlockAchievement('collector');
+    var firstFive = true;
+    for (var i = 0; i < 5; i++) {
+      if (this.bestScores[i] === 0) { firstFive = false; break; }
+    }
+    if (firstFive) this.unlockAchievement('half_galaxy');
+    if (this.currentLevel === 9) this.unlockAchievement('omega');
+  },
+
+  // -------- AJUSTES ---------
+  toggleSetting: function(key) {
+    this.settings[key] = !this.settings[key];
+    this.save();
+    this.applySettings();
+  },
+
+  setQuality: function(q) {
+    this.settings.quality = q;
+    this.save();
+    this.applySettings();
+  },
+
+  applySettings: function() {
+    document.getElementById('settingSound').classList.toggle('on', this.settings.sound);
+    document.getElementById('settingShake').classList.toggle('on', this.settings.shake);
+    document.getElementById('settingFps').classList.toggle('on', this.settings.fps);
+    var fpsEl = document.getElementById('fpsCounter');
+    if (fpsEl) fpsEl.style.display = this.settings.fps ? 'block' : 'none';
+    var btns = document.querySelectorAll('#qualitySeg button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-q') === this.settings.quality);
+    }
+    var muteBtn = document.getElementById('muteBtn');
+    if (muteBtn) {
+      muteBtn.classList.toggle('muted', !this.settings.sound);
+      muteBtn.innerHTML = this.settings.sound ? '&#9834;' : '&#9836;';
+    }
+  },
+
+  toggleMute: function() {
+    this.toggleSetting('sound');
+    this.toast(this.settings.sound ? 'SONIDO ACTIVADO' : 'SONIDO SILENCIADO', this.settings.sound ? 'green' : 'red');
+  },
+
+  openSettings: function() {
+    if (this.state === 'PLAYING') this.pause();
+    this.setState('SETTINGS');
+  },
+
+  closeSettings: function() {
+    if (this.prevState === 'PAUSED') this.setState('PAUSED');
+    else this.setState('MENU');
+  },
+
+  resetProgress: function() {
+    if (!confirm('¿Reiniciar todo el progreso? Esta acción no se puede deshacer.')) return;
+    try { localStorage.removeItem('neogravity_premium_ultimate_save'); } catch (e) {}
+    location.reload();
+  },
+
+  setShopTab: function(tab) {
+    this.shopTab = tab;
+    var tabs = document.querySelectorAll('#shopTabs button');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
+    }
+    this.updateShopUI();
   },
 
   setState: function(s) {
@@ -779,11 +1027,15 @@ const G = {
     document.getElementById('pausePanel').classList.toggle('active', s === 'PAUSED');
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
-    document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
-    
+    document.getElementById('settingsPanel').classList.toggle('active', s === 'SETTINGS');
+    document.getElementById('achievementsPanel').classList.toggle('active', s === 'ACHIEVEMENTS');
+    document.getElementById('hud').style.display = (s === 'PLAYING') ? 'block' : 'none';
+
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
     if (s === 'LEVEL_SELECT') this.updateLevelSelectUI();
+    if (s === 'SETTINGS') this.applySettings();
+    if (s === 'ACHIEVEMENTS') this.updateAchievementsUI();
   },
 
   showLevelSelect: function() {
@@ -794,30 +1046,59 @@ const G = {
     document.getElementById('menuStardustVal').textContent = this.stardust;
   },
 
+  updateAchievementsUI: function() {
+    var grid = document.getElementById('achievementGrid');
+    grid.innerHTML = '';
+    var unlockedCount = 0;
+    for (var i = 0; i < this.achievementsList.length; i++) {
+      var a = this.achievementsList[i];
+      var unlocked = this.unlockedAchievements.indexOf(a.id) >= 0;
+      if (unlocked) unlockedCount++;
+      var card = document.createElement('div');
+      card.className = 'achievement-card' + (unlocked ? ' unlocked' : '');
+      card.innerHTML =
+        '<div class="ach-icon">' + (unlocked ? '&#9733;' : '&#9678;') + '</div>' +
+        '<div class="ach-info">' +
+          '<div class="ach-name">' + a.name + '</div>' +
+          '<div class="ach-desc">' + a.desc + '</div>' +
+        '</div>' +
+        '<div class="ach-reward">+' + a.reward + ' POLVO</div>';
+      grid.appendChild(card);
+    }
+    document.getElementById('achCount').textContent = unlockedCount;
+    document.getElementById('achTotal').textContent = this.achievementsList.length;
+  },
+
   updateLevelSelectUI: function() {
     var grid = document.getElementById('levelGrid');
     grid.innerHTML = '';
     for (var i = 0; i < this.levels.length; i++) {
       var lv = this.levels[i];
       var unlocked = this.unlockedLevels[i];
+      var completed = this.bestScores[i] > 0;
       var card = document.createElement('div');
-      card.className = 'level-card' + (unlocked ? '' : ' locked');
+      card.className = 'level-card' + (unlocked ? '' : ' locked') + (completed ? ' completed' : '');
       var best = this.bestScores[i];
       var starHtml = '';
       for (var j = 0; j < 3; j++) {
-        if (unlocked && j < best) {
-          starHtml += '<span style="color:#ffd84d">&#9679;</span>';
-        } else {
-          starHtml += '<span style="color:rgba(255,255,255,0.12)">&#9675;</span>';
-        }
-      }
-      
-      var difficultyBadge = '';
-      if (i >= 7 && unlocked) {
-        difficultyBadge = '<div style="font-size:8px;color:#ff3939;letter-spacing:1px;margin-top:4px;font-weight:900">EXTREMO</div>';
+        if (unlocked && j < best) starHtml += '<span style="color:#ffd84d">&#9679;</span>';
+        else starHtml += '<span style="color:rgba(255,255,255,0.12)">&#9675;</span>';
       }
 
-      card.innerHTML = '<div class="lnum">' + (i + 1) + '</div><div class="lname">' + lv.name + '</div><div class="lstars">' + starHtml + '</div>' + difficultyBadge;
+      var diffClass = i < 3 ? 'diff-easy' : i < 7 ? 'diff-mid' : 'diff-hard';
+      var diffLabel = i < 3 ? 'NORMAL' : i < 7 ? 'DIFÍCIL' : 'EXTREMO';
+      var diffHtml = unlocked ? '<div class="ldiff ' + diffClass + '">' + diffLabel + '</div>' : '';
+
+      var bestShotsHtml = (unlocked && this.bestShots[i] > 0)
+        ? '<div class="lbest">RÉCORD: ' + this.bestShots[i] + ' DISP.</div>'
+        : '';
+      var parHtml = unlocked ? '<div class="lpar">PAR ' + lv.par + '</div>' : '<div class="lpar">&#128274; BLOQUEADO</div>';
+
+      card.innerHTML = '<div class="lnum">' + (i + 1) + '</div>' +
+        '<div class="lname">' + lv.name + '</div>' +
+        '<div class="lstars">' + starHtml + '</div>' +
+        bestShotsHtml + parHtml + diffHtml;
+
       if (unlocked) {
         (function(idx) {
           card.onclick = function() { G.startLevel(idx); };
@@ -831,16 +1112,23 @@ const G = {
     document.getElementById('shopStardustVal').textContent = this.stardust;
     var grid = document.getElementById('skinGrid');
     grid.innerHTML = '';
+    var self = this;
     for (var si = 0; si < this.skins.length; si++) {
       var skin = this.skins[si];
       var owned = this.unlockedSkins.indexOf(skin.id) >= 0;
       var equipped = this.equippedSkin === skin.id;
+
+      if (this.shopTab === 'owned' && !owned) continue;
+      if (this.shopTab === 'locked' && owned) continue;
+
+      var rarity = this.rarities[skin.rarity] || this.rarities.common;
       var card = document.createElement('div');
       card.className = 'skin-card' + (equipped ? ' equipped' : owned ? ' owned' : ' locked');
+      card.style.setProperty('--rarity-color', rarity.color);
 
       var preview = document.createElement('div');
       preview.className = 'skin-preview';
-      preview.style.background = 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.65))';
+      preview.style.background = 'radial-gradient(circle at 32% 32%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.7))';
       preview.style.setProperty('--glow-color', skin.colorCore);
       card.appendChild(preview);
 
@@ -849,23 +1137,33 @@ const G = {
       name.textContent = skin.name;
       card.appendChild(name);
 
+      var rarityTag = document.createElement('div');
+      rarityTag.className = 'skin-rarity';
+      rarityTag.style.setProperty('--rarity-color', rarity.color);
+      rarityTag.textContent = rarity.name;
+      card.appendChild(rarityTag);
+
       if (equipped) {
         var st = document.createElement('div');
         st.className = 'skin-status';
         st.style.color = '#39ff88';
-        st.textContent = 'EQUIPADO';
+        st.textContent = '&#10003; EQUIPADO';
+        st.innerHTML = '&#10003; EQUIPADO';
         card.appendChild(st);
       } else if (owned) {
         var btn = document.createElement('button');
-        btn.className = 'btn btn-cyan';
-        btn.style.cssText = 'min-width:auto;padding:6px 16px;font-size:11px;margin-top:4px';
+        btn.className = 'btn btn-cyan btn-small';
         btn.textContent = 'EQUIPAR';
         (function(id) {
-          btn.onclick = function() {
+          var equipFn = function(ev) {
+            if (ev) ev.preventDefault();
             G.equippedSkin = id;
             G.save();
             G.updateShopUI();
+            G.toast('SKIN EQUIPADA', 'green');
           };
+          btn.addEventListener('click', equipFn);
+          btn.addEventListener('touchend', equipFn);
         })(skin.id);
         card.appendChild(btn);
       } else {
@@ -874,39 +1172,54 @@ const G = {
         price.textContent = skin.price + ' POLVO';
         card.appendChild(price);
 
+        var canAfford = this.stardust >= skin.price;
         var buyBtn = document.createElement('button');
-        buyBtn.className = 'btn btn-gold';
-        buyBtn.style.cssText = 'min-width:auto;padding:6px 16px;font-size:11px;margin-top:4px';
-        buyBtn.textContent = 'COMPRAR';
-        if (this.stardust < skin.price) {
-          buyBtn.style.opacity = '0.35';
-          buyBtn.style.pointerEvents = 'none';
-        }
-        (function(s) {
-          buyBtn.onclick = function() {
-            if (G.stardust >= s.price) {
+        buyBtn.className = 'btn ' + (canAfford ? 'btn-gold' : 'btn-ghost') + ' btn-small';
+        buyBtn.textContent = canAfford ? 'COMPRAR' : 'INSUFICIENTE';
+        buyBtn.disabled = !canAfford;
+
+        if (canAfford) {
+          (function(s, btnRef) {
+            var buyFn = function(ev) {
+              if (ev) ev.preventDefault();
+              if (G.stardust < s.price) {
+                G.toast('POLVO INSUFICIENTE', 'red');
+                return;
+              }
+              if (G.unlockedSkins.indexOf(s.id) >= 0) return;
               G.stardust -= s.price;
               G.unlockedSkins.push(s.id);
               G.equippedSkin = s.id;
               G.save();
-              G.sfx.buy(); 
+              G.sfx.buy();
+              G.toast('SKIN ADQUIRIDA · ' + s.name.toUpperCase(), 'gold');
+              G.unlockAchievement('collector');
               G.updateShopUI();
-              
-              // MILTONE PUSH NOTIFICATION
+
               if (window.AndroidInterface) {
                 try {
                   window.AndroidInterface.showNotification(
-                    "¡Nueva Skin Desbloqueada!", 
-                    "Has adquirido y equipado la skin " + s.name + " con éxito."
+                    '¡Nueva Skin Desbloqueada!',
+                    'Has adquirido y equipado la skin ' + s.name + ' con éxito.'
                   );
-                } catch(err) {}
+                } catch (err) {}
               }
-            }
-          };
-        })(skin);
+            };
+            btnRef.addEventListener('click', buyFn);
+            btnRef.addEventListener('touchend', buyFn);
+          })(skin, buyBtn);
+        }
+
         card.appendChild(buyBtn);
       }
       grid.appendChild(card);
+    }
+
+    if (grid.children.length === 0) {
+      var empty = document.createElement('div');
+      empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:40px 20px;color:rgba(255,255,255,0.4);font-size:12px;letter-spacing:2px;text-transform:uppercase';
+      empty.textContent = this.shopTab === 'owned' ? 'AÚN NO POSEES SKINS · EXPLORA LA TIENDA' : 'NO HAY SKINS BLOQUEADAS · ¡LAS TIENES TODAS!';
+      grid.appendChild(empty);
     }
   },
 
@@ -918,7 +1231,7 @@ const G = {
     this.trail = [];
     this.particles = [];
     this.confetti = [];
-    this.bursts = []; 
+    this.bursts = [];
 
     var lv = this.levels[idx];
     var minDim = Math.min(this.vW, this.vH);
@@ -928,7 +1241,7 @@ const G = {
       y: lv.spawn.y * this.vH,
       vx: 0,
       vy: 0,
-      r: minDim * 0.021, 
+      r: minDim * 0.021,
       alive: true,
       launched: false,
       grounded: true,
@@ -960,6 +1273,15 @@ const G = {
     this.aiming = false;
     this.updateHUD();
     this.setState('PLAYING');
+
+    // Tutorial guiado en el primer lanzamiento del primer nivel
+    if (idx === 0 && !this.hasSeenTutorial) {
+      var self = this;
+      setTimeout(function() { self.toast('ARRASTRA EL ORBE PARA APUNTAR Y SUELTA PARA LANZAR'); }, 350);
+      setTimeout(function() { self.toast('RECOLECTA ESTRELLAS · LLEGA AL PORTAL VERDE', 'gold'); }, 4200);
+      this.hasSeenTutorial = true;
+      this.save();
+    }
   },
 
   restartLevel: function() {
@@ -991,27 +1313,29 @@ const G = {
     document.getElementById('hudShots').textContent = 'DISPAROS: ' + this.shots + ' / PAR ' + lv.par;
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
-      if (i < this.starsCollected) {
-        starHtml += '<span style="color:#ffd84d">&#9679;</span> ';
-      } else {
-        starHtml += '<span style="color:rgba(255,255,255,0.18)">&#9675;</span> ';
-      }
+      if (i < this.starsCollected) starHtml += '<span style="color:#ffd84d">&#9679;</span> ';
+      else starHtml += '<span style="color:rgba(255,255,255,0.18)">&#9675;</span> ';
     }
     document.getElementById('hudStars').innerHTML = starHtml;
-    document.getElementById('hudDust').textContent = 'STARDUST: ' + this.stardust;
+    document.getElementById('hudDust').textContent = this.stardust + ' POLVO';
   },
 
   completeLevel: function() {
     var lv = this.levels[this.currentLevel];
     var starReward = this.starsCollected * 20;
-    var perfect = (this.shots <= lv.par) ? 35 : 0;
-    var total = starReward + perfect + 15;
+    var underPar = Math.max(0, lv.par - this.shots);
+    var perfect = (this.shots <= lv.par) ? (35 + underPar * 8) : 0;
+    var allStarsBonus = (this.starsCollected >= 3) ? 25 : 0;
+    var total = starReward + perfect + allStarsBonus + 15;
     this.stardust += total;
 
-    this.screenShake = 10;
+    if (this.settings.shake) this.screenShake = 10;
 
     if (this.starsCollected > this.bestScores[this.currentLevel]) {
       this.bestScores[this.currentLevel] = this.starsCollected;
+    }
+    if (this.bestShots[this.currentLevel] === 0 || this.shots < this.bestShots[this.currentLevel]) {
+      this.bestShots[this.currentLevel] = this.shots;
     }
 
     if (this.currentLevel < this.levels.length - 1) {
@@ -1022,41 +1346,41 @@ const G = {
     }
 
     this.save();
+    this.checkAchievementsAfterLevel();
     this.sfx.victory();
 
     var starHtml = '';
     for (var i = 0; i < 3; i++) {
-      if (i < this.starsCollected) {
-        starHtml += '<span style="color:#ffd84d;font-size:38px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
-      } else {
-        starHtml += '<span style="color:rgba(255,255,255,0.1;font-size:38px">&#9675;</span> ';
-      }
+      if (i < this.starsCollected) starHtml += '<span style="color:#ffd84d;font-size:42px;text-shadow:0 0 14px #ffd84d">&#9733;</span> ';
+      else starHtml += '<span style="color:rgba(255,255,255,0.12);font-size:42px">&#9734;</span> ';
     }
     document.getElementById('victoryStars').innerHTML = starHtml;
-    document.getElementById('victoryScore').innerHTML =
-      'ESTRELLAS: +' + starReward + ' POLVO' + (perfect ? ' | ¡PERFECTO!: +35 POLVO' : '') + '<br>OBTENIDO: +' + total + ' STARDUST';
+    var msg = 'ESTRELLAS · +' + starReward + ' POLVO';
+    if (perfect > 0) msg += '<br>MISIÓN PERFECTA · +' + perfect + ' POLVO';
+    if (allStarsBonus > 0) msg += '<br>TODAS LAS ESTRELLAS · +' + allStarsBonus + ' POLVO';
+    msg += '<br><br><span style="color:#39ff88;font-weight:800">TOTAL · +' + total + ' STARDUST</span>';
+    document.getElementById('victoryScore').innerHTML = msg;
 
     this.confetti = [];
-    for (var c = 0; c < 90; c++) {
+    var cap = this.settings.quality === 'low' ? 40 : this.settings.quality === 'medium' ? 70 : 100;
+    for (var c = 0; c < cap; c++) {
       this.confetti.push({
         x: this.vW * 0.5,
         y: this.vH * 0.45,
         vx: (Math.random() - 0.5) * 14,
         vy: (Math.random() - 0.5) * 14 - 5,
-        color: ['#7df9ff', '#ff39b8', '#ffd84d', '#39ff88', '#9b59ff', '#ff3939'][Math.floor(Math.random() * 6)],
+        color: ['#7df9ff', '#ff39b8', '#ffd84d', '#39ff88', '#9b59ff', '#ff5959'][Math.floor(Math.random() * 6)],
         life: 1.0,
         size: Math.random() * 7 + 3,
         rot: Math.random() * 360
       });
     }
 
-    // LEVEL COMPLETE PUSH NOTIFICATION
     if (window.AndroidInterface) {
       try {
-        var levelNum = this.currentLevel + 1;
         window.AndroidInterface.showNotification(
-          "¡Nivel Completado! 🌟", 
-          "Has superado '" + lv.name + "' (Nivel " + levelNum + ") con " + this.starsCollected + " estrellas."
+          '¡Nivel Completado!',
+          'Has superado "' + lv.name + '" (Nivel ' + (this.currentLevel + 1) + ') con ' + this.starsCollected + ' estrellas.'
         );
       } catch (err) {}
     }
@@ -1069,11 +1393,12 @@ const G = {
     this.orb.alive = false;
     this.sfx.death();
 
-    this.screenShake = 15;
+    if (this.settings.shake) this.screenShake = 15;
 
     var skin = this.getSkin();
-    for (var i = 0; i < 40; i++) {
-      var angle = (i / 40) * Math.PI * 2;
+    var deathParticles = this.settings.quality === 'low' ? 18 : this.settings.quality === 'medium' ? 28 : 40;
+    for (var i = 0; i < deathParticles; i++) {
+      var angle = (i / deathParticles) * Math.PI * 2;
       var speed = Math.random() * 6 + 2;
       this.particles.push({
         x: this.orb.x,
@@ -1139,7 +1464,7 @@ const G = {
         else { orb.y = w.y + w.h + orb.r; orb.vy = Math.abs(orb.vy) * 0.74; }
 
         this.sfx.bounce();
-        this.screenShake = Math.min(this.screenShake + 4, 8);
+        if (this.settings.shake) this.screenShake = Math.min(this.screenShake + 4, 8);
 
         for (var wp = 0; wp < 4; wp++) {
           this.particles.push({
@@ -1172,7 +1497,7 @@ const G = {
         orb.y = b.y + ny * (orb.r + b.r + 1);
         b.flash = 1.0;
         this.sfx.bumper();
-        this.screenShake = 6;
+        if (this.settings.shake) this.screenShake = 6;
 
         for (var bp = 0; bp < 8; bp++) {
           this.particles.push({
@@ -1234,7 +1559,8 @@ const G = {
 
     if (speed > 0.4) {
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      var trailCap = this.settings.quality === 'low' ? 5 : this.settings.quality === 'medium' ? 8 : 12;
+      while (this.trail.length > trailCap) this.trail.shift();
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1266,9 +1592,10 @@ const G = {
       p.life -= 0.025;
       if (p.life > 0) activeParticles.push(p);
     }
-    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (120 ítems activos)
-    if (activeParticles.length > 120) {
-      activeParticles = activeParticles.slice(-120);
+    // CAPACIDAD MÁXIMA DE PARTÍCULAS DEPENDIENTE DE LA CALIDAD ELEGIDA
+    var maxParticles = this.settings.quality === 'low' ? 50 : this.settings.quality === 'medium' ? 90 : 160;
+    if (activeParticles.length > maxParticles) {
+      activeParticles = activeParticles.slice(-maxParticles);
     }
     this.particles = activeParticles;
 
@@ -1313,7 +1640,8 @@ const G = {
 
   initBgParticles: function() {
     this.parallaxStars = [];
-    for (var i = 0; i < 45; i++) {
+    var starCount = this.settings.quality === 'low' ? 22 : this.settings.quality === 'medium' ? 38 : 55;
+    for (var i = 0; i < starCount; i++) {
       var depth = Math.random() * 0.7 + 0.3;
       this.parallaxStars.push({
         x: Math.random() * this.vW,
@@ -1326,11 +1654,18 @@ const G = {
       });
     }
 
-    this.nebulae = [
-      { x: this.vW * 0.2, y: this.vH * 0.3, r: 450, id: 'purple', vx: 0.1, vy: -0.05 },
-      { x: this.vW * 0.8, y: this.vH * 0.6, r: 550, id: 'pink', vx: -0.08, vy: 0.08 },
-      { x: this.vW * 0.4, y: this.vH * 0.8, r: 400, id: 'cyan', vx: 0.05, vy: -0.04 }
-    ];
+    if (this.settings.quality === 'low') {
+      this.nebulae = [
+        { x: this.vW * 0.3, y: this.vH * 0.4, r: 420, id: 'purple', vx: 0.08, vy: -0.04 },
+        { x: this.vW * 0.7, y: this.vH * 0.7, r: 480, id: 'cyan', vx: -0.05, vy: 0.05 }
+      ];
+    } else {
+      this.nebulae = [
+        { x: this.vW * 0.2, y: this.vH * 0.3, r: 450, id: 'purple', vx: 0.1, vy: -0.05 },
+        { x: this.vW * 0.8, y: this.vH * 0.6, r: 550, id: 'pink', vx: -0.08, vy: 0.08 },
+        { x: this.vW * 0.4, y: this.vH * 0.8, r: 400, id: 'cyan', vx: 0.05, vy: -0.04 }
+      ];
+    }
   },
 
   updateBgParticles: function() {
@@ -1472,188 +1807,82 @@ const G = {
       }
     }
 
-    // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
+    // 5. AGUJEROS NEGROS (USA CACHÉ + EFECTO LIGERO)
     for (i = 0; i < this.blackHoles.length; i++) {
       var bh = this.blackHoles[i];
-      
-      // Líneas de distorsión gravitatoria (efecto de lente que dobla el espacio de fondo)
-      ctx.strokeStyle = 'rgba(125,249,255,0.06)';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.arc(bh.x, bh.y, bh.r * 2.8, 0, Math.PI * 2);
-      ctx.arc(bh.x, bh.y, bh.r * 2.1, 0, Math.PI * 2);
-      ctx.arc(bh.x, bh.y, bh.r * 1.55, 0, Math.PI * 2);
-      ctx.stroke();
+      var bhSize = bh.r * 2.4;
+      ctx.drawImage(this.cache.blackHole, bh.x - bhSize / 2, bh.y - bhSize / 2, bhSize, bhSize);
 
-      // Halo concéntrico de atmósfera gravitacional (Plasma ultravioleta y naranja)
-      ctx.fillStyle = 'rgba(155, 89, 255, 0.04)';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 2.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 110, 0, 0.09)';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 1.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(155, 89, 255, 0.16)';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 1.1, 0, Math.PI * 2); ctx.fill();
-
-      // Brazos en espiral del vórtice espacial de acreción
-      ctx.save();
-      ctx.translate(bh.x, bh.y);
-      ctx.rotate(bh.angle);
-
-      ctx.strokeStyle = 'rgba(255,100,0,0.38)';
-      ctx.lineWidth = 2.0;
-      for (var arm = 0; arm < 3; arm++) {
-        var armOffset = (arm / 3) * Math.PI * 2;
-        ctx.beginPath();
-        for (var pt = 0; pt < 16; pt++) {
-          var tt = pt / 16;
-          var spiral_r = bh.r * 0.35 + tt * bh.r * 1.3;
-          var spiral_a = armOffset + tt * Math.PI * 2.3;
-          var px = Math.cos(spiral_a) * spiral_r;
-          var py = Math.sin(spiral_a) * spiral_r;
-          if (pt === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+      if (this.settings.quality !== 'low') {
+        ctx.save();
+        ctx.translate(bh.x, bh.y);
+        ctx.rotate(bh.angle);
+        ctx.strokeStyle = 'rgba(255,100,0,0.32)';
+        ctx.lineWidth = 1.6;
+        var arms = this.settings.quality === 'high' ? 3 : 2;
+        for (var arm = 0; arm < arms; arm++) {
+          var armOffset = (arm / arms) * Math.PI * 2;
+          ctx.beginPath();
+          for (var pt = 0; pt < 12; pt++) {
+            var tt = pt / 12;
+            var spiral_r = bh.r * 0.4 + tt * bh.r * 1.2;
+            var spiral_a = armOffset + tt * Math.PI * 2.0;
+            var px = Math.cos(spiral_a) * spiral_r;
+            var py = Math.sin(spiral_a) * spiral_r;
+            if (pt === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
-
-      // Centro gravitacional denso (Singularidad absoluta devoradora)
-      ctx.fillStyle = '#0a0218';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 0.65, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#000000';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 0.45, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 6. REBOTADORES (BUMPERS CON ESCUDOS ELECTROMAGNÉTICOS REACTIVOS PULSANTES)
+    // 6. REBOTADORES (USA CACHÉ + FLASH OVERLAY)
     for (i = 0; i < this.bumpers.length; i++) {
       var b = this.bumpers[i];
       var flash = b.flash || 0;
-      var bumpR = b.r * (1.0 + flash * 0.16);
+      var bumpSize = b.r * (1.0 + flash * 0.18) * 2.4;
+      var img = flash > 0.35 ? this.cache.bumperFlash : this.cache.bumperBase;
+      ctx.drawImage(img, b.x - bumpSize / 2, b.y - bumpSize / 2, bumpSize, bumpSize);
 
-      ctx.save();
-      ctx.translate(b.x, b.y);
-
-      // Brillo concéntrico neon dorado/carmín
-      var glowAlpha = 0.35 + flash * 0.55;
-      ctx.fillStyle = 'rgba(255, 120, 0, ' + (glowAlpha * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 1.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 50, 100, ' + (glowAlpha * 0.18) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 1.15, 0, Math.PI * 2); ctx.fill();
-
-      // ESCUDO ELECTROMAGNÉTICO REACTIVO (Brillo azul cian/magenta que vibra al impacto)
-      ctx.strokeStyle = 'rgba(0, 255, 240, ' + (0.28 + flash * 0.72) + ')';
-      ctx.lineWidth = 1.6 + flash * 2.8;
-      ctx.beginPath();
-      ctx.arc(0, 0, bumpR * (1.25 + flash * 0.2), 0, Math.PI * 2);
-      ctx.stroke();
-
-      if (flash > 0.15) {
-        ctx.strokeStyle = 'rgba(255, 0, 150, ' + (flash * 0.6) + ')';
-        ctx.lineWidth = 1.0;
+      if (flash > 0.05 && this.settings.quality !== 'low') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (flash * 0.55) + ')';
+        ctx.lineWidth = 1.6 + flash * 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, bumpR * 1.48, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, b.r * (1.25 + flash * 0.25), 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
-
-      // Núcleo cristalino sólido del rebotador (Efecto metálico glossy)
-      ctx.fillStyle = '#1a000c';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#5c001a';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.85, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#c44200';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.56, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = flash > 0.35 ? '#ffffff' : '#fff09c';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.26, 0, Math.PI * 2); ctx.fill();
-
-      // Microrretículas e indicadores geométricos de geometría de colisión
-      ctx.strokeStyle = 'rgba(255, 230, 150, 0.42)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.arc(0, 0, bumpR * 0.7, 0, Math.PI * 2);
-      ctx.arc(0, 0, bumpR * 0.42, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(-bumpR * 0.7, 0); ctx.lineTo(bumpR * 0.7, 0);
-      ctx.moveTo(0, -bumpR * 0.7); ctx.lineTo(0, bumpR * 0.7);
-      ctx.stroke();
-
-      // Reflejo esférico de luz ambiente polarizada
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.beginPath();
-      if (ctx.ellipse) ctx.ellipse(-bumpR * 0.28, -bumpR * 0.28, bumpR * 0.2, bumpR * 0.08, -Math.PI / 4, 0, Math.PI * 2);
-      else ctx.arc(-bumpR * 0.28, -bumpR * 0.28, bumpR * 0.14, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
     }
 
-    // 7. ESTRELLAS COLECCIONABLES (PREMIUM ORIGINAL CONCÉNTRICO SIN GASTO DE RENDIMIENTO)
+    // 7. ESTRELLAS COLECCIONABLES (USA CACHÉ)
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
-
+      var starPulse = 1.0 + Math.sin(star.pulse) * 0.12;
+      var starSize = star.r * starPulse * 4.2;
       ctx.save();
       ctx.translate(star.x, star.y);
       ctx.rotate(star.angle);
-
-      var starPulse = 0.65 + Math.sin(star.pulse) * 0.3;
-      var starR = star.r * (1.0 + Math.sin(star.pulse) * 0.08);
-
-      // Brillo orbital estelar concéntrico
-      ctx.fillStyle = 'rgba(255, 216, 77, ' + (starPulse * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, starR * 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 216, 77, ' + (starPulse * 0.36) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, starR * 1.3, 0, Math.PI * 2); ctx.fill();
-
-      // Forma de estrella vectorial de 5 puntas
-      ctx.fillStyle = '#ffd84d';
-      ctx.beginPath();
-      for (var si = 0; si < 5; si++) {
-        var outerA = (si * 72 - 90) * Math.PI / 180;
-        var innerA = ((si * 72) + 36 - 90) * Math.PI / 180;
-        var oxX = Math.cos(outerA) * starR;
-        var oyY = Math.sin(outerA) * starR;
-        var ix = Math.cos(innerA) * starR * 0.4;
-        var iy = Math.sin(innerA) * starR * 0.4;
-        if (si === 0) ctx.moveTo(oxX, oyY);
-        else ctx.lineTo(oxX, oyY);
-        ctx.lineTo(ix, iy);
-      }
-      ctx.closePath();
-      ctx.fill();
-
+      ctx.drawImage(this.cache.star, -starSize / 2, -starSize / 2, starSize, starSize);
       ctx.restore();
     }
 
-    // 8. META PORTAL CON GRAFISMO CONCÉNTRICO NEON DE ALTA RESPUESTA
+    // 8. META PORTAL (USA CACHÉ)
     if (this.goal) {
-      var gr = this.goal.r;
-      var gPulse = gr * (1.0 + Math.sin(this.goal.pulse) * 0.08);
-      var gAlpha = 0.45 + Math.sin(this.goal.pulse) * 0.2;
+      var gPulse = 1.0 + Math.sin(this.goal.pulse) * 0.1;
+      var gSize = this.goal.r * gPulse * 5.4;
+      ctx.drawImage(this.cache.goal, this.goal.x - gSize / 2, this.goal.y - gSize / 2, gSize, gSize);
 
-      // Halo concéntrico verde
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.24) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 1.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.55) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 0.82, 0, Math.PI * 2); ctx.fill();
-
-      // Esfera del portal concéntrico
-      ctx.fillStyle = 'rgba(10,50,30,0.85)';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.65, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,0.9)';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.48, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.24, 0, Math.PI * 2); ctx.fill();
-
-      // Anillo exterior de energía rotatoria
-      ctx.strokeStyle = 'rgba(57,255,136,' + (0.45 + Math.sin(this.goal.pulse) * 0.2) + ')';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(this.goal.x, this.goal.y, gr * (1.0 + Math.sin(this.goal.pulse * 2.0) * 0.08), 0, Math.PI * 2);
-      ctx.stroke();
+      if (this.settings.quality !== 'low') {
+        ctx.strokeStyle = 'rgba(57,255,136,' + (0.5 + Math.sin(this.goal.pulse) * 0.2) + ')';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(this.goal.x, this.goal.y, this.goal.r * (1.0 + Math.sin(this.goal.pulse * 2.0) * 0.1), 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
     var ox = this.orb ? this.orb.x : 0;
@@ -1663,27 +1892,11 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE PLASMA (LIGERA, SIN ALLOCATIONS POR FRAME)
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
+      ctx.globalCompositeOperation = 'screen';
       var baseR = this.orb.r;
-
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
-      }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
 
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
@@ -1692,248 +1905,133 @@ const G = {
         var t1 = this.trail[i];
         var xc = (t1.x + t0.x) / 2;
         var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
+        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
       }
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
+      ctx.strokeStyle = skin.colorGlow;
+      ctx.lineWidth = baseR * 1.4;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.stroke();
 
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
-          this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
-            color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
-          });
-        }
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (i = 1; i < this.trail.length; i++) {
+        var ta = this.trail[i - 1];
+        var tb = this.trail[i];
+        ctx.lineTo((ta.x + tb.x) / 2, (ta.y + tb.y) / 2);
       }
+      ctx.strokeStyle = skin.colorCore;
+      ctx.lineWidth = baseR * 0.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
 
       ctx.restore();
     }
 
-    // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
+    // 10. ONDAS DE CHOQUE DE LANZAMIENTO (LIGERAS, SIN ABERRACIÓN CROMÁTICA EN BAJA CALIDAD)
     for (i = 0; i < this.bursts.length; i++) {
       var b = this.bursts[i];
-      
-      // ONDA DE CHOQUE AL LANZAMIENTO (Anillo de plasma cromático en expansión exponencial radial masiva)
-      var maxWaveRadius = this.orb.r * 4.8;
-      var waveRadius = maxWaveRadius * (1.0 - Math.pow(b.life, 2)); // Aceleración de expansión no lineal hacia afuera
-      var waveAlpha = Math.pow(b.life, 3.2); // Caída de intensidad muy marcada/exponencial para simular enfriamiento
-      
-      if (waveAlpha > 0.015) {
+      var maxWaveRadius = this.orb.r * 4.6;
+      var waveRadius = maxWaveRadius * (1.0 - Math.pow(b.life, 2));
+      var waveAlpha = Math.pow(b.life, 3);
+
+      if (waveAlpha > 0.02) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        
-        // Halo de aberración cromática Magenta (Desventaja izquierda)
-        ctx.strokeStyle = 'rgba(255, 0, 150, ' + (waveAlpha * 0.42) + ')';
-        ctx.lineWidth = 4.2 * b.life;
-        ctx.beginPath();
-        ctx.arc(b.x - 1.8, b.y, waveRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Halo de aberración cromática Cian (Desventaja derecha)
-        ctx.strokeStyle = 'rgba(0, 255, 230, ' + (waveAlpha * 0.42) + ')';
-        ctx.lineWidth = 4.2 * b.life;
-        ctx.beginPath();
-        ctx.arc(b.x + 1.8, b.y, waveRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Filamento central de blanco incandescente supercaliente
+        if (this.settings.quality !== 'low') {
+          ctx.strokeStyle = 'rgba(255, 0, 150, ' + (waveAlpha * 0.4) + ')';
+          ctx.lineWidth = 3.5 * b.life;
+          ctx.beginPath();
+          ctx.arc(b.x - 1.5, b.y, waveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(0, 255, 230, ' + (waveAlpha * 0.4) + ')';
+          ctx.beginPath();
+          ctx.arc(b.x + 1.5, b.y, waveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.strokeStyle = 'rgba(255, 255, 255, ' + (waveAlpha * 0.85) + ')';
         ctx.lineWidth = 1.4 * b.life;
         ctx.beginPath();
         ctx.arc(b.x, b.y, waveRadius, 0, Math.PI * 2);
         ctx.stroke();
-
         ctx.restore();
       }
-
-      // EMBESTIDA DE LLAMA PROPULSORA (Vectorizada y orientada según ángulo de tiro)
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(b.angle);
-
-      var plumeLen = this.orb.r * 4.2 * b.life;
-      var plumeW = this.orb.r * 1.8 * b.life;
-      
-      // Capa de plasma coloreado exterior
-      ctx.fillStyle = skin.colorCore;
-      ctx.globalAlpha = b.life * 0.48;
-      ctx.beginPath();
-      ctx.moveTo(0, -this.orb.r * 0.42);
-      ctx.lineTo(-plumeLen, -plumeW * 0.5);
-      ctx.lineTo(-plumeLen * 1.18, 0);
-      ctx.lineTo(-plumeLen, plumeW * 0.52);
-      ctx.lineTo(0, this.orb.r * 0.42);
-      ctx.closePath();
-      ctx.fill();
-
-      // Capa de llama interna color blanco incandescente
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = b.life * 0.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -this.orb.r * 0.16);
-      ctx.lineTo(-plumeLen * 0.62, -plumeW * 0.16);
-      ctx.lineTo(-plumeLen * 0.72, 0);
-      ctx.lineTo(-plumeLen * 0.62, plumeW * 0.16);
-      ctx.lineTo(0, this.orb.r * 0.16);
-      ctx.closePath();
-      ctx.fill();
-
-      // Fringes de eyección lateral de gases vectorizados
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = 1.5 * b.life;
-      ctx.globalAlpha = b.life;
-      ctx.beginPath();
-      var pts = 12;
-      for (var j = 0; j < pts; j++) {
-        var a = (j / pts) * Math.PI * 2;
-        var rOffset = (j % 2 === 0 ? 1.1 : 0.9) * 6 * b.life;
-        var currentR = b.r * 1.1 + rOffset;
-        var px = Math.cos(a) * currentR;
-        var py = Math.sin(a) * currentR;
-        if (j === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-
-      ctx.restore();
     }
     ctx.globalAlpha = 1.0;
 
-    // 11. DIBUJAR ORBE JUGADOR CON DETALLES PREMIUM COMPLETOS Y SOMBREADO CONCÉNTRICO DE EXTREMA VELOCIDAD
+    // 11. ORBE JUGADOR (USA CACHÉ)
     if (this.orb && this.orb.alive) {
       var or = this.orb.r;
-      var rotTime = Date.now() * 0.0022; 
+      var rotTime = Date.now() * 0.0022;
+      var orbCache = this.cache.orbs[skin.id];
+      var orbDrawSize = or * 4.4;
 
       ctx.save();
       ctx.translate(ox, oy);
 
-      // Efectos singulares en vivo de las Skins
-      if (skin.id === 'electric-blue') {
-        ctx.strokeStyle = 'rgba(125,249,255,0.75)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        var ptsCount = 3;
-        var tAngle = Math.random() * Math.PI * 2;
-        var targetDist = or * 1.5;
-        for (var pIdx = 1; pIdx <= ptsCount; pIdx++) {
-          var stepDist = (targetDist / ptsCount) * pIdx;
-          var dev = (Math.random() - 0.5) * 6;
-          var px = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
-          var py = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
-          ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-      } 
-      else if (skin.id === 'vortex-edge') {
-        var orbitAngle = Date.now() * 0.005;
-        var rOrbit = or * 1.45;
-        var mx = Math.cos(orbitAngle) * rOrbit;
-        var my = Math.sin(orbitAngle) * rOrbit;
-        ctx.fillStyle = '#0a0014';
-        ctx.strokeStyle = '#9b59ff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } 
-      else if (skin.id === 'solar-flare') {
-        var flareCount = 10;
-        ctx.fillStyle = 'rgba(255,120,0,0.45)';
-        ctx.beginPath();
-        for (var f = 0; f < flareCount; f++) {
-          var fAngle = (f / flareCount) * Math.PI * 2 + Date.now() * 0.003;
-          var flareLen = or * (1.1 + Math.sin(Date.now() * 0.01 + f) * 0.2);
-          var fx = Math.cos(fAngle) * flareLen;
-          var fy = Math.sin(fAngle) * flareLen;
-          if (f === 0) ctx.moveTo(fx, fy);
-          else ctx.lineTo(fx, fy);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } 
-      else if (skin.id === 'singularity') {
-        if (speed > 1) {
-          ctx.fillStyle = 'rgba(255,0,50,0.2)';
+      // Efectos especiales por skin (livianos)
+      if (this.settings.quality !== 'low') {
+        if (skin.id === 'electric-blue') {
+          ctx.strokeStyle = 'rgba(125,249,255,0.6)';
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
-          ctx.arc(-this.orb.vx * 0.9, -this.orb.vy * 0.9, or, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(0,100,255,0.2)';
+          ctx.moveTo(0, 0);
+          var tAngle = Math.random() * Math.PI * 2;
+          var targetDist = or * 1.5;
+          for (var pIdx = 1; pIdx <= 3; pIdx++) {
+            var stepDist = (targetDist / 3) * pIdx;
+            var dev = (Math.random() - 0.5) * 5;
+            var px = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
+            var py = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
+            ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        } else if (skin.id === 'vortex-edge') {
+          var orbitAngle = Date.now() * 0.005;
+          var rOrbit = or * 1.45;
+          ctx.fillStyle = '#0a0014';
+          ctx.strokeStyle = '#9b59ff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(Math.cos(orbitAngle) * rOrbit, Math.sin(orbitAngle) * rOrbit, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (skin.id === 'singularity') {
+          this.orb.shockwave += 0.05;
+          if (this.orb.shockwave > 1) this.orb.shockwave = 0;
+          ctx.strokeStyle = 'rgba(255,0,68,' + (0.85 - this.orb.shockwave) + ')';
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.arc(this.orb.vx * 0.9, this.orb.vy * 0.9, or, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (skin.id === 'aurora') {
+          ctx.strokeStyle = 'rgba(0,255,170,0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, or * (1.4 + Math.sin(Date.now() * 0.004) * 0.18), 0, Math.PI * 2);
+          ctx.stroke();
         }
-
-        this.orb.shockwave += 0.05;
-        if (this.orb.shockwave > 1) this.orb.shockwave = 0;
-        ctx.strokeStyle = 'rgba(255,0,68,' + (0.85 - this.orb.shockwave) + ')';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
-        ctx.stroke();
       }
 
-      // Brillo concéntrico de Orbe (reemplaza radial gradients)
-      ctx.fillStyle = skin.colorTrail + '0.04)';
-      ctx.beginPath(); ctx.arc(0, 0, or * 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = skin.colorTrail + '0.12)';
-      ctx.beginPath(); ctx.arc(0, 0, or * 1.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = skin.colorTrail + '0.28)';
-      ctx.beginPath(); ctx.arc(0, 0, or * 0.95, 0, Math.PI * 2); ctx.fill();
+      if (orbCache) {
+        ctx.save();
+        ctx.rotate(rotTime);
+        ctx.drawImage(orbCache, -orbDrawSize / 2, -orbDrawSize / 2, orbDrawSize, orbDrawSize);
+        ctx.restore();
 
-      // Líneas y retículas orbitales mecánicas vectoriales
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(0, 0, or, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.save();
-      ctx.rotate(rotTime);
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, or * 0.8, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      for (var k = 0; k < 8; k++) {
-        ctx.rotate(Math.PI / 4);
-        ctx.moveTo(or * 0.72, 0);
-        ctx.lineTo(or * 0.82, 0);
+        // Anillo orbital exterior
+        if (this.settings.quality !== 'low') {
+          ctx.save();
+          ctx.rotate(-rotTime * 1.4);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 0.8;
+          ctx.globalAlpha = 0.7;
+          ctx.setLineDash([or * 0.25, or * 0.25]);
+          ctx.beginPath();
+          ctx.arc(0, 0, or * 0.85, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
       }
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      ctx.rotate(-rotTime * 1.4);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 0.8;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.setLineDash([or * 0.22, or * 0.22]);
-      ctx.arc(0, 0, or * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // Núcleo de cristal concéntrico sólido de respuesta ultra fluida
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
-      ctx.beginPath(); ctx.arc(0, 0, or * 0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = skin.colorTrail + '0.55)';
-      ctx.beginPath(); ctx.arc(0, 0, or * 0.45, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = skin.colorCore;
-      ctx.beginPath(); ctx.arc(0, 0, or * 0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(-or * 0.12, -or * 0.12, or * 0.08, 0, Math.PI * 2); ctx.fill();
 
       ctx.restore();
     }
@@ -2152,7 +2250,7 @@ const G = {
 
     this.updateParticles();
     
-    if (this.aiming && this.orb && this.orb.grounded && Math.random() < 0.4) {
+    if (this.aiming && this.orb && this.orb.grounded && this.settings.quality !== 'low' && Math.random() < 0.25) {
       var skin = this.getSkin();
       var angle = Math.random() * Math.PI * 2;
       var dist = this.orb.r * (3.0 + Math.random() * 2.5);
@@ -2174,7 +2272,8 @@ const G = {
       this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
-      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+      var fpsEl = document.getElementById('fpsCounter');
+      if (fpsEl && this.settings.fps) fpsEl.textContent = 'FPS: ' + this.fps;
     }
 
     var self = this;
@@ -2260,6 +2359,7 @@ const G = {
 
     this.initCache();
     this.load();
+    this.applySettings();
     this.resize();
 
     var self = this;
@@ -2275,12 +2375,23 @@ const G = {
     this.canvas.addEventListener('touchmove', function(e) { self.onMove(e); }, { passive: false });
     this.canvas.addEventListener('touchend', function(e) { self.onUp(e); }, { passive: false });
     this.canvas.addEventListener('touchcancel', function() { self.aiming = false; }, { passive: false });
-    
+
     window.addEventListener('keydown', function(e) { self.onKey(e); });
     window.addEventListener('resize', function() { self.resize(); });
     document.addEventListener('visibilitychange', function() { self.onVisChange(); });
 
     this.unlockedLevels[0] = true;
+    if (this.unlockedSkins.indexOf('default') < 0) this.unlockedSkins.push('default');
+
+    // Bonus de bienvenida (primera vez)
+    if (!this.hasReceivedWelcomeBonus) {
+      this.stardust += 120;
+      this.hasReceivedWelcomeBonus = true;
+      this.save();
+      setTimeout(function() {
+        self.toast('BIENVENIDO · +120 POLVO ESTELAR DE REGALO', 'gold');
+      }, 700);
+    }
 
     this.updateMenuUI();
     this.setState('MENU');
