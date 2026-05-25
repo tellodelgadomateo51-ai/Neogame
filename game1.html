@@ -183,6 +183,23 @@ const G = {
   fpsFrames: 0,
   fpsLastTime: 0,
 
+  // SISTEMA DE CUENTA REGRESIVA (sólo al iniciar nivel; reiniciar es instantáneo)
+  countdownActive: false,
+  countdownTime: 0,           // segundos restantes
+  countdownLastInt: -1,       // último entero anunciado (para SFX)
+  countdownPulse: 0,          // animación visual de cada número
+
+  // SISTEMA DE SECUENCIA DE DERROTA CINEMÁTICA
+  dying: false,
+  deathTime: 0,               // segundos transcurridos desde que murió
+  deathDuration: 1.6,         // duración total de la secuencia
+  shards: [],                 // fragmentos del orbe destrozado
+  vignette: 0,                // intensidad de viñeta roja [0..1]
+  slowMoFactor: 1.0,          // factor de cámara lenta global
+
+  // Pre-render por nivel (una sola vez al cargar el nivel)
+  levelBakedWalls: null,      // canvas con todas las paredes ya pintadas
+
   audioCtx: null,
 
   cache: null,
@@ -719,6 +736,17 @@ const G = {
       G.playTone(783.99, 0.08, 'sine', 0.75, 0.08);  // G5
       G.playTone(1046.50, 0.12, 'sine', 0.8, 0.12);   // C6
       G.playTone(1318.51, 0.3, 'triangle', 0.7, 0.16); // E6
+    },
+    countdownTick: function() {
+      // Bip suave para 4, 3, 2, 1
+      G.playTone(660, 0.08, 'sine', 0.45, 0);
+      G.playTone(990, 0.06, 'triangle', 0.30, 0.02);
+    },
+    countdownGo: function() {
+      // Acento ascendente para "VAMOS"
+      G.playTone(523.25, 0.10, 'triangle', 0.55, 0);
+      G.playTone(783.99, 0.10, 'sine', 0.55, 0.05);
+      G.playTone(1046.50, 0.18, 'sine', 0.60, 0.10);
     }
   },
 
@@ -910,7 +938,7 @@ const G = {
     }
   },
 
-  startLevel: function(idx) {
+  startLevel: function(idx, skipCountdown) {
     this.initAudio();
     this.currentLevel = idx;
     this.shots = 0;
@@ -919,6 +947,13 @@ const G = {
     this.particles = [];
     this.confetti = [];
     this.bursts = []; 
+
+    // Reset secuencia de derrota
+    this.dying = false;
+    this.deathTime = 0;
+    this.shards = [];
+    this.vignette = 0;
+    this.slowMoFactor = 1.0;
 
     var lv = this.levels[idx];
     var minDim = Math.min(this.vW, this.vH);
@@ -957,13 +992,158 @@ const G = {
       pulse: 0
     };
 
+    // PRE-RENDER de paredes para máxima fluidez (una sola pasada por nivel)
+    this.bakeLevelWalls();
+
     this.aiming = false;
+
+    // Cuenta regresiva sólo cuando NO es reinicio
+    if (skipCountdown) {
+      this.countdownActive = false;
+      this.countdownTime = 0;
+      this.countdownLastInt = -1;
+    } else {
+      this.countdownActive = true;
+      this.countdownTime = 4.0;       // 4, 3, 2, 1, VAMOS
+      this.countdownLastInt = 5;      // fuerza primer SFX al cruzar a 4
+      this.countdownPulse = 0;
+    }
+
     this.updateHUD();
     this.setState('PLAYING');
   },
 
   restartLevel: function() {
-    this.startLevel(this.currentLevel);
+    // Reinicio instantáneo: sin cuenta regresiva (más fluido y menos molesto)
+    this.startLevel(this.currentLevel, true);
+  },
+
+  // ============================================================
+  // PRE-RENDER PREMIUM DE PAREDES (ALTA CALIDAD + UNA SOLA DRAW CALL POR FRAME)
+  // ============================================================
+  bakeLevelWalls: function() {
+    var cv = this.levelBakedWalls;
+    if (!cv) {
+      cv = document.createElement('canvas');
+      this.levelBakedWalls = cv;
+    }
+    cv.width = this.vW;
+    cv.height = this.vH;
+    var cx = cv.getContext('2d');
+    cx.clearRect(0, 0, cv.width, cv.height);
+
+    for (var i = 0; i < this.walls.length; i++) {
+      var w = this.walls[i];
+      this._paintPremiumWall(cx, w.x, w.y, w.w, w.h);
+    }
+  },
+
+  _paintPremiumWall: function(cx, x, y, w, h) {
+    // Sombra suave proyectada bajo la pared
+    cx.save();
+    cx.shadowColor = 'rgba(0, 200, 255, 0.45)';
+    cx.shadowBlur = 14;
+    cx.shadowOffsetX = 0;
+    cx.shadowOffsetY = 0;
+
+    // Cuerpo metálico con gradiente vertical de obsidiana espacial
+    var bodyGrad = cx.createLinearGradient(x, y, x, y + h);
+    bodyGrad.addColorStop(0,   '#1a2438');
+    bodyGrad.addColorStop(0.45,'#0e1322');
+    bodyGrad.addColorStop(0.55,'#0a0e1a');
+    bodyGrad.addColorStop(1,   '#141d30');
+    cx.fillStyle = bodyGrad;
+    cx.fillRect(x, y, w, h);
+    cx.restore();
+
+    // Bisel superior brillante (highlight)
+    var topGrad = cx.createLinearGradient(x, y, x, y + Math.min(h * 0.5, 8));
+    topGrad.addColorStop(0, 'rgba(170, 230, 255, 0.55)');
+    topGrad.addColorStop(1, 'rgba(170, 230, 255, 0)');
+    cx.fillStyle = topGrad;
+    cx.fillRect(x + 1, y + 1, w - 2, Math.min(h * 0.5, 8));
+
+    // Bisel inferior oscuro (sombra interna)
+    var botGrad = cx.createLinearGradient(x, y + h - Math.min(h * 0.5, 6), x, y + h);
+    botGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    botGrad.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+    cx.fillStyle = botGrad;
+    cx.fillRect(x + 1, y + h - Math.min(h * 0.5, 6), w - 2, Math.min(h * 0.5, 6));
+
+    // Patrón de paneles hexagonales sólo en paredes grandes
+    if (w > 60 && h > 60) {
+      cx.save();
+      cx.beginPath();
+      cx.rect(x, y, w, h);
+      cx.clip();
+      cx.strokeStyle = 'rgba(125, 249, 255, 0.07)';
+      cx.lineWidth = 1;
+      var hex = 22;
+      for (var hy = y; hy < y + h; hy += hex * 1.5) {
+        for (var hx = x; hx < x + w; hx += hex * Math.sqrt(3)) {
+          var off = ((hy - y) / (hex * 1.5)) % 2 === 1 ? hex * Math.sqrt(3) / 2 : 0;
+          cx.beginPath();
+          for (var k = 0; k < 6; k++) {
+            var a = (k * 60) * Math.PI / 180;
+            var px = hx + off + Math.cos(a) * hex * 0.5;
+            var py = hy + Math.sin(a) * hex * 0.5;
+            if (k === 0) cx.moveTo(px, py);
+            else cx.lineTo(px, py);
+          }
+          cx.closePath();
+          cx.stroke();
+        }
+      }
+      cx.restore();
+    } else if (Math.min(w, h) > 16) {
+      // Líneas decorativas en paredes finas
+      cx.strokeStyle = 'rgba(125, 249, 255, 0.10)';
+      cx.lineWidth = 1;
+      if (w > h) {
+        var midY = y + h * 0.5;
+        cx.beginPath();
+        cx.moveTo(x + 4, midY); cx.lineTo(x + w - 4, midY);
+        cx.stroke();
+      } else {
+        var midX = x + w * 0.5;
+        cx.beginPath();
+        cx.moveTo(midX, y + 4); cx.lineTo(midX, y + h - 4);
+        cx.stroke();
+      }
+    }
+
+    // Borde neón externo con doble línea (interior + exterior)
+    cx.strokeStyle = 'rgba(125, 249, 255, 0.85)';
+    cx.lineWidth = 1.4;
+    cx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+    cx.strokeStyle = 'rgba(125, 249, 255, 0.22)';
+    cx.lineWidth = 1;
+    cx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+
+    // Esquinas tipo "tecnología" en paredes suficientemente grandes
+    if (w > 28 && h > 28) {
+      cx.strokeStyle = 'rgba(125, 249, 255, 0.95)';
+      cx.lineWidth = 2;
+      var cp = 4;
+      var cl = 9;
+      // TL
+      cx.beginPath();
+      cx.moveTo(x + cp, y + cp + cl); cx.lineTo(x + cp, y + cp); cx.lineTo(x + cp + cl, y + cp);
+      cx.stroke();
+      // TR
+      cx.beginPath();
+      cx.moveTo(x + w - cp - cl, y + cp); cx.lineTo(x + w - cp, y + cp); cx.lineTo(x + w - cp, y + cp + cl);
+      cx.stroke();
+      // BL
+      cx.beginPath();
+      cx.moveTo(x + cp, y + h - cp - cl); cx.lineTo(x + cp, y + h - cp); cx.lineTo(x + cp + cl, y + h - cp);
+      cx.stroke();
+      // BR
+      cx.beginPath();
+      cx.moveTo(x + w - cp - cl, y + h - cp); cx.lineTo(x + w - cp, y + h - cp); cx.lineTo(x + w - cp, y + h - cp - cl);
+      cx.stroke();
+    }
   },
 
   nextLevel: function() {
@@ -1065,36 +1245,78 @@ const G = {
   },
 
   die: function() {
-    if (!this.orb || !this.orb.alive) return;
+    if (!this.orb || !this.orb.alive || this.dying) return;
     this.orb.alive = false;
+    this.dying = true;
+    this.deathTime = 0;
+    this.slowMoFactor = 0.25;          // arranque en cámara muy lenta
+    this.vignette = 0.35;
     this.sfx.death();
 
-    this.screenShake = 15;
+    this.screenShake = 22;
 
     var skin = this.getSkin();
-    for (var i = 0; i < 40; i++) {
-      var angle = (i / 40) * Math.PI * 2;
-      var speed = Math.random() * 6 + 2;
-      this.particles.push({
-        x: this.orb.x,
-        y: this.orb.y,
-        vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 1.5,
-        vy: Math.sin(angle) * speed + (Math.random() - 0.5) * 1.5,
+    var ox = this.orb.x;
+    var oy = this.orb.y;
+    var or = this.orb.r;
+
+    // Onda de choque implosiva en el lugar de la muerte
+    this.bursts.push({ x: ox, y: oy, r: or * 1.2, life: 1.0, angle: 0, deathRing: true });
+    this.bursts.push({ x: ox, y: oy, r: or * 0.9, life: 1.0, angle: 0, deathRing: true });
+
+    // Fragmentos del orbe destrozado (cristal cinemático)
+    this.shards = [];
+    for (var s = 0; s < 22; s++) {
+      var a = (s / 22) * Math.PI * 2 + Math.random() * 0.4;
+      var sp = 4 + Math.random() * 8;
+      var sz = or * (0.18 + Math.random() * 0.32);
+      this.shards.push({
+        x: ox, y: oy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        size: sz,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.35,
         life: 1.0,
         color: skin.colorCore,
-        size: Math.random() * 5 + 2
+        glow: skin.colorTrail
       });
     }
 
-    var self = this;
-    setTimeout(function() { self.setState('GAME_OVER'); }, 900);
+    // Partículas brillantes
+    for (var i = 0; i < 60; i++) {
+      var ang = (i / 60) * Math.PI * 2 + Math.random() * 0.3;
+      var speed = Math.random() * 9 + 2;
+      this.particles.push({
+        x: ox, y: oy,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        life: 1.0,
+        color: i % 3 === 0 ? '#ffffff' : skin.colorCore,
+        size: Math.random() * 4 + 1.5
+      });
+    }
+
+    // Chispas de plasma rojo de "alerta"
+    for (var r = 0; r < 25; r++) {
+      var ra = Math.random() * Math.PI * 2;
+      var rs = Math.random() * 6 + 2;
+      this.particles.push({
+        x: ox, y: oy,
+        vx: Math.cos(ra) * rs,
+        vy: Math.sin(ra) * rs,
+        life: 1.0,
+        color: 'rgba(255, 60, 60, 0.95)',
+        size: Math.random() * 3 + 1
+      });
+    }
   },
 
   physicsStep: function() {
     if (!this.orb || !this.orb.alive || !this.orb.launched) return;
 
     var orb = this.orb;
-    var friction = 0.997; 
+    var friction = 0.9935;     // Fricción ligeramente mayor para asentamiento más fluido
     var i, dx, dy, dist, force, nx, ny, speed;
 
     for (i = 0; i < this.blackHoles.length; i++) {
@@ -1119,41 +1341,82 @@ const G = {
 
     orb.vx *= friction;
     orb.vy *= friction;
-    orb.x += orb.vx;
-    orb.y += orb.vy;
 
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (orb.x + orb.r > w.x && orb.x - orb.r < w.x + w.w &&
-          orb.y + orb.r > w.y && orb.y - orb.r < w.y + w.h) {
+    // SUB-STEP DE COLISIÓN para velocidades altas (evita tunneling y stuttering)
+    var moveLen = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
+    var maxStep = orb.r * 0.6;
+    var subSteps = moveLen > maxStep ? Math.min(Math.ceil(moveLen / maxStep), 4) : 1;
+    var stepVx = orb.vx / subSteps;
+    var stepVy = orb.vy / subSteps;
 
-        var overlapL = (orb.x + orb.r) - w.x;
-        var overlapR = (w.x + w.w) - (orb.x - orb.r);
-        var overlapT = (orb.y + orb.r) - w.y;
-        var overlapB = (w.y + w.h) - (orb.y - orb.r);
-        var minO = Math.min(overlapL, overlapR, overlapT, overlapB);
+    for (var ss = 0; ss < subSteps; ss++) {
+      orb.x += stepVx;
+      orb.y += stepVy;
 
-        if (minO === overlapL) { orb.x = w.x - orb.r; orb.vx = -Math.abs(orb.vx) * 0.74; }
-        else if (minO === overlapR) { orb.x = w.x + w.w + orb.r; orb.vx = Math.abs(orb.vx) * 0.74; }
-        else if (minO === overlapT) { orb.y = w.y - orb.r; orb.vy = -Math.abs(orb.vy) * 0.74; }
-        else { orb.y = w.y + w.h + orb.r; orb.vy = Math.abs(orb.vy) * 0.74; }
+      // Resolución de paredes con normales suaves (mejor manejo de esquinas)
+      for (i = 0; i < this.walls.length; i++) {
+        var w = this.walls[i];
+        if (orb.x + orb.r > w.x && orb.x - orb.r < w.x + w.w &&
+            orb.y + orb.r > w.y && orb.y - orb.r < w.y + w.h) {
 
-        this.sfx.bounce();
-        this.screenShake = Math.min(this.screenShake + 4, 8);
+          var overlapL = (orb.x + orb.r) - w.x;
+          var overlapR = (w.x + w.w) - (orb.x - orb.r);
+          var overlapT = (orb.y + orb.r) - w.y;
+          var overlapB = (w.y + w.h) - (orb.y - orb.r);
+          var minO = Math.min(overlapL, overlapR, overlapT, overlapB);
 
-        for (var wp = 0; wp < 4; wp++) {
-          this.particles.push({
-            x: orb.x, y: orb.y,
-            vx: (Math.random() - 0.5) * 3,
-            vy: (Math.random() - 0.5) * 3,
-            life: 0.7,
-            color: 'rgba(125,249,255,0.8)',
-            size: Math.random() * 2 + 1
-          });
+          // Velocidad de impacto (para decidir si vibrar/sonar)
+          var impactSpeed = 0;
+          var bounceVx = orb.vx;
+          var bounceVy = orb.vy;
+          var rest = 0.72;
+          var slideMin = 0.08;  // umbral para considerar choque vs roce
+
+          if (minO === overlapL) {
+            orb.x = w.x - orb.r - 0.05;
+            impactSpeed = Math.abs(orb.vx);
+            // Reposo si la velocidad normal es muy baja (evita rebotes infinitos)
+            orb.vx = (impactSpeed < slideMin) ? 0 : -impactSpeed * rest;
+            stepVx = orb.vx / subSteps;
+          } else if (minO === overlapR) {
+            orb.x = w.x + w.w + orb.r + 0.05;
+            impactSpeed = Math.abs(orb.vx);
+            orb.vx = (impactSpeed < slideMin) ? 0 : impactSpeed * rest;
+            stepVx = orb.vx / subSteps;
+          } else if (minO === overlapT) {
+            orb.y = w.y - orb.r - 0.05;
+            impactSpeed = Math.abs(orb.vy);
+            orb.vy = (impactSpeed < slideMin) ? 0 : -impactSpeed * rest;
+            stepVy = orb.vy / subSteps;
+          } else {
+            orb.y = w.y + w.h + orb.r + 0.05;
+            impactSpeed = Math.abs(orb.vy);
+            orb.vy = (impactSpeed < slideMin) ? 0 : impactSpeed * rest;
+            stepVy = orb.vy / subSteps;
+          }
+
+          // Sólo emitir SFX/shake/partículas si el impacto es realmente notable
+          if (impactSpeed > 1.6) {
+            this.sfx.bounce();
+            // shake muy sutil para no introducir jitter visual
+            this.screenShake = Math.min(this.screenShake + Math.min(impactSpeed * 0.4, 3.5), 5);
+
+            for (var wp = 0; wp < 3; wp++) {
+              this.particles.push({
+                x: orb.x, y: orb.y,
+                vx: (Math.random() - 0.5) * 2.5,
+                vy: (Math.random() - 0.5) * 2.5,
+                life: 0.55,
+                color: 'rgba(125,249,255,0.85)',
+                size: Math.random() * 1.8 + 0.8
+              });
+            }
+          }
         }
       }
     }
 
+    // BUMPERS (rebote enérgico, ya producen flash propio)
     for (i = 0; i < this.bumpers.length; i++) {
       var b = this.bumpers[i];
       dx = orb.x - b.x;
@@ -1161,6 +1424,7 @@ const G = {
       dist = Math.sqrt(dx * dx + dy * dy);
 
       if (dist < orb.r + b.r) {
+        if (dist < 0.0001) { dx = 1; dy = 0; dist = 1; }
         nx = dx / dist;
         ny = dy / dist;
         speed = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
@@ -1172,7 +1436,7 @@ const G = {
         orb.y = b.y + ny * (orb.r + b.r + 1);
         b.flash = 1.0;
         this.sfx.bumper();
-        this.screenShake = 6;
+        this.screenShake = Math.max(this.screenShake, 6);
 
         for (var bp = 0; bp < 8; bp++) {
           this.particles.push({
@@ -1225,7 +1489,7 @@ const G = {
     }
 
     speed = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
-    if (speed < 0.14) {
+    if (speed < 0.22) {
       orb.vx = 0;
       orb.vy = 0;
       orb.grounded = true;
@@ -1309,6 +1573,23 @@ const G = {
       if (c.life > 0) activeConfetti.push(c);
     }
     this.confetti = activeConfetti;
+
+    // FRAGMENTOS DE DERROTA (cristal cinemático)
+    if (this.shards.length > 0) {
+      var activeShards = [];
+      for (i = 0; i < this.shards.length; i++) {
+        var sh = this.shards[i];
+        sh.x += sh.vx;
+        sh.y += sh.vy;
+        sh.vx *= 0.985;
+        sh.vy *= 0.985;
+        sh.vy += 0.06;
+        sh.rot += sh.vrot;
+        sh.life -= 0.012;
+        if (sh.life > 0) activeShards.push(sh);
+      }
+      this.shards = activeShards;
+    }
   },
 
   initBgParticles: function() {
@@ -1451,25 +1732,9 @@ const G = {
       ctx.restore();
     }
 
-    // 4. PAREDES
-    ctx.fillStyle = 'rgba(125,249,255,0.035)';
-    ctx.strokeStyle = 'rgba(125,249,255,0.45)';
-    ctx.lineWidth = 1.6;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
-
-    ctx.strokeStyle = 'rgba(125,249,255,0.8)';
-    ctx.lineWidth = 2.2;
-    var cPad = 4;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (w.w > 16 && w.h > 16) {
-        ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
-      }
+    // 4. PAREDES PREMIUM (DRAW IMAGE DE TEXTURA HORNEADA - 1 SOLA DRAW CALL)
+    if (this.levelBakedWalls) {
+      ctx.drawImage(this.levelBakedWalls, 0, 0);
     }
 
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
@@ -1674,9 +1939,9 @@ const G = {
       for (i = 1; i < this.trail.length; i++) {
         var t0 = this.trail[i - 1];
         var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
+        // Estela suavizada con quadratic curves SIN ondulación sinusoidal (elimina lag visual)
         var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
+        var yc = (t1.y + t0.y) / 2;
         ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
       }
       ctx.strokeStyle = skin.colorGlow; 
@@ -1720,9 +1985,39 @@ const G = {
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
     for (i = 0; i < this.bursts.length; i++) {
       var b = this.bursts[i];
+
+      // ONDA DE CHOQUE DE DERROTA (rojo cinemático, expansión masiva)
+      if (b.deathRing) {
+        var orbR = (this.orb ? this.orb.r : 25);
+        var dRadius = orbR * 8.5 * (1.0 - Math.pow(b.life, 2));
+        var dAlpha = Math.pow(b.life, 2.4);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        ctx.strokeStyle = 'rgba(255, 30, 60, ' + (dAlpha * 0.85) + ')';
+        ctx.lineWidth = 6 * b.life;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, dRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 200, 80, ' + (dAlpha * 0.6) + ')';
+        ctx.lineWidth = 2.5 * b.life;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, dRadius * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, ' + (dAlpha * 0.9) + ')';
+        ctx.lineWidth = 1.3 * b.life;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, dRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+        continue; // No dibujar la "embestida de llama" para rings de muerte
+      }
       
       // ONDA DE CHOQUE AL LANZAMIENTO (Anillo de plasma cromático en expansión exponencial radial masiva)
-      var maxWaveRadius = this.orb.r * 4.8;
+      var maxWaveRadius = (this.orb ? this.orb.r : 25) * 4.8;
       var waveRadius = maxWaveRadius * (1.0 - Math.pow(b.life, 2)); // Aceleración de expansión no lineal hacia afuera
       var waveAlpha = Math.pow(b.life, 3.2); // Caída de intensidad muy marcada/exponencial para simular enfriamiento
       
@@ -1755,6 +2050,7 @@ const G = {
       }
 
       // EMBESTIDA DE LLAMA PROPULSORA (Vectorizada y orientada según ángulo de tiro)
+      if (!this.orb) continue;
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
@@ -2010,7 +2306,152 @@ const G = {
 
     this.renderConfetti(ctx);
 
+    // FRAGMENTOS DE DERROTA
+    this.renderShards(ctx);
+
     ctx.restore(); 
+
+    // OVERLAYS QUE NO RESPETAN SHAKE NI ESCALA
+    this.renderDeathVignette(ctx);
+    this.renderCountdown(ctx);
+  },
+
+  // ============================================================
+  // OVERLAY DE CUENTA REGRESIVA (4, 3, 2, 1, VAMOS!)
+  // ============================================================
+  renderCountdown: function(ctx) {
+    if (!this.countdownActive) return;
+    var W = this.W;
+    var H = this.H;
+    ctx.save();
+
+    // Fondo sutil oscurecido
+    var bgAlpha = Math.min(0.32, 0.12 + Math.max(this.countdownTime, 0) * 0.06);
+    ctx.fillStyle = 'rgba(0, 0, 0, ' + bgAlpha + ')';
+    ctx.fillRect(0, 0, W, H);
+
+    var label;
+    var color;
+    var glow;
+    if (this.countdownTime > 0) {
+      label = String(Math.ceil(this.countdownTime));
+      color = '#7df9ff';
+      glow = 'rgba(125, 249, 255, 0.65)';
+    } else {
+      label = 'VAMOS!';
+      color = '#39ff88';
+      glow = 'rgba(57, 255, 136, 0.75)';
+    }
+
+    // Animación: cada número arranca grande, encoge a su tamaño normal
+    var pulseT = Math.min(this.countdownPulse, 1.2);
+    var scale;
+    var alpha;
+    if (this.countdownTime > 0) {
+      scale = 1.7 - Math.min(pulseT, 1) * 0.7;     // 1.7 -> 1.0
+      alpha = Math.min(1, 0.25 + pulseT * 1.4);
+    } else {
+      // VAMOS! crece y se desvanece
+      var t = Math.max(0, this.countdownPulse);
+      scale = 1.0 + t * 0.45;
+      alpha = Math.max(0, 1 - t * 0.7);
+    }
+
+    var fontPx = Math.min(W, H) * 0.22;
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale, scale);
+
+    // Halo
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 40;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.font = '900 ' + fontPx + 'px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 0);
+
+    // Trazo doble para nitidez
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (alpha * 0.7) + ')';
+    ctx.strokeText(label, 0, 0);
+
+    ctx.restore();
+  },
+
+  // ============================================================
+  // VIÑETA ROJA Y DESTELLO PARA SECUENCIA DE DERROTA
+  // ============================================================
+  renderDeathVignette: function(ctx) {
+    if (this.vignette <= 0.001) return;
+    var W = this.W;
+    var H = this.H;
+    ctx.save();
+    var grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.65);
+    grad.addColorStop(0, 'rgba(255, 30, 50, 0)');
+    grad.addColorStop(0.55, 'rgba(180, 10, 30, ' + (this.vignette * 0.35) + ')');
+    grad.addColorStop(1, 'rgba(60, 0, 10, ' + (this.vignette * 0.95) + ')');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Texto cinematográfico de "ELIMINADO"
+    if (this.deathTime > 0.35) {
+      var alpha = Math.min(1, (this.deathTime - 0.35) * 2.2);
+      ctx.globalAlpha = alpha * 0.95;
+      ctx.fillStyle = '#ff3939';
+      ctx.shadowColor = 'rgba(255, 57, 57, 0.7)';
+      ctx.shadowBlur = 28;
+      var fontPx = Math.min(W, H) * 0.10;
+      ctx.font = '900 ' + fontPx + 'px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ELIMINADO', W / 2, H / 2);
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.strokeText('ELIMINADO', W / 2, H / 2);
+    }
+    ctx.restore();
+  },
+
+  // ============================================================
+  // FRAGMENTOS DE CRISTAL (DERROTA)
+  // ============================================================
+  renderShards: function(ctx) {
+    if (this.shards.length === 0) return;
+    for (var i = 0; i < this.shards.length; i++) {
+      var s = this.shards[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+
+      // Halo del fragmento
+      ctx.fillStyle = s.glow + '0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, s.size * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cuerpo afilado tipo esquirla de cristal
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.moveTo(-s.size, 0);
+      ctx.lineTo(0, -s.size * 0.5);
+      ctx.lineTo(s.size, 0);
+      ctx.lineTo(0, s.size * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brillo central
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, s.size * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
   },
 
   renderConfetti: function(ctx) {
@@ -2051,6 +2492,7 @@ const G = {
 
   onDown: function(e) {
     if (this.state !== 'PLAYING') return;
+    if (this.countdownActive || this.dying) return;
     if (!this.orb || !this.orb.alive || !this.orb.grounded) return;
     e.preventDefault();
     this.initAudio();
@@ -2137,7 +2579,63 @@ const G = {
 
     if (delta > 0.1) delta = 0.1; 
 
-    if (this.state === 'PLAYING') {
+    // ============ CUENTA REGRESIVA ============
+    if (this.state === 'PLAYING' && this.countdownActive) {
+      this.countdownTime -= delta;
+      this.countdownPulse += delta * 4;
+
+      var displayedInt = Math.ceil(this.countdownTime);
+      if (displayedInt < this.countdownLastInt) {
+        this.countdownLastInt = displayedInt;
+        if (displayedInt > 0) {
+          this.sfx.countdownTick();
+          this.countdownPulse = 0;
+        } else {
+          // VAMOS!
+          this.sfx.countdownGo();
+          this.countdownPulse = 0;
+        }
+      }
+
+      // Termina la cuenta regresiva (deja un pequeño "post-VAMOS" visible ~0.5s)
+      if (this.countdownTime <= -0.6) {
+        this.countdownActive = false;
+      }
+    }
+
+    // ============ SECUENCIA DE DERROTA ============
+    if (this.dying) {
+      this.deathTime += delta;
+
+      // Oscila la cámara lenta: muy lenta al principio, recupera hacia el final
+      var dt01 = Math.min(this.deathTime / this.deathDuration, 1);
+      this.slowMoFactor = 0.25 + dt01 * 0.75;
+
+      // Viñeta roja pulsante
+      this.vignette = Math.min(0.8, 0.35 + Math.sin(this.deathTime * 8) * 0.2 + dt01 * 0.4);
+
+      // Generar ondas de choque secundarias
+      if (this.deathTime < 0.5 && Math.random() < 0.18 && this.orb) {
+        this.bursts.push({
+          x: this.orb.x + (Math.random() - 0.5) * 30,
+          y: this.orb.y + (Math.random() - 0.5) * 30,
+          r: this.orb.r * 0.8,
+          life: 0.9,
+          angle: 0,
+          deathRing: true
+        });
+      }
+
+      if (this.deathTime >= this.deathDuration) {
+        this.dying = false;
+        this.slowMoFactor = 1.0;
+        this.vignette = 0;
+        this.setState('GAME_OVER');
+      }
+    }
+
+    // ============ FÍSICA (con cámara lenta opcional) ============
+    if (this.state === 'PLAYING' && !this.countdownActive && !this.dying) {
       this.accumulator += delta;
       var cycles = 0;
       while (this.accumulator >= this.dt && cycles < 3) {
@@ -2243,6 +2741,9 @@ const G = {
         this.goal.y = lv.goal.y * G.vH;
         this.goal.r = lv.goal.r * minDim;
       }
+
+      // Re-hornear paredes con las nuevas dimensiones para mantener calidad nítida
+      this.bakeLevelWalls();
     }
 
     this.initBgParticles();
