@@ -31,12 +31,16 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .btn-large{min-width:230px;min-height:58px;font-size:19px;padding:14px 32px}
 .back-btn{position:absolute;top:24px;left:24px;min-width:auto;padding:10px 18px;font-size:13px;z-index:110;border-radius:6px}
 @keyframes floatTitle{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes pulseGlow{0%,100%{box-shadow:0 0 10px var(--glow-color)}50%{box-shadow:0 0 25px var(--glow-color),0 0 50px var(--glow-color)}}
-.skin-card{background:rgba(15,15,30,0.85);border:2px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;transition:all 0.25s ease-out}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 8px var(--glow-color),inset 0 0 8px rgba(255,255,255,0.18)}50%{box-shadow:0 0 22px var(--glow-color),0 0 40px var(--glow-color),inset 0 0 12px rgba(255,255,255,0.28)}}
+@keyframes spinSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.skin-card{background:rgba(15,15,30,0.85);border:2px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;transition:transform 0.25s ease-out,border-color 0.25s ease-out,box-shadow 0.25s ease-out}
+.skin-card:hover{transform:translateY(-3px)}
 .skin-card.owned{border-color:rgba(125,249,255,0.3)}
 .skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
 .skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
+.skin-preview{width:68px;height:68px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.6s ease-in-out infinite;position:relative;overflow:hidden}
+.skin-preview::before{content:'';position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0deg,rgba(255,255,255,0.18) 90deg,transparent 180deg,rgba(255,255,255,0.12) 270deg,transparent 360deg);animation:spinSlow 6s linear infinite;pointer-events:none}
+.skin-preview::after{content:'';position:absolute;top:18%;left:22%;width:22%;height:14%;background:rgba(255,255,255,0.55);border-radius:50%;filter:blur(2px);pointer-events:none}
 .skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
 .skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
 .skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
@@ -182,6 +186,11 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+  fpsAvg: 60,                 // Media móvil de FPS para adaptación dinámica
+  particleCap: 120,           // Capacidad adaptativa de partículas (se ajusta según FPS)
+
+  // Sistema de cuenta atrás 4-3-2-1 (animación de inicio elegante y sutil)
+  countdown: { active: false, value: 0, t: 0, stepDur: 0.6, total: 4 },
 
   audioCtx: null,
 
@@ -239,51 +248,61 @@ const G = {
     this.cache.bumperBase = document.createElement('canvas');
     this.cache.bumperBase.width = this.cache.bumperBase.height = 128;
     var bx = this.cache.bumperBase.getContext('2d');
-    var bgGrad = bx.createRadialGradient(64, 64, 10, 64, 64, 60);
-    bgGrad.addColorStop(0, 'rgba(255, 140, 0, 0.45)');
+    // Halo exterior suave (no exagerado)
+    var bgGrad = bx.createRadialGradient(64, 64, 14, 64, 64, 60);
+    bgGrad.addColorStop(0, 'rgba(255, 150, 30, 0.32)');
+    bgGrad.addColorStop(0.6, 'rgba(255, 80, 0, 0.08)');
     bgGrad.addColorStop(1, 'transparent');
     bx.fillStyle = bgGrad;
     bx.beginPath(); bx.arc(64, 64, 64, 0, Math.PI * 2); bx.fill();
-    var sGrad = bx.createRadialGradient(48, 48, 2, 64, 64, 34);
-    sGrad.addColorStop(0, '#fff3a8');
-    sGrad.addColorStop(0.22, '#ffbe24');
-    sGrad.addColorStop(0.55, '#d45d00');
-    sGrad.addColorStop(0.85, '#6b0700');
-    sGrad.addColorStop(1, '#320000');
+    // Cuerpo metálico cálido
+    var sGrad = bx.createRadialGradient(50, 50, 2, 64, 64, 36);
+    sGrad.addColorStop(0, '#fff5b8');
+    sGrad.addColorStop(0.18, '#ffc24a');
+    sGrad.addColorStop(0.5, '#d65a08');
+    sGrad.addColorStop(0.82, '#5e0700');
+    sGrad.addColorStop(1, '#260000');
     bx.fillStyle = sGrad;
     bx.beginPath(); bx.arc(64, 64, 34, 0, Math.PI * 2); bx.fill();
-    bx.strokeStyle = 'rgba(255, 235, 170, 0.35)'; bx.lineWidth = 1;
-    bx.beginPath(); bx.arc(64, 64, 25, 0, Math.PI * 2); bx.arc(64, 64, 14, 0, Math.PI * 2); bx.stroke();
-    bx.strokeStyle = 'rgba(255, 160, 0, 0.25)';
-    bx.beginPath(); bx.moveTo(39, 64); bx.lineTo(89, 64); bx.moveTo(64, 39); bx.lineTo(64, 89); bx.stroke();
-    bx.fillStyle = 'rgba(255,255,255,0.7)';
+    // Anillos internos sutiles
+    bx.strokeStyle = 'rgba(255, 235, 170, 0.30)'; bx.lineWidth = 1;
+    bx.beginPath(); bx.arc(64, 64, 26, 0, Math.PI * 2); bx.stroke();
+    bx.beginPath(); bx.arc(64, 64, 16, 0, Math.PI * 2); bx.stroke();
+    // Cruz tenue de orientación
+    bx.strokeStyle = 'rgba(255, 160, 0, 0.18)';
+    bx.beginPath(); bx.moveTo(40, 64); bx.lineTo(88, 64); bx.moveTo(64, 40); bx.lineTo(64, 88); bx.stroke();
+    // Reflejo brillante elíptico
+    bx.fillStyle = 'rgba(255,255,255,0.65)';
     bx.beginPath();
-    if (bx.ellipse) bx.ellipse(54,54,8,3,-Math.PI/4,0,Math.PI*2);
+    if (bx.ellipse) bx.ellipse(54,54,9,3.2,-Math.PI/4,0,Math.PI*2);
     else bx.arc(54,54,5,0,Math.PI*2);
     bx.fill();
 
     this.cache.bumperFlash = document.createElement('canvas');
     this.cache.bumperFlash.width = this.cache.bumperFlash.height = 128;
     var bfx = this.cache.bumperFlash.getContext('2d');
-    var fgGrad = bfx.createRadialGradient(64,64,10,64,64,64);
-    fgGrad.addColorStop(0, 'rgba(255,230,100,0.85)');
-    fgGrad.addColorStop(0.5, 'rgba(255,140,0,0.35)');
+    // Halo de impacto suave
+    var fgGrad = bfx.createRadialGradient(64,64,12,64,64,64);
+    fgGrad.addColorStop(0, 'rgba(255,240,140,0.78)');
+    fgGrad.addColorStop(0.45, 'rgba(255,150,0,0.30)');
     fgGrad.addColorStop(1, 'transparent');
     bfx.fillStyle = fgGrad;
     bfx.beginPath(); bfx.arc(64,64,64,0,Math.PI*2); bfx.fill();
-    var sfGrad = bfx.createRadialGradient(48,48,2,64,64,34);
+    // Núcleo brillante post-impacto
+    var sfGrad = bfx.createRadialGradient(50,50,2,64,64,36);
     sfGrad.addColorStop(0, '#ffffff');
-    sfGrad.addColorStop(0.3, '#fff495');
-    sfGrad.addColorStop(0.6, '#ff8a00');
-    sfGrad.addColorStop(0.9, '#a21d00');
-    sfGrad.addColorStop(1, '#420000');
+    sfGrad.addColorStop(0.32, '#fff8b0');
+    sfGrad.addColorStop(0.62, '#ff9a18');
+    sfGrad.addColorStop(0.9, '#9a1a00');
+    sfGrad.addColorStop(1, '#2a0000');
     bfx.fillStyle = sfGrad;
     bfx.beginPath(); bfx.arc(64,64,34,0,Math.PI*2); bfx.fill();
-    bfx.strokeStyle = 'rgba(255,255,255,0.6)'; bfx.lineWidth = 1.2;
-    bfx.beginPath(); bfx.arc(64,64,25,0,Math.PI*2); bfx.arc(64,64,14,0,Math.PI*2); bfx.stroke();
+    bfx.strokeStyle = 'rgba(255,255,255,0.55)'; bfx.lineWidth = 1.4;
+    bfx.beginPath(); bfx.arc(64,64,26,0,Math.PI*2); bfx.stroke();
+    bfx.beginPath(); bfx.arc(64,64,16,0,Math.PI*2); bfx.stroke();
     bfx.fillStyle = 'rgba(255,255,255,0.85)';
     bfx.beginPath();
-    if (bfx.ellipse) bfx.ellipse(54,54,8,3,-Math.PI/4,0,Math.PI*2);
+    if (bfx.ellipse) bfx.ellipse(54,54,9,3.2,-Math.PI/4,0,Math.PI*2);
     else bfx.arc(54,54,5,0,Math.PI*2);
     bfx.fill();
 
@@ -360,6 +379,105 @@ const G = {
 
   getSkin: function() {
     return this.skins.find(function(s) { return s.id === G.equippedSkin; }) || this.skins[0];
+  },
+
+  // ------------------------------------------------------------------
+  // CACHÉ DE CAPA ESTÁTICA DE MAPA
+  // Pre-renderiza paredes, esquinas, kill zones y rejilla en un canvas
+  // offscreen una sola vez por nivel. Reduce decenas de draw calls/frame
+  // a una sola operación drawImage en el hot path de render.
+  // ------------------------------------------------------------------
+  buildStaticMapCache: function() {
+    var off = document.createElement('canvas');
+    off.width = this.vW;
+    off.height = this.vH;
+    var ctx = off.getContext('2d');
+
+    // Rejilla cibernética sutil (1 sola pasada)
+    ctx.strokeStyle = 'rgba(125,249,255,0.014)';
+    ctx.lineWidth = 1.0;
+    var gridSize = 45;
+    ctx.beginPath();
+    for (var xG = 0; xG < this.vW; xG += gridSize) { ctx.moveTo(xG, 0); ctx.lineTo(xG, this.vH); }
+    for (var yG = 0; yG < this.vH; yG += gridSize) { ctx.moveTo(0, yG); ctx.lineTo(this.vW, yG); }
+    ctx.stroke();
+
+    // Kill zones (zonas mortales) con franjas diagonales
+    for (var i = 0; i < this.killZones.length; i++) {
+      var kz = this.killZones[i];
+      ctx.fillStyle = 'rgba(255,57,57,0.13)';
+      ctx.fillRect(kz.x, kz.y, kz.w, kz.h);
+      ctx.strokeStyle = 'rgba(255,57,57,0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(kz.x, kz.y, kz.w, kz.h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(kz.x, kz.y, kz.w, kz.h);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255,57,57,0.22)';
+      var stripeW = 12;
+      for (var sx = kz.x - kz.h; sx < kz.x + kz.w; sx += stripeW * 2) {
+        ctx.beginPath();
+        ctx.moveTo(sx, kz.y + kz.h);
+        ctx.lineTo(sx + kz.h, kz.y);
+        ctx.lineTo(sx + kz.h + stripeW, kz.y);
+        ctx.lineTo(sx + stripeW, kz.y + kz.h);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Paredes cyan con bordes redondeados muy sutiles
+    for (var w = 0; w < this.walls.length; w++) {
+      var wl = this.walls[w];
+      var rad = Math.min(wl.w, wl.h) * 0.18;
+      // Sombra interior tenue
+      ctx.fillStyle = 'rgba(125,249,255,0.05)';
+      this._roundRect(ctx, wl.x, wl.y, wl.w, wl.h, rad); ctx.fill();
+      // Borde luminoso
+      ctx.strokeStyle = 'rgba(125,249,255,0.55)';
+      ctx.lineWidth = 1.6;
+      this._roundRect(ctx, wl.x, wl.y, wl.w, wl.h, rad); ctx.stroke();
+    }
+
+    // Detalles de esquina sólo en paredes grandes
+    ctx.strokeStyle = 'rgba(125,249,255,0.85)';
+    ctx.lineWidth = 2.2;
+    var pad = 4;
+    for (var c = 0; c < this.walls.length; c++) {
+      var ww = this.walls[c];
+      if (ww.w > 16 && ww.h > 16) {
+        ctx.beginPath();
+        ctx.moveTo(ww.x + pad, ww.y + pad + 8); ctx.lineTo(ww.x + pad, ww.y + pad); ctx.lineTo(ww.x + pad + 8, ww.y + pad);
+        ctx.moveTo(ww.x + ww.w - pad, ww.y + ww.h - pad - 8); ctx.lineTo(ww.x + ww.w - pad, ww.y + ww.h - pad); ctx.lineTo(ww.x + ww.w - pad - 8, ww.y + ww.h - pad);
+        ctx.stroke();
+      }
+    }
+
+    this.cache.staticMap = off;
+  },
+
+  _roundRect: function(ctx, x, y, w, h, r) {
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  },
+
+  // Inicia la cuenta atrás suave 4-3-2-1 antes de habilitar el lanzamiento
+  startCountdown: function() {
+    this.countdown.active = true;
+    this.countdown.value = this.countdown.total;
+    this.countdown.t = 0;
   },
 
   levels: [
@@ -932,7 +1050,12 @@ const G = {
       alive: true,
       launched: false,
       grounded: true,
-      shockwave: 0
+      shockwave: 0,
+      // Animaciones de carácter: respiración en reposo, squash en colisión
+      idleT: 0,
+      squashX: 1,
+      squashY: 1,
+      squashAngle: 0
     };
 
     this.walls = lv.walls.map(function(w) {
@@ -958,6 +1081,8 @@ const G = {
     };
 
     this.aiming = false;
+    this.buildStaticMapCache();
+    this.startCountdown();
     this.updateHUD();
     this.setState('PLAYING');
   },
@@ -1133,10 +1258,10 @@ const G = {
         var overlapB = (w.y + w.h) - (orb.y - orb.r);
         var minO = Math.min(overlapL, overlapR, overlapT, overlapB);
 
-        if (minO === overlapL) { orb.x = w.x - orb.r; orb.vx = -Math.abs(orb.vx) * 0.74; }
-        else if (minO === overlapR) { orb.x = w.x + w.w + orb.r; orb.vx = Math.abs(orb.vx) * 0.74; }
-        else if (minO === overlapT) { orb.y = w.y - orb.r; orb.vy = -Math.abs(orb.vy) * 0.74; }
-        else { orb.y = w.y + w.h + orb.r; orb.vy = Math.abs(orb.vy) * 0.74; }
+        if (minO === overlapL) { orb.x = w.x - orb.r; orb.vx = -Math.abs(orb.vx) * 0.74; orb.squashAngle = 0; orb.squashX = 0.78; orb.squashY = 1.18; }
+        else if (minO === overlapR) { orb.x = w.x + w.w + orb.r; orb.vx = Math.abs(orb.vx) * 0.74; orb.squashAngle = 0; orb.squashX = 0.78; orb.squashY = 1.18; }
+        else if (minO === overlapT) { orb.y = w.y - orb.r; orb.vy = -Math.abs(orb.vy) * 0.74; orb.squashAngle = Math.PI / 2; orb.squashX = 0.78; orb.squashY = 1.18; }
+        else { orb.y = w.y + w.h + orb.r; orb.vy = Math.abs(orb.vy) * 0.74; orb.squashAngle = Math.PI / 2; orb.squashX = 0.78; orb.squashY = 1.18; }
 
         this.sfx.bounce();
         this.screenShake = Math.min(this.screenShake + 4, 8);
@@ -1173,6 +1298,10 @@ const G = {
         b.flash = 1.0;
         this.sfx.bumper();
         this.screenShake = 6;
+        // Squash orientado hacia el bumper
+        orb.squashAngle = Math.atan2(ny, nx);
+        orb.squashX = 0.72;
+        orb.squashY = 1.22;
 
         for (var bp = 0; bp < 8; bp++) {
           this.particles.push({
@@ -1266,9 +1395,11 @@ const G = {
       p.life -= 0.025;
       if (p.life > 0) activeParticles.push(p);
     }
-    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (120 ítems activos)
-    if (activeParticles.length > 120) {
-      activeParticles = activeParticles.slice(-120);
+    // CAPACIDAD ADAPTATIVA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO
+    // (se ajusta según FPS observado: 60..140 según rendimiento)
+    var cap = this.particleCap || 120;
+    if (activeParticles.length > cap) {
+      activeParticles = activeParticles.slice(-cap);
     }
     this.particles = activeParticles;
 
@@ -1290,6 +1421,13 @@ const G = {
     }
 
     if (this.goal) this.goal.pulse += 0.05;
+
+    // Animación de personaje: relajación de squash + respiración en reposo
+    if (this.orb && this.orb.alive) {
+      this.orb.squashX += (1 - this.orb.squashX) * 0.18;
+      this.orb.squashY += (1 - this.orb.squashY) * 0.18;
+      if (this.orb.grounded) this.orb.idleT += 0.04;
+    }
 
     for (i = 0; i < this.stars.length; i++) {
       this.stars[i].angle += 0.04;
@@ -1395,18 +1533,24 @@ const G = {
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    ctx.strokeStyle = 'rgba(125,249,255,0.012)';
-    ctx.lineWidth = 1.0;
-    var gridSize = 45; 
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+    // 2. CAPA ESTÁTICA DE MAPA (rejilla + paredes + kill zones) PRE-RENDERIZADA
+    // Una sola operación drawImage en lugar de docenas de fillRect/strokeRect.
+    if (this.cache && this.cache.staticMap && (this.state === 'PLAYING' || this.state === 'PAUSED')) {
+      ctx.drawImage(this.cache.staticMap, 0, 0);
+    } else {
+      // Fallback: rejilla cibernética sutil (cuando no hay caché de nivel)
+      ctx.strokeStyle = 'rgba(125,249,255,0.012)';
+      ctx.lineWidth = 1.0;
+      var gridSize = 45;
+      ctx.beginPath();
+      for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
+        ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+      }
+      for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
+        ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
+      }
+      ctx.stroke();
     }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
 
     this.updateBgParticles();
     for (i = 0; i < this.parallaxStars.length; i++) {
@@ -1425,52 +1569,7 @@ const G = {
 
     var skin = this.getSkin();
 
-    // 3. ZONAS MORTALES
-    for (i = 0; i < this.killZones.length; i++) {
-      var kz = this.killZones[i];
-      ctx.fillStyle = 'rgba(255,57,57,0.13)';
-      ctx.fillRect(kz.x, kz.y, kz.w, kz.h);
-      ctx.strokeStyle = 'rgba(255,57,57,0.85)';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(kz.x, kz.y, kz.w, kz.h);
-
-      ctx.fillStyle = 'rgba(255,57,57,0.22)';
-      var stripeW = 12;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(kz.x, kz.y, kz.w, kz.h);
-      ctx.clip();
-      for (var sx = kz.x - kz.h; sx < kz.x + kz.w; sx += stripeW * 2) {
-        ctx.beginPath();
-        ctx.moveTo(sx, kz.y + kz.h);
-        ctx.lineTo(sx + kz.h, kz.y);
-        ctx.lineTo(sx + kz.h + stripeW, kz.y);
-        ctx.lineTo(sx + stripeW, kz.y + kz.h);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 4. PAREDES
-    ctx.fillStyle = 'rgba(125,249,255,0.035)';
-    ctx.strokeStyle = 'rgba(125,249,255,0.45)';
-    ctx.lineWidth = 1.6;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
-
-    ctx.strokeStyle = 'rgba(125,249,255,0.8)';
-    ctx.lineWidth = 2.2;
-    var cPad = 4;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (w.w > 16 && w.h > 16) {
-        ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
-      }
-    }
+    // 3-4. (Las paredes y kill zones ya están dentro de cache.staticMap)
 
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
     for (i = 0; i < this.blackHoles.length; i++) {
@@ -1592,6 +1691,20 @@ const G = {
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
+
+      // Chispitas ocasionales muy sutiles (sólo si hay margen de partículas)
+      if (this.particles.length < this.particleCap - 12 && Math.random() < 0.06) {
+        var spA = Math.random() * Math.PI * 2;
+        this.particles.push({
+          x: star.x + Math.cos(spA) * star.r * 1.1,
+          y: star.y + Math.sin(spA) * star.r * 1.1,
+          vx: Math.cos(spA) * 0.6,
+          vy: Math.sin(spA) * 0.6 - 0.3,
+          life: 0.55,
+          color: '#ffd84d',
+          size: Math.random() * 1.4 + 0.8
+        });
+      }
 
       ctx.save();
       ctx.translate(star.x, star.y);
@@ -1816,6 +1929,20 @@ const G = {
       ctx.save();
       ctx.translate(ox, oy);
 
+      // Squash orientado al impacto + respiración suave en reposo
+      var sxScale = this.orb.squashX || 1;
+      var syScale = this.orb.squashY || 1;
+      if (this.orb.grounded && Math.abs(sxScale - 1) < 0.02 && Math.abs(syScale - 1) < 0.02) {
+        var breath = 1 + Math.sin(this.orb.idleT) * 0.04;
+        sxScale = breath;
+        syScale = breath;
+      }
+      if (Math.abs(sxScale - 1) > 0.005 || Math.abs(syScale - 1) > 0.005) {
+        ctx.rotate(this.orb.squashAngle || 0);
+        ctx.scale(sxScale, syScale);
+        ctx.rotate(-(this.orb.squashAngle || 0));
+      }
+
       // Efectos singulares en vivo de las Skins
       if (skin.id === 'electric-blue') {
         ctx.strokeStyle = 'rgba(125,249,255,0.75)';
@@ -2010,6 +2137,77 @@ const G = {
 
     this.renderConfetti(ctx);
 
+    // 14. CUENTA ATRÁS 4-3-2-1 (suave: scale-in + ligera caída de opacidad)
+    if (this.state === 'PLAYING' && this.countdown.active && this.countdown.value > 0) {
+      var prog = this.countdown.t / this.countdown.stepDur; // 0..1
+      // Easing: scale-in elegante, opacidad con curva campana
+      var scale, alpha;
+      if (prog < 0.45) {
+        var pIn = prog / 0.45;
+        // easeOutCubic
+        var eo = 1 - Math.pow(1 - pIn, 3);
+        scale = 0.55 + eo * 0.55; // 0.55 -> 1.10
+        alpha = eo;
+      } else {
+        var pOut = (prog - 0.45) / 0.55;
+        // easeInQuad
+        scale = 1.10 + pOut * 0.35; // 1.10 -> 1.45
+        alpha = 1.0 - pOut * pOut;
+      }
+
+      var cxC = this.vW * 0.5;
+      var cyC = this.vH * 0.5;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.translate(cxC, cyC);
+      ctx.scale(scale, scale);
+
+      // Halo concéntrico tenue del color de la skin
+      var sk = this.getSkin();
+      ctx.fillStyle = sk.colorTrail + '0.10)';
+      ctx.beginPath(); ctx.arc(0, 0, 160, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sk.colorTrail + '0.18)';
+      ctx.beginPath(); ctx.arc(0, 0, 110, 0, Math.PI * 2); ctx.fill();
+
+      // Anillo delgado giratorio
+      ctx.strokeStyle = sk.colorCore;
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * 0.55;
+      ctx.beginPath();
+      var rotR = 130;
+      var rotA = (Date.now() * 0.002) % (Math.PI * 2);
+      ctx.arc(0, 0, rotR, rotA, rotA + Math.PI * 1.4);
+      ctx.stroke();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+      // Número grande con halo
+      ctx.font = '900 220px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var label = String(this.countdown.value);
+      // Sombra exterior coloreada (no exagerada)
+      ctx.shadowColor = sk.colorCore;
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, 0, 0);
+      ctx.shadowBlur = 0;
+      // Borde interior fino
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = sk.colorCore;
+      ctx.strokeText(label, 0, 0);
+
+      ctx.restore();
+
+      // Leyenda inferior discreta
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha)) * 0.55;
+      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillText('PREPÁRATE', cxC, cyC + 170);
+      ctx.restore();
+    }
+
     ctx.restore(); 
   },
 
@@ -2051,6 +2249,7 @@ const G = {
 
   onDown: function(e) {
     if (this.state !== 'PLAYING') return;
+    if (this.countdown.active) return; // No apuntar mientras corre la cuenta atrás
     if (!this.orb || !this.orb.alive || !this.orb.grounded) return;
     e.preventDefault();
     this.initAudio();
@@ -2137,7 +2336,24 @@ const G = {
 
     if (delta > 0.1) delta = 0.1; 
 
-    if (this.state === 'PLAYING') {
+    // Avanza la cuenta atrás (no bloquea el render)
+    if (this.state === 'PLAYING' && this.countdown.active) {
+      this.countdown.t += delta;
+      if (this.countdown.t >= this.countdown.stepDur) {
+        this.countdown.t -= this.countdown.stepDur;
+        this.countdown.value--;
+        if (this.countdown.value <= 0) {
+          this.countdown.active = false;
+          // Pequeño pip sonoro al iniciar
+          if (this.audioCtx) this.playTone(880, 0.12, 'sine', 0.45, 0);
+        } else {
+          // Tic suave por número
+          if (this.audioCtx) this.playTone(660, 0.08, 'sine', 0.35, 0);
+        }
+      }
+    }
+
+    if (this.state === 'PLAYING' && !this.countdown.active) {
       this.accumulator += delta;
       var cycles = 0;
       while (this.accumulator >= this.dt && cycles < 3) {
@@ -2174,6 +2390,12 @@ const G = {
       this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
+      // Media móvil suave de FPS para evitar saltos bruscos en la cap adaptativa
+      this.fpsAvg = this.fpsAvg * 0.6 + this.fps * 0.4;
+      // Cap adaptativa de partículas: si el FPS cae, reducimos para preservar fluidez
+      if (this.fpsAvg < 45) this.particleCap = 60;
+      else if (this.fpsAvg < 55) this.particleCap = 90;
+      else this.particleCap = 140;
       document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
     }
 
@@ -2246,6 +2468,10 @@ const G = {
     }
 
     this.initBgParticles();
+    // Reconstruir caché estática del mapa si hay un nivel activo
+    if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+      this.buildStaticMapCache();
+    }
   },
 
   onVisChange: function() {
