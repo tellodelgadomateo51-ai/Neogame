@@ -1177,79 +1177,292 @@ const G = {
   ],
 
   // =========================================================================
-  // SISTEMA DE SINTETIZADOR DE AUDIO DIGITAL (BALANCING PREMIUM)
+  // SISTEMA DE AUDIO CINEMATOGRAFICO (CADENA MAESTRA + 2 CAPAS MUSICALES)
+  // - CAPA 1 (pad ambiental cosmico): drone armonico A2/E3/A3 con LFO lento
+  // - CAPA 2 (contramelodia complementaria): arpegio en La menor pentatonica
+  //   que entrelaza una segunda voz sobre el pad para enriquecer la melodia.
+  // - SFX rediseñadas (sin chip-tune): whooshes, campanillas y golpes calidos.
   // =========================================================================
+  audioMaster: null,
+  audioFilter: null,
+  ambientStarted: false,
+  musicStarted: false,
+  musicTimer: null,
+
   initAudio: function() {
     if (!this.audioCtx) {
       try {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        var ctx = this.audioCtx;
+        this.audioMaster = ctx.createGain();
+        this.audioMaster.gain.value = 0.6;
+        this.audioFilter = ctx.createBiquadFilter();
+        this.audioFilter.type = 'lowpass';
+        this.audioFilter.frequency.value = 4500;
+        this.audioFilter.Q.value = 0.7;
+        this.audioMaster.connect(this.audioFilter);
+        this.audioFilter.connect(ctx.destination);
+        this.startAmbient();
+        this.startMelody();
       } catch (e) { /* silent */ }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      try {
-        this.audioCtx.resume();
-      } catch (e) { /* silent */ }
+      try { this.audioCtx.resume(); } catch (e) { /* silent */ }
     }
   },
 
+  // CAPA 1 - Pad ambiental cosmico
+  startAmbient: function() {
+    if (!this.audioCtx || this.ambientStarted) return;
+    this.ambientStarted = true;
+    var ctx = this.audioCtx;
+    var dest = this.audioMaster;
+    var t = ctx.currentTime;
+    var padBus = ctx.createGain();
+    padBus.gain.value = 0.0;
+    padBus.gain.linearRampToValueAtTime(0.16, t + 4.5);
+    padBus.connect(dest);
+    var padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 720;
+    padFilter.Q.value = 1.1;
+    padFilter.connect(padBus);
+    var lfo = ctx.createOscillator();
+    var lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.04;
+    lfoGain.gain.value = 280;
+    lfo.connect(lfoGain);
+    lfoGain.connect(padFilter.frequency);
+    lfo.start();
+    var voices = [
+      { f: 110.00, d: -7 },
+      { f: 164.81, d: +5 },
+      { f: 220.00, d: -3 }
+    ];
+    for (var i = 0; i < voices.length; i++) {
+      var osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = voices[i].f;
+      osc.detune.value = voices[i].d;
+      osc.connect(padFilter);
+      osc.start();
+    }
+    try {
+      var bufferSize = 2 * ctx.sampleRate;
+      var noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = noiseBuffer.getChannelData(0);
+      for (var n = 0; n < bufferSize; n++) data[n] = (Math.random() * 2 - 1) * 0.4;
+      var noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      var noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 900;
+      noiseFilter.Q.value = 1.5;
+      var noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.022;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(dest);
+      noise.start();
+    } catch (e) { /* silent */ }
+  },
+
+  // CAPA 2 - Contramelodia complementaria (segunda voz sobre el pad)
+  startMelody: function() {
+    if (!this.audioCtx || this.musicStarted) return;
+    this.musicStarted = true;
+    var self = this;
+    var ctx = this.audioCtx;
+    var melBus = ctx.createGain();
+    melBus.gain.setValueAtTime(0, ctx.currentTime);
+    melBus.gain.linearRampToValueAtTime(0.13, ctx.currentTime + 9.0);
+    melBus.connect(this.audioMaster);
+    var melFilter = ctx.createBiquadFilter();
+    melFilter.type = 'lowpass';
+    melFilter.frequency.value = 2400;
+    melFilter.Q.value = 0.6;
+    melFilter.connect(melBus);
+    var melLfo = ctx.createOscillator();
+    var melLfoGain = ctx.createGain();
+    melLfo.frequency.value = 0.07;
+    melLfoGain.gain.value = 600;
+    melLfo.connect(melLfoGain);
+    melLfoGain.connect(melFilter.frequency);
+    melLfo.start();
+    // Frase pentatonica La menor (A4-C5-D5-E5-G5-A5) + B4 puntual de tension
+    var phrase = [
+      { f: 440.00, d: 1.5 },
+      { f: 659.25, d: 1.0 },
+      { f: 587.33, d: 0.75 },
+      { f: 523.25, d: 1.25 },
+      { f: 783.99, d: 1.5 },
+      { f: 659.25, d: 0.75 },
+      { f: 587.33, d: 0.75 },
+      { f: 440.00, d: 2.0 },
+      { f: 0,      d: 1.5 },
+      { f: 880.00, d: 1.0 },
+      { f: 783.99, d: 0.75 },
+      { f: 659.25, d: 1.25 },
+      { f: 523.25, d: 0.75 },
+      { f: 587.33, d: 1.0 },
+      { f: 493.88, d: 1.0 },
+      { f: 440.00, d: 2.5 },
+      { f: 0,      d: 2.0 }
+    ];
+    var noteAt = function(time, freq, dur) {
+      if (freq <= 0) return;
+      var osc = ctx.createOscillator();
+      var gn = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      var attack = Math.min(0.35, dur * 0.35);
+      var release = Math.min(0.6, dur * 0.45);
+      gn.gain.setValueAtTime(0, time);
+      gn.gain.linearRampToValueAtTime(0.32, time + attack);
+      gn.gain.setValueAtTime(0.32, time + Math.max(attack, dur - release));
+      gn.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc.connect(gn);
+      gn.connect(melFilter);
+      osc.start(time);
+      osc.stop(time + dur + 0.05);
+      var osc2 = ctx.createOscillator();
+      var gn2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq / 2;
+      gn2.gain.setValueAtTime(0, time);
+      gn2.gain.linearRampToValueAtTime(0.10, time + attack);
+      gn2.gain.setValueAtTime(0.10, time + Math.max(attack, dur - release));
+      gn2.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc2.connect(gn2);
+      gn2.connect(melFilter);
+      osc2.start(time);
+      osc2.stop(time + dur + 0.05);
+    };
+    var scheduleLoop = function() {
+      if (!self.audioCtx) return;
+      var t0 = self.audioCtx.currentTime + 0.05;
+      var cursor = t0;
+      for (var i = 0; i < phrase.length; i++) {
+        noteAt(cursor, phrase[i].f, phrase[i].d);
+        cursor += phrase[i].d;
+      }
+      var totalDur = cursor - t0;
+      self.musicTimer = setTimeout(scheduleLoop, Math.max(100, (totalDur - 0.2) * 1000));
+    };
+    scheduleLoop();
+  },
+
+  playSoft: function(freq, duration, gain, type, attack) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    var a = attack || 0.005;
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + a);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gn);
+    gn.connect(this.audioMaster);
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  },
+
+  playSweep: function(freqStart, freqEnd, duration, gain, type) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(0.01, freqEnd), t + duration);
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + 0.008);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gn);
+    gn.connect(this.audioMaster);
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  },
+
+  playNoise: function(duration, freq, q, gain) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var size = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    var buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1);
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq || 1200;
+    bp.Q.value = q || 1.4;
+    var gn = ctx.createGain();
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.3, t + 0.005);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(bp);
+    bp.connect(gn);
+    gn.connect(this.audioMaster);
+    src.start(t);
+    src.stop(t + duration + 0.05);
+  },
+
   playTone: function(freq, duration, type, gain, delay) {
-    if (!this.audioCtx) return;
+    if (!this.audioCtx || !this.audioMaster) return;
     var ctx = this.audioCtx;
     var t = ctx.currentTime + (delay || 0);
     var osc = ctx.createOscillator();
     var gn = ctx.createGain();
-    
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, t);
-    
-    // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
-    gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
-    gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + 0.005);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gn);
-    gn.connect(ctx.destination);
+    gn.connect(this.audioMaster);
     osc.start(t);
-    osc.stop(t + duration);
+    osc.stop(t + duration + 0.05);
   },
 
   sfx: {
     launch: function() {
-      G.playTone(160, 0.15, 'sawtooth', 0.6, 0);
-      G.playTone(320, 0.18, 'sine', 0.65, 0.02);
-      G.playTone(640, 0.12, 'sine', 0.45, 0.04);
+      G.playNoise(0.22, 1500, 1.4, 0.32);
+      G.playSweep(380, 90, 0.30, 0.30, 'sine');
     },
     bounce: function() {
-      G.playTone(740, 0.05, 'triangle', 0.55);
-      G.playTone(1150, 0.04, 'sine', 0.4, 0.01);
+      G.playSoft(620, 0.07, 0.20, 'sine', 0.002);
     },
     star: function() {
-      G.playTone(523.25, 0.08, 'sine', 0.55);
-      G.playTone(659.25, 0.08, 'sine', 0.55, 0.05);
-      G.playTone(783.99, 0.08, 'sine', 0.55, 0.10);
-      G.playTone(1046.50, 0.16, 'sine', 0.65, 0.15);
+      G.playSoft(880, 0.45, 0.30, 'sine', 0.003);
+      G.playSoft(1318.51, 0.45, 0.20, 'sine', 0.003);
+      G.playSoft(1760, 0.55, 0.14, 'triangle', 0.005);
     },
     victory: function() {
-      G.playTone(523, 0.12, 'sine', 0.55);
-      G.playTone(659, 0.12, 'sine', 0.55, 0.08);
-      G.playTone(784, 0.12, 'sine', 0.55, 0.16);
-      G.playTone(1047, 0.28, 'triangle', 0.6, 0.24);
+      G.playSoft(261.63, 1.20, 0.28, 'sine',     0.05);
+      G.playSoft(392.00, 1.20, 0.24, 'sine',     0.06);
+      G.playSoft(523.25, 1.30, 0.26, 'sine',     0.07);
+      G.playSoft(783.99, 1.40, 0.18, 'triangle', 0.10);
     },
     death: function() {
-      G.playTone(250, 0.22, 'sawtooth', 0.6);
-      G.playTone(170, 0.22, 'sawtooth', 0.5, 0.1);
-      G.playTone(85, 0.32, 'square', 0.55, 0.2);
+      G.playSweep(220, 50, 0.85, 0.40, 'sine');
+      G.playNoise(0.65, 220, 1.0, 0.18);
     },
     bumper: function() {
-      G.playTone(440, 0.07, 'square', 0.65);
-      G.playTone(660, 0.06, 'sawtooth', 0.45, 0.02);
+      G.playSweep(280, 90, 0.18, 0.38, 'sine');
+      G.playSoft(740, 0.10, 0.16, 'triangle', 0.002);
     },
     buy: function() {
-      // Arpegio retro-futurista ascendente nítido y altamente satisfactorio
-      G.playTone(523.25, 0.08, 'sine', 0.75, 0);     // C5
-      G.playTone(659.25, 0.08, 'sine', 0.75, 0.04);  // E5
-      G.playTone(783.99, 0.08, 'sine', 0.75, 0.08);  // G5
-      G.playTone(1046.50, 0.12, 'sine', 0.8, 0.12);   // C6
-      G.playTone(1318.51, 0.3, 'triangle', 0.7, 0.16); // E6
+      G.playSoft(523.25, 1.0, 0.26, 'sine',     0.03);
+      G.playSoft(659.25, 1.0, 0.24, 'sine',     0.05);
+      G.playSoft(783.99, 1.1, 0.22, 'sine',     0.07);
+      G.playSoft(1046.50, 1.2, 0.18, 'triangle', 0.10);
     }
   },
 
