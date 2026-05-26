@@ -345,6 +345,53 @@ const G = {
     gCore.addColorStop(1, 'rgba(57,255,136,0.15)');
     gx.fillStyle = gCore;
     gx.beginPath(); gx.arc(64, 64, 24, 0, Math.PI * 2); gx.fill();
+
+    // Estrella twinkle (parallax background con halo suave)
+    this.cache.starTwinkle = document.createElement('canvas');
+    this.cache.starTwinkle.width = this.cache.starTwinkle.height = 16;
+    var twk = this.cache.starTwinkle.getContext('2d');
+    var twkGrad = twk.createRadialGradient(8, 8, 0, 8, 8, 8);
+    twkGrad.addColorStop(0,    'rgba(255,255,255,1.0)');
+    twkGrad.addColorStop(0.25, 'rgba(220,235,255,0.65)');
+    twkGrad.addColorStop(0.6,  'rgba(160,200,255,0.18)');
+    twkGrad.addColorStop(1,    'transparent');
+    twk.fillStyle = twkGrad;
+    twk.fillRect(0, 0, 16, 16);
+
+    // Vignette: oscurece bordes para profundidad cinemática
+    this.cache.vignette = document.createElement('canvas');
+    this.cache.vignette.width = this.cache.vignette.height = 256;
+    var vx = this.cache.vignette.getContext('2d');
+    var vGrad = vx.createRadialGradient(128, 128, 70, 128, 128, 180);
+    vGrad.addColorStop(0,    'rgba(0,0,0,0)');
+    vGrad.addColorStop(0.55, 'rgba(0,0,0,0.10)');
+    vGrad.addColorStop(0.85, 'rgba(0,0,0,0.40)');
+    vGrad.addColorStop(1,    'rgba(0,0,0,0.78)');
+    vx.fillStyle = vGrad;
+    vx.fillRect(0, 0, 256, 256);
+
+    // Fondo cósmico (gradiente radial sutil que reemplaza el negro plano)
+    this.cache.bgCosmic = document.createElement('canvas');
+    this.cache.bgCosmic.width = this.cache.bgCosmic.height = 256;
+    var bgcx = this.cache.bgCosmic.getContext('2d');
+    var bgcGrad = bgcx.createRadialGradient(128, 96, 30, 128, 130, 220);
+    bgcGrad.addColorStop(0,    '#0d0a26');
+    bgcGrad.addColorStop(0.45, '#070620');
+    bgcGrad.addColorStop(1,    '#020108');
+    bgcx.fillStyle = bgcGrad;
+    bgcx.fillRect(0, 0, 256, 256);
+
+    // Halo de luz cálido para envolver el orbe (rim light)
+    this.cache.rimLight = document.createElement('canvas');
+    this.cache.rimLight.width = this.cache.rimLight.height = 128;
+    var rlx = this.cache.rimLight.getContext('2d');
+    var rlGrad = rlx.createRadialGradient(64, 64, 28, 64, 64, 64);
+    rlGrad.addColorStop(0,    'rgba(255,255,255,0)');
+    rlGrad.addColorStop(0.6,  'rgba(255,255,255,0.0)');
+    rlGrad.addColorStop(0.85, 'rgba(255,255,255,0.18)');
+    rlGrad.addColorStop(1,    'rgba(255,255,255,0)');
+    rlx.fillStyle = rlGrad;
+    rlx.fillRect(0, 0, 128, 128);
   },
 
   skins: [
@@ -646,79 +693,211 @@ const G = {
   ],
 
   // =========================================================================
-  // SISTEMA DE SINTETIZADOR DE AUDIO DIGITAL (BALANCING PREMIUM)
+  // SISTEMA DE AUDIO CINEMATICO MODERNO
+  // - Master con filtro paso-bajos (calor / sin chip-tune)
+  // - Pad ambiental cósmico (drone armónico evolutivo)
+  // - SFX suaves: senoides, triangulares, ruido filtrado y barridos exponenciales
   // =========================================================================
+  audioMaster: null,
+  audioFilter: null,
+  ambientStarted: false,
+
   initAudio: function() {
     if (!this.audioCtx) {
       try {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        var ctx = this.audioCtx;
+
+        // Cadena maestra: ganancia + lowpass para quitar agudos brillantes/plásticos
+        this.audioMaster = ctx.createGain();
+        this.audioMaster.gain.value = 0.6;
+
+        this.audioFilter = ctx.createBiquadFilter();
+        this.audioFilter.type = 'lowpass';
+        this.audioFilter.frequency.value = 4500;
+        this.audioFilter.Q.value = 0.7;
+
+        this.audioMaster.connect(this.audioFilter);
+        this.audioFilter.connect(ctx.destination);
+
+        this.startAmbient();
       } catch (e) { /* silent */ }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      try {
-        this.audioCtx.resume();
-      } catch (e) { /* silent */ }
+      try { this.audioCtx.resume(); } catch (e) { /* silent */ }
     }
   },
 
-  playTone: function(freq, duration, type, gain, delay) {
-    if (!this.audioCtx) return;
+  // Pad ambiental: tres senoides apilados (A2, E3, A3) ligeramente desafinadas + LFO
+  // que barre lentamente un filtro paso-bajos. Resultado: textura cósmica muy sutil.
+  startAmbient: function() {
+    if (!this.audioCtx || this.ambientStarted) return;
+    this.ambientStarted = true;
+
     var ctx = this.audioCtx;
-    var t = ctx.currentTime + (delay || 0);
+    var dest = this.audioMaster;
+    var t = ctx.currentTime;
+
+    var padBus = ctx.createGain();
+    padBus.gain.value = 0.0;
+    padBus.gain.linearRampToValueAtTime(0.16, t + 4.5);
+    padBus.connect(dest);
+
+    var padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 720;
+    padFilter.Q.value = 1.1;
+    padFilter.connect(padBus);
+
+    // LFO lento que abre y cierra el filtro (movimiento orgánico)
+    var lfo = ctx.createOscillator();
+    var lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.04;
+    lfoGain.gain.value = 280;
+    lfo.connect(lfoGain);
+    lfoGain.connect(padFilter.frequency);
+    lfo.start();
+
+    // Stack consonante (octava + quinta) con micro-detune → coro espacial
+    var voices = [
+      { f: 110.00, d: -7 }, // A2
+      { f: 164.81, d: +5 }, // E3
+      { f: 220.00, d: -3 }  // A3
+    ];
+    for (var i = 0; i < voices.length; i++) {
+      var osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = voices[i].f;
+      osc.detune.value = voices[i].d;
+      osc.connect(padFilter);
+      osc.start();
+    }
+
+    // Capa de aire (ruido bandpass muy bajo) para dar textura sin ser perceptible
+    try {
+      var bufferSize = 2 * ctx.sampleRate;
+      var noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = noiseBuffer.getChannelData(0);
+      for (var n = 0; n < bufferSize; n++) data[n] = (Math.random() * 2 - 1) * 0.4;
+      var noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      var noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 900;
+      noiseFilter.Q.value = 1.5;
+      var noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.022;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(dest);
+      noise.start();
+    } catch (e) { /* silent */ }
+  },
+
+  // Tono con envelope ADSR limpia, ruteado al master filtrado
+  playSoft: function(freq, duration, gain, type, attack) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
     var osc = ctx.createOscillator();
     var gn = ctx.createGain();
-    
     osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t);
-    
-    // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
-    gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
-    gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    
+    osc.frequency.value = freq;
+    var a = attack || 0.005;
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + a);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gn);
-    gn.connect(ctx.destination);
+    gn.connect(this.audioMaster);
     osc.start(t);
-    osc.stop(t + duration);
+    osc.stop(t + duration + 0.05);
+  },
+
+  // Barrido exponencial de frecuencia (para impactos / sub-bass / whoosh)
+  playSweep: function(freqStart, freqEnd, duration, gain, type) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(0.01, freqEnd), t + duration);
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + 0.008);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gn);
+    gn.connect(this.audioMaster);
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  },
+
+  // Burst de ruido filtrado bandpass (whooshes / impactos texturizados)
+  playNoise: function(duration, freq, q, gain) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var size = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    var buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1);
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq || 1200;
+    bp.Q.value = q || 1.4;
+    var gn = ctx.createGain();
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.3, t + 0.005);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(bp);
+    bp.connect(gn);
+    gn.connect(this.audioMaster);
+    src.start(t);
+    src.stop(t + duration + 0.05);
   },
 
   sfx: {
+    // Disparo: whoosh aireado + sub que cae (cinemático, no chip-tune)
     launch: function() {
-      G.playTone(160, 0.15, 'sawtooth', 0.6, 0);
-      G.playTone(320, 0.18, 'sine', 0.65, 0.02);
-      G.playTone(640, 0.12, 'sine', 0.45, 0.04);
+      G.playNoise(0.22, 1500, 1.4, 0.32);
+      G.playSweep(380, 90, 0.30, 0.30, 'sine');
     },
+    // Rebote sobre pared: tic suave senoidal cortísimo
     bounce: function() {
-      G.playTone(740, 0.05, 'triangle', 0.55);
-      G.playTone(1150, 0.04, 'sine', 0.4, 0.01);
+      G.playSoft(620, 0.07, 0.20, 'sine', 0.002);
     },
+    // Recoger estrella: campanilla armónica suave (octavas)
     star: function() {
-      G.playTone(523.25, 0.08, 'sine', 0.55);
-      G.playTone(659.25, 0.08, 'sine', 0.55, 0.05);
-      G.playTone(783.99, 0.08, 'sine', 0.55, 0.10);
-      G.playTone(1046.50, 0.16, 'sine', 0.65, 0.15);
+      G.playSoft(880, 0.45, 0.30, 'sine', 0.003);
+      G.playSoft(1318.51, 0.45, 0.20, 'sine', 0.003);
+      G.playSoft(1760, 0.55, 0.14, 'triangle', 0.005);
     },
+    // Victoria: acorde mayor ascendente tipo pad (no arpegio chip)
     victory: function() {
-      G.playTone(523, 0.12, 'sine', 0.55);
-      G.playTone(659, 0.12, 'sine', 0.55, 0.08);
-      G.playTone(784, 0.12, 'sine', 0.55, 0.16);
-      G.playTone(1047, 0.28, 'triangle', 0.6, 0.24);
+      G.playSoft(261.63, 1.20, 0.28, 'sine',     0.05);  // C4
+      G.playSoft(392.00, 1.20, 0.24, 'sine',     0.06);  // G4
+      G.playSoft(523.25, 1.30, 0.26, 'sine',     0.07);  // C5
+      G.playSoft(783.99, 1.40, 0.18, 'triangle', 0.10);  // G5
     },
+    // Muerte: caída sub-grave + ruido de impacto (impactante pero limpio)
     death: function() {
-      G.playTone(250, 0.22, 'sawtooth', 0.6);
-      G.playTone(170, 0.22, 'sawtooth', 0.5, 0.1);
-      G.playTone(85, 0.32, 'square', 0.55, 0.2);
+      G.playSweep(220, 50, 0.85, 0.40, 'sine');
+      G.playNoise(0.65, 220, 1.0, 0.18);
     },
+    // Bumper: golpe sub-cálido + ping armónico breve
     bumper: function() {
-      G.playTone(440, 0.07, 'square', 0.65);
-      G.playTone(660, 0.06, 'sawtooth', 0.45, 0.02);
+      G.playSweep(280, 90, 0.18, 0.38, 'sine');
+      G.playSoft(740, 0.10, 0.16, 'triangle', 0.002);
     },
+    // Compra/equipar: acorde elegante (no arpegio rapidísimo de chip)
     buy: function() {
-      // Arpegio retro-futurista ascendente nítido y altamente satisfactorio
-      G.playTone(523.25, 0.08, 'sine', 0.75, 0);     // C5
-      G.playTone(659.25, 0.08, 'sine', 0.75, 0.04);  // E5
-      G.playTone(783.99, 0.08, 'sine', 0.75, 0.08);  // G5
-      G.playTone(1046.50, 0.12, 'sine', 0.8, 0.12);   // C6
-      G.playTone(1318.51, 0.3, 'triangle', 0.7, 0.16); // E6
+      G.playSoft(523.25, 1.0, 0.26, 'sine',     0.03);  // C5
+      G.playSoft(659.25, 1.0, 0.24, 'sine',     0.05);  // E5
+      G.playSoft(783.99, 1.1, 0.22, 'sine',     0.07);  // G5
+      G.playSoft(1046.50, 1.2, 0.18, 'triangle', 0.10); // C6
     }
   },
 
@@ -1371,8 +1550,13 @@ const G = {
     var i, grad;
 
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#030308';
-    ctx.fillRect(0, 0, W, H);
+    // Fondo cósmico (gradient cacheado, mucho más cálido que el negro plano)
+    if (this.cache && this.cache.bgCosmic) {
+      ctx.drawImage(this.cache.bgCosmic, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#030308';
+      ctx.fillRect(0, 0, W, H);
+    }
 
     ctx.save();
     
@@ -1409,11 +1593,22 @@ const G = {
     ctx.stroke();
 
     this.updateBgParticles();
-    for (i = 0; i < this.parallaxStars.length; i++) {
-      var bp = this.parallaxStars[i];
-      ctx.globalAlpha = bp.alpha;
-      ctx.fillStyle = bp.color;
-      ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+    // Estrellas parallax con sprite cacheado (twinkle suave en lugar de cuadritos)
+    if (this.cache && this.cache.starTwinkle) {
+      var twkSprite = this.cache.starTwinkle;
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp = this.parallaxStars[i];
+        ctx.globalAlpha = bp.alpha;
+        var tsz = bp.size * 4.5;
+        ctx.drawImage(twkSprite, bp.x - tsz / 2, bp.y - tsz / 2, tsz, tsz);
+      }
+    } else {
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp = this.parallaxStars[i];
+        ctx.globalAlpha = bp.alpha;
+        ctx.fillStyle = bp.color;
+        ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+      }
     }
     ctx.globalAlpha = 1.0;
 
@@ -1523,137 +1718,152 @@ const G = {
       ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 0.45, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 6. REBOTADORES (BUMPERS CON ESCUDOS ELECTROMAGNÉTICOS REACTIVOS PULSANTES)
+    // 6. REBOTADORES (BUMPERS) - SPRITES CACHEADOS CON GRADIENTES REALES + OVERLAY DE FLASH REACTIVO
+    var bumperBaseSprite = this.cache.bumperBase;
+    var bumperFlashSprite = this.cache.bumperFlash;
     for (i = 0; i < this.bumpers.length; i++) {
       var b = this.bumpers[i];
       var flash = b.flash || 0;
       var bumpR = b.r * (1.0 + flash * 0.16);
+      var spriteR = bumpR * 1.95; // el sprite incluye glow exterior, por eso es mayor que el radio físico
 
       ctx.save();
       ctx.translate(b.x, b.y);
 
-      // Brillo concéntrico neon dorado/carmín
-      var glowAlpha = 0.35 + flash * 0.55;
-      ctx.fillStyle = 'rgba(255, 120, 0, ' + (glowAlpha * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 1.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 50, 100, ' + (glowAlpha * 0.18) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 1.15, 0, Math.PI * 2); ctx.fill();
+      if (bumperBaseSprite) {
+        ctx.drawImage(bumperBaseSprite, -spriteR, -spriteR, spriteR * 2, spriteR * 2);
+        if (flash > 0.02 && bumperFlashSprite) {
+          // Flash overlay con additive blending para ese pop reactivo al impacto
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.min(1, flash);
+          var fSpriteR = spriteR * (1.0 + flash * 0.18);
+          ctx.drawImage(bumperFlashSprite, -fSpriteR, -fSpriteR, fSpriteR * 2, fSpriteR * 2);
+          ctx.restore();
+        }
 
-      // ESCUDO ELECTROMAGNÉTICO REACTIVO (Brillo azul cian/magenta que vibra al impacto)
-      ctx.strokeStyle = 'rgba(0, 255, 240, ' + (0.28 + flash * 0.72) + ')';
-      ctx.lineWidth = 1.6 + flash * 2.8;
-      ctx.beginPath();
-      ctx.arc(0, 0, bumpR * (1.25 + flash * 0.2), 0, Math.PI * 2);
-      ctx.stroke();
-
-      if (flash > 0.15) {
-        ctx.strokeStyle = 'rgba(255, 0, 150, ' + (flash * 0.6) + ')';
-        ctx.lineWidth = 1.0;
-        ctx.beginPath();
-        ctx.arc(0, 0, bumpR * 1.48, 0, Math.PI * 2);
-        ctx.stroke();
+        // Anillo electromagnético reactivo (escudo cian/magenta) sobre el sprite
+        if (flash > 0.05) {
+          ctx.strokeStyle = 'rgba(0, 255, 240, ' + (0.25 + flash * 0.65) + ')';
+          ctx.lineWidth = 1.4 + flash * 2.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, bumpR * (1.25 + flash * 0.22), 0, Math.PI * 2);
+          ctx.stroke();
+          if (flash > 0.2) {
+            ctx.strokeStyle = 'rgba(255, 0, 150, ' + (flash * 0.55) + ')';
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.arc(0, 0, bumpR * 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      } else {
+        // Fallback (si la caché no estuviera disponible) — versión vectorial simple
+        ctx.fillStyle = 'rgba(255, 120, 0, 0.35)';
+        ctx.beginPath(); ctx.arc(0, 0, bumpR * 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c44200';
+        ctx.beginPath(); ctx.arc(0, 0, bumpR, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Núcleo cristalino sólido del rebotador (Efecto metálico glossy)
-      ctx.fillStyle = '#1a000c';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#5c001a';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.85, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#c44200';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.56, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = flash > 0.35 ? '#ffffff' : '#fff09c';
-      ctx.beginPath(); ctx.arc(0, 0, bumpR * 0.26, 0, Math.PI * 2); ctx.fill();
-
-      // Microrretículas e indicadores geométricos de geometría de colisión
-      ctx.strokeStyle = 'rgba(255, 230, 150, 0.42)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.arc(0, 0, bumpR * 0.7, 0, Math.PI * 2);
-      ctx.arc(0, 0, bumpR * 0.42, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(-bumpR * 0.7, 0); ctx.lineTo(bumpR * 0.7, 0);
-      ctx.moveTo(0, -bumpR * 0.7); ctx.lineTo(0, bumpR * 0.7);
-      ctx.stroke();
-
-      // Reflejo esférico de luz ambiente polarizada
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.beginPath();
-      if (ctx.ellipse) ctx.ellipse(-bumpR * 0.28, -bumpR * 0.28, bumpR * 0.2, bumpR * 0.08, -Math.PI / 4, 0, Math.PI * 2);
-      else ctx.arc(-bumpR * 0.28, -bumpR * 0.28, bumpR * 0.14, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.restore();
     }
 
-    // 7. ESTRELLAS COLECCIONABLES (PREMIUM ORIGINAL CONCÉNTRICO SIN GASTO DE RENDIMIENTO)
+    // 7. ESTRELLAS COLECCIONABLES — SPRITE CACHEADO (HALO RADIAL REAL) + PULSE/ROTACIÓN
+    var starSprite = this.cache.star;
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
+
+      var starPulse = 0.65 + Math.sin(star.pulse) * 0.3;
+      var starR = star.r * (1.0 + Math.sin(star.pulse) * 0.08);
 
       ctx.save();
       ctx.translate(star.x, star.y);
       ctx.rotate(star.angle);
 
-      var starPulse = 0.65 + Math.sin(star.pulse) * 0.3;
-      var starR = star.r * (1.0 + Math.sin(star.pulse) * 0.08);
+      if (starSprite) {
+        // El sprite incluye glow exterior, lo escalamos para que el halo sea proporcional
+        var spriteSize = starR * 4.0;
+        ctx.globalAlpha = Math.min(1, 0.55 + starPulse * 0.5);
+        ctx.drawImage(starSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+        ctx.globalAlpha = 1.0;
 
-      // Brillo orbital estelar concéntrico
-      ctx.fillStyle = 'rgba(255, 216, 77, ' + (starPulse * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, starR * 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 216, 77, ' + (starPulse * 0.36) + ')';
-      ctx.beginPath(); ctx.arc(0, 0, starR * 1.3, 0, Math.PI * 2); ctx.fill();
-
-      // Forma de estrella vectorial de 5 puntas
-      ctx.fillStyle = '#ffd84d';
-      ctx.beginPath();
-      for (var si = 0; si < 5; si++) {
-        var outerA = (si * 72 - 90) * Math.PI / 180;
-        var innerA = ((si * 72) + 36 - 90) * Math.PI / 180;
-        var oxX = Math.cos(outerA) * starR;
-        var oyY = Math.sin(outerA) * starR;
-        var ix = Math.cos(innerA) * starR * 0.4;
-        var iy = Math.sin(innerA) * starR * 0.4;
-        if (si === 0) ctx.moveTo(oxX, oyY);
-        else ctx.lineTo(oxX, oyY);
-        ctx.lineTo(ix, iy);
+        // Sparkle radial sutil cuando pulsa fuerte (rayos en cruz)
+        if (starPulse > 0.75) {
+          ctx.strokeStyle = 'rgba(255,255,200,' + ((starPulse - 0.75) * 1.8) + ')';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          var rayLen = starR * 2.4;
+          ctx.moveTo(-rayLen, 0); ctx.lineTo(rayLen, 0);
+          ctx.moveTo(0, -rayLen); ctx.lineTo(0, rayLen);
+          ctx.stroke();
+        }
+      } else {
+        // Fallback vectorial original
+        ctx.fillStyle = 'rgba(255, 216, 77, ' + (starPulse * 0.36) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, starR * 1.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd84d';
+        ctx.beginPath();
+        for (var sii = 0; sii < 5; sii++) {
+          var oA = (sii * 72 - 90) * Math.PI / 180;
+          var iA = ((sii * 72) + 36 - 90) * Math.PI / 180;
+          var ox2 = Math.cos(oA) * starR;
+          var oy2 = Math.sin(oA) * starR;
+          var ix2 = Math.cos(iA) * starR * 0.4;
+          var iy2 = Math.sin(iA) * starR * 0.4;
+          if (sii === 0) ctx.moveTo(ox2, oy2);
+          else ctx.lineTo(ox2, oy2);
+          ctx.lineTo(ix2, iy2);
+        }
+        ctx.closePath(); ctx.fill();
       }
-      ctx.closePath();
-      ctx.fill();
 
       ctx.restore();
     }
 
-    // 8. META PORTAL CON GRAFISMO CONCÉNTRICO NEON DE ALTA RESPUESTA
+    // 8. META PORTAL — SPRITE CACHEADO (HALO + CORE) + ANILLO ROTATORIO PULSANTE
     if (this.goal) {
       var gr = this.goal.r;
-      var gPulse = gr * (1.0 + Math.sin(this.goal.pulse) * 0.08);
-      var gAlpha = 0.45 + Math.sin(this.goal.pulse) * 0.2;
+      var gPulseScale = 1.0 + Math.sin(this.goal.pulse) * 0.08;
+      var gAlpha = 0.55 + Math.sin(this.goal.pulse) * 0.2;
 
-      // Halo concéntrico verde
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.08) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.24) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 1.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.55) + ')';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gPulse * 0.82, 0, Math.PI * 2); ctx.fill();
+      if (this.cache.goal) {
+        var goalSize = gr * 2.6 * gPulseScale; // sprite incluye halo, por eso es mayor que gr
+        ctx.globalAlpha = Math.min(1, gAlpha + 0.25);
+        ctx.drawImage(this.cache.goal,
+          this.goal.x - goalSize / 2,
+          this.goal.y - goalSize / 2,
+          goalSize, goalSize);
+        ctx.globalAlpha = 1.0;
+      } else {
+        ctx.fillStyle = 'rgba(57,255,136,' + (gAlpha * 0.55) + ')';
+        ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.82 * gPulseScale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.24, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Esfera del portal concéntrico
-      ctx.fillStyle = 'rgba(10,50,30,0.85)';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.65, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(57,255,136,0.9)';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.48, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(this.goal.x, this.goal.y, gr * 0.24, 0, Math.PI * 2); ctx.fill();
-
-      // Anillo exterior de energía rotatoria
+      // Anillo exterior de energía rotatoria (pulsante)
       ctx.strokeStyle = 'rgba(57,255,136,' + (0.45 + Math.sin(this.goal.pulse) * 0.2) + ')';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.arc(this.goal.x, this.goal.y, gr * (1.0 + Math.sin(this.goal.pulse * 2.0) * 0.08), 0, Math.PI * 2);
       ctx.stroke();
+
+      // Tics radiales que orbitan (sensación de portal activo)
+      var portalSpinT = Date.now() * 0.0014;
+      ctx.strokeStyle = 'rgba(150,255,190,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.save();
+      ctx.translate(this.goal.x, this.goal.y);
+      ctx.rotate(portalSpinT);
+      for (var pt = 0; pt < 8; pt++) {
+        var pAng = (pt / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(pAng) * gr * 1.18, Math.sin(pAng) * gr * 1.18);
+        ctx.lineTo(Math.cos(pAng) * gr * 1.35, Math.sin(pAng) * gr * 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     var ox = this.orb ? this.orb.x : 0;
@@ -2011,6 +2221,12 @@ const G = {
     this.renderConfetti(ctx);
 
     ctx.restore(); 
+
+    // VIGNETTE FINAL: oscurece bordes para profundidad cinemática
+    // Dibujado en coords de pantalla (después del restore) para no escalar incorrectamente
+    if (this.cache && this.cache.vignette) {
+      ctx.drawImage(this.cache.vignette, 0, 0, W, H);
+    }
   },
 
   renderConfetti: function(ctx) {
