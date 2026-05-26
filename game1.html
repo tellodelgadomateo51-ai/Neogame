@@ -46,6 +46,58 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .level-card .lname{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:600}
 .level-card .lstars{font-size:15px;color:#ffd84d;letter-spacing:2px;margin-top:4px}
 .level-card .lnum{font-size:26px;font-weight:900;color:rgba(125,249,255,0.25)}
+
+/* ============================================================== */
+/*  CONTADORES SOBRE EL CANVAS (PRE-PARTIDA 4-3-2-1 Y COOLDOWN 3s) */
+/* ============================================================== */
+/* Contenedor común para ambos contadores - se posiciona absoluto sobre el canvas */
+.countdown-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:none;z-index:60;will-change:transform,opacity;contain:layout paint}
+.countdown-overlay.show{display:block}
+
+/* Número grande central (compartido) */
+.countdown-number{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(140px,28vw,300px);font-weight:900;font-family:system-ui,-apple-system,sans-serif;letter-spacing:-0.02em;line-height:1;will-change:transform,opacity;text-align:center}
+
+/* Anillo orbital animado detrás del número */
+.countdown-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(220px,40vw,420px);height:clamp(220px,40vw,420px);border-radius:50%;border:3px solid rgba(125,249,255,0.45);box-shadow:0 0 40px rgba(125,249,255,0.25),inset 0 0 40px rgba(125,249,255,0.15);animation:ringRotate 3s linear infinite;will-change:transform}
+
+/* Sub-texto opcional bajo el número */
+.countdown-sub{position:absolute;top:calc(50% + clamp(80px,16vw,170px));left:50%;transform:translateX(-50%);font-size:clamp(11px,2vw,16px);letter-spacing:6px;text-transform:uppercase;color:rgba(255,255,255,0.55);font-weight:700;text-align:center;white-space:nowrap}
+
+/* === Contador pre-partida 4 -> 3 -> 2 -> 1 -> GO === */
+#preLaunchCountdown .countdown-number{color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35)}
+#preLaunchCountdown.beat-4 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#9b59ff;text-shadow:0 0 35px rgba(155,89,255,0.95),0 0 70px rgba(155,89,255,0.6),0 0 110px rgba(155,89,255,0.35)}
+#preLaunchCountdown.beat-3 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35)}
+#preLaunchCountdown.beat-2 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ffd84d;text-shadow:0 0 35px rgba(255,216,77,0.95),0 0 70px rgba(255,216,77,0.6),0 0 110px rgba(255,216,77,0.35)}
+#preLaunchCountdown.beat-1 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ff39b8;text-shadow:0 0 35px rgba(255,57,184,0.95),0 0 70px rgba(255,57,184,0.6),0 0 110px rgba(255,57,184,0.35)}
+#preLaunchCountdown.beat-go .countdown-number{animation:goFlash 0.85s cubic-bezier(0.16,1,0.3,1) forwards;color:#39ff88;font-size:clamp(80px,14vw,170px);text-shadow:0 0 40px rgba(57,255,136,0.95),0 0 80px rgba(57,255,136,0.6),0 0 130px rgba(57,255,136,0.35);letter-spacing:6px}
+
+/* === Cooldown post-lanzamiento 3 -> 2 -> 1 === */
+#cooldownCountdown .countdown-number{color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35)}
+#cooldownCountdown .countdown-sub{color:rgba(125,249,255,0.6)}
+#cooldownCountdown.beat-3 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#7df9ff;text-shadow:0 0 35px rgba(125,249,255,0.95),0 0 70px rgba(125,249,255,0.6),0 0 110px rgba(125,249,255,0.35)}
+#cooldownCountdown.beat-2 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ffd84d;text-shadow:0 0 35px rgba(255,216,77,0.95),0 0 70px rgba(255,216,77,0.6),0 0 110px rgba(255,216,77,0.35)}
+#cooldownCountdown.beat-1 .countdown-number{animation:beatPulse 1s cubic-bezier(0.16,1,0.3,1) forwards;color:#ff39b8;text-shadow:0 0 35px rgba(255,57,184,0.95),0 0 70px rgba(255,57,184,0.6),0 0 110px rgba(255,57,184,0.35)}
+
+/* Animaciones compartidas */
+@keyframes beatPulse{
+  0%{transform:translate(-50%,-50%) scale(0.35);opacity:0;filter:blur(8px)}
+  18%{transform:translate(-50%,-50%) scale(1.25);opacity:1;filter:blur(0)}
+  35%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  78%{transform:translate(-50%,-50%) scale(0.98);opacity:0.92}
+  100%{transform:translate(-50%,-50%) scale(0.7);opacity:0}
+}
+@keyframes goFlash{
+  0%{transform:translate(-50%,-50%) scale(0.5);opacity:0}
+  20%{transform:translate(-50%,-50%) scale(1.4);opacity:1}
+  60%{transform:translate(-50%,-50%) scale(1.1);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(2.2);opacity:0;filter:blur(6px)}
+}
+@keyframes ringRotate{
+  0%{transform:translate(-50%,-50%) rotate(0deg);border-color:rgba(125,249,255,0.45)}
+  33%{border-color:rgba(255,216,77,0.55)}
+  66%{border-color:rgba(255,57,184,0.6)}
+  100%{transform:translate(-50%,-50%) rotate(360deg);border-color:rgba(125,249,255,0.45)}
+}
 </style>
 </head>
 <body>
@@ -121,6 +173,20 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   FPS: --
 </div>
 
+<!-- ====== CONTADOR PRE-PARTIDA 4-3-2-1-GO (BLOQUEA INPUT HASTA QUE TERMINA) ====== -->
+<div id="preLaunchCountdown" class="countdown-overlay">
+  <div class="countdown-ring"></div>
+  <div class="countdown-number">4</div>
+  <div class="countdown-sub">PREPARATE</div>
+</div>
+
+<!-- ====== COOLDOWN 3 SEGUNDOS POST-LANZAMIENTO (TRAS DETENERSE EL ORBE) ====== -->
+<div id="cooldownCountdown" class="countdown-overlay">
+  <div class="countdown-ring"></div>
+  <div class="countdown-number">3</div>
+  <div class="countdown-sub">RECARGANDO</div>
+</div>
+
 
 <script>
 'use strict';
@@ -182,6 +248,26 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+
+  // ============================================================
+  // CONTADORES (Pre-partida 4-3-2-1-GO y Cooldown 3s post-lanzamiento)
+  // ============================================================
+  preLaunchActive: false,      // true mientras corre el contador 4-3-2-1
+  preLaunchTime: 0,            // ms transcurridos desde el inicio del contador
+  preLaunchTotal: 4000,        // 4 segundos => 4,3,2,1
+  preLaunchLastNum: 0,         // último número mostrado para evitar re-disparos
+
+  cooldownActive: false,       // true durante los 3s tras detenerse el orbe
+  cooldownTime: 0,             // ms transcurridos desde el inicio del cooldown
+  cooldownTotal: 3000,         // 3 segundos => 3,2,1
+  cooldownLastNum: 0,
+
+  // ============================================================
+  // CALIDAD ADAPTATIVA: reduce coste si el FPS cae para mantener fluidez
+  // ============================================================
+  perfQuality: 1.0,            // 1.0 = full, baja a 0.6 si hay caídas sostenidas
+  fpsHistory: [],              // muestras del último segundo para suavizado
+  lastQualityCheck: 0,         // throttle de la decisión adaptativa
 
   audioCtx: null,
 
@@ -345,6 +431,26 @@ const G = {
     gCore.addColorStop(1, 'rgba(57,255,136,0.15)');
     gx.fillStyle = gCore;
     gx.beginPath(); gx.arc(64, 64, 24, 0, Math.PI * 2); gx.fill();
+
+    // ============================================================
+    //  CACHÉ DE REJILLA CIBERNÉTICA: se dibuja una vez y se compone
+    //  con drawImage cada frame. Ahorra ~70 lineTo + 1 stroke/frame.
+    // ============================================================
+    this.cache.grid = document.createElement('canvas');
+    this.cache.grid.width = this.vW;
+    this.cache.grid.height = this.vH;
+    var gridCtx = this.cache.grid.getContext('2d');
+    gridCtx.strokeStyle = 'rgba(125,249,255,0.012)';
+    gridCtx.lineWidth = 1.0;
+    var gSize = 45;
+    gridCtx.beginPath();
+    for (var xg = 0; xg < this.vW; xg += gSize) {
+      gridCtx.moveTo(xg, 0); gridCtx.lineTo(xg, this.vH);
+    }
+    for (var yg = 0; yg < this.vH; yg += gSize) {
+      gridCtx.moveTo(0, yg); gridCtx.lineTo(this.vW, yg);
+    }
+    gridCtx.stroke();
   },
 
   skins: [
@@ -722,6 +828,144 @@ const G = {
     }
   },
 
+  // ===========================================================================
+  // SISTEMA DE CONTADORES (PRE-PARTIDA 4-3-2-1-GO y COOLDOWN 3-2-1)
+  // Ambos usan overlays DOM (no canvas) para que el navegador los componga en
+  // GPU sin coste por frame en el render del juego.
+  // ===========================================================================
+  beepCountdown: function(n, isGo) {
+    // Tono ascendente sutil para reforzar cada beat sin saturar el audio
+    if (!this.audioCtx) return;
+    if (isGo) {
+      // GO! - acorde brillante de inicio
+      this.playTone(660, 0.10, 'sine', 0.55, 0);
+      this.playTone(990, 0.18, 'triangle', 0.55, 0.04);
+      this.playTone(1320, 0.22, 'sine', 0.5, 0.08);
+    } else {
+      var freq = 440 + (4 - n) * 70;   // 4=>440, 3=>510, 2=>580, 1=>650 Hz
+      this.playTone(freq, 0.08, 'sine', 0.45, 0);
+      this.playTone(freq * 1.5, 0.06, 'triangle', 0.30, 0.02);
+    }
+  },
+
+  // ----------- Pre-partida 4-3-2-1-GO -----------
+  startPreLaunchCountdown: function() {
+    this.preLaunchActive = true;
+    this.preLaunchTime = 0;
+    this.preLaunchLastNum = 0;
+    var el = document.getElementById('preLaunchCountdown');
+    if (el) {
+      el.classList.add('show');
+      var sub = el.querySelector('.countdown-sub');
+      if (sub) sub.textContent = 'PREPARATE';
+    }
+  },
+
+  hidePreLaunchCountdown: function() {
+    this.preLaunchActive = false;
+    var el = document.getElementById('preLaunchCountdown');
+    if (el) {
+      el.classList.remove('show', 'beat-4', 'beat-3', 'beat-2', 'beat-1', 'beat-go');
+    }
+  },
+
+  flashPreLaunchNumber: function(n, isGo) {
+    var el = document.getElementById('preLaunchCountdown');
+    if (!el) return;
+    var numEl = el.querySelector('.countdown-number');
+    var subEl = el.querySelector('.countdown-sub');
+    if (numEl) numEl.textContent = isGo ? 'GO!' : String(n);
+    if (subEl) subEl.textContent = isGo ? 'YA' : 'PREPARATE';
+    el.classList.remove('beat-4', 'beat-3', 'beat-2', 'beat-1', 'beat-go');
+    // Forzar reflow para reiniciar animación
+    void el.offsetWidth;
+    el.classList.add(isGo ? 'beat-go' : ('beat-' + n));
+  },
+
+  updatePreLaunchCountdown: function(deltaMs) {
+    if (!this.preLaunchActive) return;
+    this.preLaunchTime += deltaMs;
+    var elapsed = this.preLaunchTime;
+    // En 4 segundos mostramos 4 (0-1s), 3 (1-2s), 2 (2-3s), 1 (3-4s), GO al final
+    var num = 4 - Math.floor(elapsed / 1000);
+    if (num >= 1 && num <= 4 && num !== this.preLaunchLastNum) {
+      this.preLaunchLastNum = num;
+      this.flashPreLaunchNumber(num, false);
+      this.beepCountdown(num, false);
+    }
+    if (elapsed >= this.preLaunchTotal && this.preLaunchLastNum !== -1) {
+      this.preLaunchLastNum = -1;
+      this.flashPreLaunchNumber(0, true);
+      this.beepCountdown(0, true);
+    }
+    // Ocultar tras la animación de "GO!" (~0.85s extra)
+    if (elapsed >= this.preLaunchTotal + 700) {
+      this.hidePreLaunchCountdown();
+      // Permitir lanzar inmediatamente si el orbe está vivo y en posición
+      if (this.orb && this.orb.alive) {
+        this.orb.grounded = true;
+      }
+    }
+  },
+
+  // ----------- Cooldown post-lanzamiento 3-2-1 -----------
+  startCooldownCountdown: function() {
+    this.cooldownActive = true;
+    this.cooldownTime = 0;
+    this.cooldownLastNum = 0;
+    var el = document.getElementById('cooldownCountdown');
+    if (el) el.classList.add('show');
+  },
+
+  hideCooldownCountdown: function() {
+    this.cooldownActive = false;
+    var el = document.getElementById('cooldownCountdown');
+    if (el) {
+      el.classList.remove('show', 'beat-3', 'beat-2', 'beat-1');
+    }
+  },
+
+  flashCooldownNumber: function(n) {
+    var el = document.getElementById('cooldownCountdown');
+    if (!el) return;
+    var numEl = el.querySelector('.countdown-number');
+    if (numEl) numEl.textContent = String(n);
+    el.classList.remove('beat-3', 'beat-2', 'beat-1');
+    void el.offsetWidth;
+    el.classList.add('beat-' + n);
+  },
+
+  updateCooldownCountdown: function(deltaMs) {
+    if (!this.cooldownActive) return;
+    this.cooldownTime += deltaMs;
+    var remaining = this.cooldownTotal - this.cooldownTime;
+    var num = Math.ceil(remaining / 1000);
+    if (num >= 1 && num <= 3 && num !== this.cooldownLastNum) {
+      this.cooldownLastNum = num;
+      this.flashCooldownNumber(num);
+      this.beepCountdown(num, false);
+    }
+    if (this.cooldownTime >= this.cooldownTotal) {
+      this.hideCooldownCountdown();
+      // Habilitar nuevamente el lanzamiento
+      if (this.orb && this.orb.alive) {
+        this.orb.grounded = true;
+      }
+    }
+  },
+
+  // Cancela todos los contadores activos (al pausar, morir, ganar, etc.)
+  cancelAllCountdowns: function() {
+    this.hidePreLaunchCountdown();
+    this.hideCooldownCountdown();
+    this.preLaunchActive = false;
+    this.cooldownActive = false;
+    this.preLaunchLastNum = 0;
+    this.cooldownLastNum = 0;
+    this.preLaunchTime = 0;
+    this.cooldownTime = 0;
+  },
+
   save: function() {
     var data = {
       stardust: this.stardust,
@@ -780,7 +1024,12 @@ const G = {
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
     document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
-    
+
+    // Si salimos de PLAYING, ocultar cualquier contador activo
+    if (s !== 'PLAYING') {
+      this.cancelAllCountdowns();
+    }
+
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
     if (s === 'LEVEL_SELECT') this.updateLevelSelectUI();
@@ -912,6 +1161,7 @@ const G = {
 
   startLevel: function(idx) {
     this.initAudio();
+    this.cancelAllCountdowns();   // Asegurar que cualquier contador previo se limpie
     this.currentLevel = idx;
     this.shots = 0;
     this.starsCollected = 0;
@@ -931,7 +1181,7 @@ const G = {
       r: minDim * 0.021, 
       alive: true,
       launched: false,
-      grounded: true,
+      grounded: false,    // Bloqueado hasta que termine el contador 4-3-2-1-GO
       shockwave: 0
     };
 
@@ -960,6 +1210,8 @@ const G = {
     this.aiming = false;
     this.updateHUD();
     this.setState('PLAYING');
+    // Disparar el contador 4-3-2-1-GO antes de permitir lanzar
+    this.startPreLaunchCountdown();
   },
 
   restartLevel: function() {
@@ -1008,6 +1260,7 @@ const G = {
     var total = starReward + perfect + 15;
     this.stardust += total;
 
+    this.cancelAllCountdowns();   // Limpiar contadores al ganar
     this.screenShake = 10;
 
     if (this.starsCollected > this.bestScores[this.currentLevel]) {
@@ -1067,6 +1320,7 @@ const G = {
   die: function() {
     if (!this.orb || !this.orb.alive) return;
     this.orb.alive = false;
+    this.cancelAllCountdowns();   // Detener cualquier contador activo al morir
     this.sfx.death();
 
     this.screenShake = 15;
@@ -1228,13 +1482,27 @@ const G = {
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
-      orb.grounded = true;
-      orb.launched = false;
+      // Si el orbe estaba en vuelo (lanzado), iniciar cooldown 3-2-1 antes de poder relanzar.
+      // Si nunca fue lanzado (estado inicial del nivel), permitir tirar de inmediato cuando
+      // termine el contador pre-partida (gestionado por updatePreLaunchCountdown).
+      if (orb.launched) {
+        orb.launched = false;
+        orb.grounded = false;        // Bloqueado durante el cooldown
+        // Disparar el contador 3-2-1 si no hay otro contador activo
+        if (!this.cooldownActive && !this.preLaunchActive) {
+          this.startCooldownCountdown();
+        }
+      } else if (!this.preLaunchActive) {
+        // Solo des-bloqueamos si no hay contador pre-partida activo
+        orb.grounded = true;
+      }
     }
 
-    if (speed > 0.4) {
-      this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+    if (speed > 0.3) {
+      // Estela: capturar muestra por paso de física (60Hz). El historial de 28 muestras
+      // permite ~0.47s de cola fluida sin acumular puntos antiguos costosos.
+      this.trail.push({ x: orb.x, y: orb.y, life: 1.0, speed: speed });
+      if (this.trail.length > 28) this.trail.shift();
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1272,11 +1540,12 @@ const G = {
     }
     this.particles = activeParticles;
 
-    // Desvanecer estela
+    // Desvanecer estela: fade lento (~35 frames de vida útil promedio) para una
+    // cola más continua y fluida sin acumular puntos antiguos
     var activeTrail = [];
     for (i = 0; i < this.trail.length; i++) {
       var t = this.trail[i];
-      t.life -= 0.05;
+      t.life -= 0.028;
       if (t.life > 0) activeTrail.push(t);
     }
     this.trail = activeTrail;
@@ -1395,18 +1664,23 @@ const G = {
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    ctx.strokeStyle = 'rgba(125,249,255,0.012)';
-    ctx.lineWidth = 1.0;
-    var gridSize = 45; 
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL DESDE CACHÉ)
+    // Reemplazamos el dibujo manual por un drawImage del canvas pre-renderizado.
+    if (this.cache && this.cache.grid) {
+      ctx.drawImage(this.cache.grid, 0, 0, this.vW, this.vH);
+    } else {
+      ctx.strokeStyle = 'rgba(125,249,255,0.012)';
+      ctx.lineWidth = 1.0;
+      var gridSize = 45;
+      ctx.beginPath();
+      for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
+        ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+      }
+      for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
+        ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
+      }
+      ctx.stroke();
     }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
 
     this.updateBgParticles();
     for (i = 0; i < this.parallaxStars.length; i++) {
@@ -1663,58 +1937,118 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE PLASMA MULTI-CAPA ANIMADA (FLUIDA, LLAMATIVA Y OPTIMIZADA)
+    //    -------------------------------------------------------------------
+    //    Cuatro pasadas sobre UNA SOLA path Bézier suavizada (paso medio):
+    //      (a) Halo gigante exterior - color de skin con baja opacidad
+    //      (b) Glow medio del color principal - opacidad media
+    //      (c) Núcleo brillante color principal - opacidad alta
+    //      (d) Filamento blanco incandescente con ondulación senoidal - "chispa caliente"
+    //    Más cabezas "afterimage" en los puntos recientes y chispas dinámicas.
+    //    Calidad ajustable con this.perfQuality (1.0 -> 4 pasadas, <1.0 -> 3 pasadas).
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var trailLen = this.trail.length;
+      var nowMs = (typeof performance !== 'undefined' && performance.now)
+        ? performance.now() : Date.now();
+      var wavePhase = nowMs * 0.012;
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
-      }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; // aditivo: glow se suma naturalmente
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+
+      // Construir UNA path con curvas cuadráticas suaves que pasan POR los puntos.
+      // Esto evita la oscilación tipo "diente de sierra" del trazado lineal directo.
+      var buildPath = function(waveAmp) {
+        ctx.beginPath();
+        var first = G.trail[0];
+        ctx.moveTo(first.x, first.y);
+        for (var k = 1; k < trailLen - 1; k++) {
+          var p0 = G.trail[k];
+          var p1 = G.trail[k + 1];
+          // Ondulación senoidal opcional para que el rastro "respire"
+          var wy = waveAmp ? Math.sin(k * 0.55 + wavePhase) * waveAmp : 0;
+          var midX = (p0.x + p1.x) * 0.5;
+          var midY = (p0.y + p1.y) * 0.5 + wy;
+          ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+        }
+        var last = G.trail[trailLen - 1];
+        ctx.lineTo(last.x, last.y);
+      };
+
+      // Pasada 1: HALO EXTERIOR (muy ancho, baja opacidad, ondulación amplia)
+      buildPath(2.0);
+      ctx.strokeStyle = skin.colorTrail + '0.16)';
+      ctx.lineWidth = baseR * 2.6;
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
-      }
+      // Pasada 2: GLOW MEDIO (ancho medio, ondulación suave)
+      buildPath(1.0);
+      ctx.strokeStyle = skin.colorTrail + '0.42)';
+      ctx.lineWidth = baseR * 1.45;
+      ctx.stroke();
+
+      // Pasada 3: NÚCLEO BRILLANTE (estrecho, sin ondulación)
+      buildPath(0);
       ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.92;
+      ctx.lineWidth = baseR * 0.55;
       ctx.stroke();
 
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
+      // Pasada 4: FILAMENTO BLANCO INCANDESCENTE - omitido en modo bajo rendimiento
+      if (this.perfQuality >= 0.85) {
+        buildPath(2.6);
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = baseR * 0.18;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1.0;
+      ctx.restore();
+
+      // Cabezas "afterimage" pulsantes en los puntos más recientes (4 muestras = barato)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var sampleCount = Math.min(4, trailLen);
+      for (i = 0; i < sampleCount; i++) {
+        var idx = trailLen - 1 - i;
+        if (idx < 0) break;
+        var tr = this.trail[idx];
+        var ageFactor = (i + 1) / sampleCount;        // 0..1 (más antiguo = mayor)
+        var pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.012 + i);
+        var puffR = baseR * (1.05 - ageFactor * 0.55) * tr.life * pulse;
+        if (puffR <= 0.5) continue;
+        ctx.fillStyle = skin.colorTrail + (0.32 * tr.life * (1 - ageFactor)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, puffR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Spawn moderado de chispas tangenciales: solo si el orbe va rápido. Antes se
+      // generaban partículas en CADA punto; ahora máximo 1-2 por frame (~5x más barato).
+      if (speed > 1.5) {
+        var sparkChance = this.perfQuality >= 0.85 ? 0.55 : 0.30;
+        if (Math.random() < sparkChance) {
+          var lastPt = this.trail[trailLen - 1];
+          var perpX = -this.orb.vy;
+          var perpY = this.orb.vx;
+          var perpLen = Math.sqrt(perpX * perpX + perpY * perpY) || 1;
+          perpX /= perpLen; perpY /= perpLen;
+          var sideOffset = (Math.random() - 0.5) * baseR * 0.9;
           this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
+            x: lastPt.x + perpX * sideOffset,
+            y: lastPt.y + perpY * sideOffset,
+            vx: -this.orb.vx * 0.05 + (Math.random() - 0.5) * 1.2,
+            vy: -this.orb.vy * 0.05 + (Math.random() - 0.5) * 1.2,
+            life: 0.55,
             color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
+            size: Math.random() * 2.0 + 1.0
           });
         }
       }
-
-      ctx.restore();
     }
 
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
@@ -2135,7 +2469,17 @@ const G = {
     var delta = (timestamp - this.lastTime) / 1000;
     this.lastTime = timestamp;
 
-    if (delta > 0.1) delta = 0.1; 
+    if (delta > 0.1) delta = 0.1;
+
+    // Optimización: si la pestaña está oculta, saltamos render y física para
+    // liberar CPU/GPU. requestAnimationFrame ya lo hace sólo, pero lo
+    // reforzamos con una guarda explícita para evitar parpadeos al volver.
+    var documentHidden = (typeof document !== 'undefined' && document.hidden);
+    if (documentHidden) {
+      var selfHidden = this;
+      requestAnimationFrame(function(t) { selfHidden.loop(t); });
+      return;
+    }
 
     if (this.state === 'PLAYING') {
       this.accumulator += delta;
@@ -2148,6 +2492,10 @@ const G = {
       if (this.accumulator >= this.dt) {
         this.accumulator = 0; 
       }
+      // Avance de los contadores (en milisegundos reales)
+      var dms = delta * 1000;
+      this.updatePreLaunchCountdown(dms);
+      this.updateCooldownCountdown(dms);
     }
 
     this.updateParticles();
@@ -2175,6 +2523,22 @@ const G = {
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
       document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+
+      // ===== CALIDAD ADAPTATIVA (auto-degrada bajo carga, recupera en alivio) =====
+      // Mantenemos historial de FPS de los últimos 5 segundos para suavizar decisiones.
+      this.fpsHistory.push(this.fps);
+      if (this.fpsHistory.length > 5) this.fpsHistory.shift();
+      var avg = 0;
+      for (var fi = 0; fi < this.fpsHistory.length; fi++) avg += this.fpsHistory[fi];
+      avg /= this.fpsHistory.length || 1;
+
+      if (avg < 45 && this.perfQuality > 0.6) {
+        this.perfQuality = 0.7;          // Reduce filamento blanco y chispas
+      } else if (avg < 30 && this.perfQuality > 0.5) {
+        this.perfQuality = 0.5;          // Modo agresivo de bajo coste
+      } else if (avg >= 55 && this.perfQuality < 1.0) {
+        this.perfQuality = 1.0;          // Vuelve a calidad plena cuando hay cabeza
+      }
     }
 
     var self = this;
@@ -2209,6 +2573,25 @@ const G = {
     this.vH = newVH;
 
     var minDim = Math.min(this.vW, this.vH);
+
+    // Reconstruir caché de rejilla si cambió la altura virtual
+    if (this.cache && oldVH !== this.vH) {
+      this.cache.grid = document.createElement('canvas');
+      this.cache.grid.width = this.vW;
+      this.cache.grid.height = this.vH;
+      var gctxR = this.cache.grid.getContext('2d');
+      gctxR.strokeStyle = 'rgba(125,249,255,0.012)';
+      gctxR.lineWidth = 1.0;
+      var gSizeR = 45;
+      gctxR.beginPath();
+      for (var xgR = 0; xgR < this.vW; xgR += gSizeR) {
+        gctxR.moveTo(xgR, 0); gctxR.lineTo(xgR, this.vH);
+      }
+      for (var ygR = 0; ygR < this.vH; ygR += gSizeR) {
+        gctxR.moveTo(0, ygR); gctxR.lineTo(this.vW, ygR);
+      }
+      gctxR.stroke();
+    }
 
     if (this.state === 'PLAYING' && this.orb && oldVH > 0 && oldVH !== this.vH) {
       var scaleY = this.vH / oldVH;
