@@ -100,53 +100,38 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 </div>
 
 <!-- PANEL DE CUENTA REGRESIVA PRE-NIVEL (4 SEGUNDOS) -->
-<div id="countdownPanel" class="panel" style="background:radial-gradient(ellipse at center, rgba(10,10,30,0.65) 0%, rgba(2,2,8,0.92) 100%)">
-  <!-- Anillo de progreso SVG dinamico (se reduce a medida que pasa el tiempo) -->
-  <div id="countdownRingWrap" style="position:relative;width:min(60vmin,360px);height:min(60vmin,360px);display:flex;align-items:center;justify-content:center">
-    <svg id="countdownRing" viewBox="0 0 200 200" style="position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 22px rgba(125,249,255,0.55))">
-      <!-- Pista de fondo -->
-      <circle cx="100" cy="100" r="92" stroke="rgba(125,249,255,0.10)" stroke-width="3.5" fill="none"/>
-      <!-- Anillo punteado decorativo -->
-      <circle cx="100" cy="100" r="80" stroke="rgba(125,249,255,0.18)" stroke-width="1" fill="none" stroke-dasharray="3 7"/>
-      <!-- Anillo de progreso principal -->
-      <circle id="countdownRingFg" cx="100" cy="100" r="92" stroke="#7df9ff" stroke-width="5" fill="none"
-              stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"
-              style="transition:stroke-dashoffset 0.95s linear, stroke 0.3s ease"/>
+<!-- Diseno minimalista: anillo fino, tipografia ligera, ritmo controlado por rAF
+     para sincronizacion perfecta entre numero y barra circular. -->
+<div id="countdownPanel" class="panel" style="background:radial-gradient(ellipse at center, rgba(8,12,28,0.55) 0%, rgba(2,2,8,0.94) 100%)">
+  <div id="countdownRingWrap" style="position:relative;width:min(48vmin,300px);height:min(48vmin,300px);display:flex;align-items:center;justify-content:center">
+    <svg id="countdownRing" viewBox="0 0 200 200" style="position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 12px rgba(125,249,255,0.45))">
+      <!-- Pista de fondo muy sutil -->
+      <circle cx="100" cy="100" r="92" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" fill="none"/>
+      <!-- Anillo de progreso principal (lo controla rAF en JS, sin transition CSS para perfecta sincronia) -->
+      <circle id="countdownRingFg" cx="100" cy="100" r="92" stroke="#7df9ff" stroke-width="2.5" fill="none"
+              stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"/>
     </svg>
-    <!-- Cuatro pequenos pips orbitales (uno por segundo) -->
-    <div id="countdownPips" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></div>
-    <!-- Numero/texto central -->
-    <div id="countdownNum" style="font-size:clamp(96px,22vw,200px);font-weight:900;color:#7df9ff;text-shadow:0 0 50px rgba(125,249,255,0.95),0 0 100px rgba(125,249,255,0.55);letter-spacing:4px;line-height:1;font-family:'Inter','SF Pro Display',sans-serif;position:relative;z-index:2">4</div>
+    <!-- Numero/texto central, tipografia fina y luminosa -->
+    <div id="countdownNum" style="font-size:clamp(78px,17vw,160px);font-weight:200;color:#7df9ff;text-shadow:0 0 22px rgba(125,249,255,0.55);letter-spacing:1px;line-height:1;font-family:'Inter','SF Pro Display',sans-serif;position:relative;z-index:2;will-change:transform,opacity">4</div>
   </div>
-  <div id="countdownLabel" style="font-size:clamp(11px,2.4vw,15px);letter-spacing:10px;color:rgba(125,249,255,0.7);margin-top:24px;text-transform:uppercase;font-weight:700">PREPARATE</div>
+  <div id="countdownLabel" style="font-size:clamp(10px,2vw,12px);letter-spacing:8px;color:rgba(125,249,255,0.55);margin-top:18px;text-transform:uppercase;font-weight:500">PREPÁRATE</div>
 </div>
 
-<!-- Estilos especificos del countdown (animacion de pulso) -->
+<!-- Estilos especificos del countdown (pop suave) -->
 <style>
-  @keyframes cdPulse {
-    0%   { transform: scale(0.45); opacity: 0; filter: blur(6px); }
-    20%  { transform: scale(1.18); opacity: 1; filter: blur(0px); }
-    65%  { transform: scale(1.00); opacity: 1; }
-    100% { transform: scale(0.92); opacity: 0; }
+  @keyframes cdPop {
+    0%   { transform: scale(0.78); opacity: 0; filter: blur(2px); }
+    35%  { transform: scale(1.06); opacity: 1; filter: blur(0); }
+    100% { transform: scale(1.00); opacity: 1; }
   }
-  @keyframes cdFinalPulse {
-    0%   { transform: scale(0.5); opacity: 0; filter: blur(8px); }
-    25%  { transform: scale(1.35); opacity: 1; filter: blur(0); letter-spacing: 14px; }
-    60%  { transform: scale(1.10); opacity: 1; letter-spacing: 8px; }
+  @keyframes cdFinal {
+    0%   { transform: scale(0.62); opacity: 0; letter-spacing: -2px; filter: blur(3px); }
+    35%  { transform: scale(1.10); opacity: 1; letter-spacing: 4px; filter: blur(0); }
+    65%  { transform: scale(1.04); opacity: 1; letter-spacing: 6px; }
     100% { transform: scale(1.00); opacity: 1; letter-spacing: 4px; }
   }
-  .cd-anim-num   { animation: cdPulse 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .cd-anim-final { animation: cdFinalPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  #countdownPips .cd-pip {
-    position:absolute; width:14px; height:14px; border-radius:50%;
-    background: radial-gradient(circle, #ffffff 0%, rgba(125,249,255,0.85) 60%, transparent 100%);
-    box-shadow: 0 0 12px rgba(125,249,255,0.9);
-    transition: opacity 0.4s ease, transform 0.4s ease;
-  }
-  #countdownPips .cd-pip.consumed {
-    background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(125,249,255,0.2) 60%, transparent 100%);
-    opacity: 0.35; transform-origin: center;
-  }
+  .cd-pop       { animation: cdPop   0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .cd-pop-final { animation: cdFinal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 </style>
 
 <!-- PANEL DE PAUSA -->
@@ -1634,47 +1619,56 @@ const G = {
     this.setState('LEVEL_SELECT');
   },
 
-  // Tematica visual por mundo: cada mundo (6 niveles) tiene un tinte distinto
-  // que se aplica al fondo y a la rejilla cibernetica. Asi cada nivel se
-  // siente diferente del anterior, ademas de las mecanicas propias del mundo.
+  // ===========================================================================
+  // TEMATICA POR DIMENSION (3 DIMENSIONES TOTALMENTE DISTINTAS DE 10 NIVELES)
+  // - DIMENSION 1 - NEXUS  (1-10): Cyber neon, geometrico, frio, cuadricula
+  //   limpia, paredes tipo "tech", cian/blanco. Mundo introductorio, ordenado.
+  // - DIMENSION 2 - VOID   (11-20): Cosmico organico, sin cuadricula, ondas
+  //   curvas y nebulosas purpura/magenta, paredes con bordes vibrantes,
+  //   particulas que flotan suavemente. Mundo misterioso y fluido.
+  // - DIMENSION 3 - INFERNO(21-30): Volcanico, grietas de lava naranja/rojas,
+  //   fondo casi negro con destellos de brasa, paredes incandescentes,
+  //   chispas que ascienden. Mundo intenso y peligroso.
+  // Cada dimension consume estilos distintos en render(): grid, paredes,
+  // particulas ambientales y nebulosas se eligen segun worldId.
+  // ===========================================================================
   getWorldTheme: function(idx) {
     if (idx == null) idx = this.currentLevel || 0;
-    // 5 mundos de 6 niveles cada uno
     var themes = [
-      // Mundo 1 - INICIACION: Cian frio, pristino, geometrico (introductorio)
-      { worldId: 1, name: 'INICIACION',
+      // DIMENSION 1 - NEXUS: Cyber clasico, cian frio, cuadricula geometrica
+      { worldId: 1, name: 'NEXUS',
         bgTop: '#03060f', bgBot: '#020308',
-        gridColor: 'rgba(125,249,255,0.018)', gridSize: 45,
+        gridColor: 'rgba(125,249,255,0.022)', gridSize: 45,
+        gridStyle: 'classic',
         nebulaIds: ['cyan'],
-        accent: 'rgba(125,249,255,0.30)' },
-      // Mundo 2 - GRAVEDAD: Verde-violeta (pozos gravitatorios, espacio profundo)
-      { worldId: 2, name: 'GRAVEDAD',
-        bgTop: '#06091a', bgBot: '#020208',
-        gridColor: 'rgba(155,89,255,0.022)', gridSize: 50,
-        nebulaIds: ['purple', 'cyan'],
-        accent: 'rgba(57,255,136,0.30)' },
-      // Mundo 3 - LABERINTO: Magenta-rosa (paredes complejas, neon urbano)
-      { worldId: 3, name: 'LABERINTO',
-        bgTop: '#0a0316', bgBot: '#03020a',
-        gridColor: 'rgba(255,57,184,0.025)', gridSize: 38,
-        nebulaIds: ['pink', 'purple'],
-        accent: 'rgba(255,57,184,0.32)' },
-      // Mundo 4 - VORTICES: Naranja-purpura (multiples agujeros negros, tormenta)
-      { worldId: 4, name: 'VORTICES',
-        bgTop: '#0c0612', bgBot: '#04020a',
-        gridColor: 'rgba(255,140,0,0.022)', gridSize: 55,
+        accent: 'rgba(125,249,255,0.45)',
+        wallStyle: 'tech',
+        ambientColor: 'rgba(125,249,255,0.55)',
+        ambientStyle: 'star' },
+      // DIMENSION 2 - VOID: Cosmico organico, purpura/magenta, ondas curvas
+      { worldId: 2, name: 'VOID',
+        bgTop: '#0c0420', bgBot: '#03010c',
+        gridColor: 'rgba(180,100,255,0.020)', gridSize: 70,
+        gridStyle: 'wave',
         nebulaIds: ['purple', 'pink'],
-        accent: 'rgba(255,140,0,0.30)' },
-      // Mundo 5 - EXTREMO: Rojo-blanco (todas las mecanicas, intenso)
-      { worldId: 5, name: 'EXTREMO',
-        bgTop: '#100308', bgBot: '#050102',
-        gridColor: 'rgba(255,57,57,0.028)', gridSize: 42,
-        nebulaIds: ['pink', 'cyan', 'purple'],
-        accent: 'rgba(255,57,57,0.35)' }
+        accent: 'rgba(200,120,255,0.55)',
+        wallStyle: 'organic',
+        ambientColor: 'rgba(220,140,255,0.55)',
+        ambientStyle: 'orb' },
+      // DIMENSION 3 - INFERNO: Volcanico, grietas de lava, naranja/rojo
+      { worldId: 3, name: 'INFERNO',
+        bgTop: '#180404', bgBot: '#080000',
+        gridColor: 'rgba(255,90,40,0.025)', gridSize: 55,
+        gridStyle: 'cracks',
+        nebulaIds: ['pink'],
+        accent: 'rgba(255,110,40,0.65)',
+        wallStyle: 'lava',
+        ambientColor: 'rgba(255,140,60,0.7)',
+        ambientStyle: 'spark' }
     ];
-    var w = Math.floor(idx / 6);
+    var w = Math.floor(idx / 10);
     if (w < 0) w = 0;
-    if (w > 4) w = 4;
+    if (w > 2) w = 2;
     return themes[w];
   },
 
@@ -1707,19 +1701,17 @@ const G = {
         }
       }
       
-      // Etiqueta de mundo (5 mundos de 6 niveles cada uno)
+      // Etiqueta de dimension (3 dimensiones de 10 niveles cada una)
       var difficultyBadge = '';
       var worldBadges = [
-        { from: 0,  to: 5,  name: 'INICIACION', color: '#7df9ff' },
-        { from: 6,  to: 11, name: 'GRAVEDAD',   color: '#39ff88' },
-        { from: 12, to: 17, name: 'LABERINTO',  color: '#ffd84d' },
-        { from: 18, to: 23, name: 'VORTICES',   color: '#ff39b8' },
-        { from: 24, to: 29, name: 'EXTREMO',    color: '#ff3939' }
+        { from: 0,  to: 9,  name: 'NEXUS',   color: '#7df9ff' },
+        { from: 10, to: 19, name: 'VOID',    color: '#c878ff' },
+        { from: 20, to: 29, name: 'INFERNO', color: '#ff6e2a' }
       ];
       for (var w = 0; w < worldBadges.length; w++) {
         var wb = worldBadges[w];
         if (i >= wb.from && i <= wb.to && unlocked) {
-          difficultyBadge = '<div style="font-size:8px;color:' + wb.color + ';letter-spacing:1px;margin-top:4px;font-weight:900">M' + (w + 1) + ' - ' + wb.name + '</div>';
+          difficultyBadge = '<div style="font-size:8px;color:' + wb.color + ';letter-spacing:1px;margin-top:4px;font-weight:900">D' + (w + 1) + ' - ' + wb.name + '</div>';
           break;
         }
       }
@@ -1842,7 +1834,10 @@ const G = {
       alive: true,
       launched: false,
       grounded: true,
-      shockwave: 0
+      shockwave: 0,
+      // Animacion de retroceso al disparar: 1.0 = comprimido, decae a 0
+      recoil: 0,
+      recoilAngle: 0
     };
 
     this.walls = lv.walls.map(function(w) {
@@ -1873,12 +1868,17 @@ const G = {
   },
 
   // Cuenta regresiva 4-3-2-1-VAMOS antes de jugar.
-  // Animacion mejorada: anillo de progreso, pips por segundo, numeros pulsantes,
-  // sonidos de campanilla calida por tick + acorde mayor "VAMOS!" al final.
-  // Al terminar arranca la musica y entra en estado PLAYING.
+  // Implementacion premium: rAF (60fps) controla la barra circular de forma
+  // continua y perfectamente sincronizada con el numero. VAMOS! se mantiene
+  // 900ms con un fade-out suave del label/anillo, asi nunca "desaparece"
+  // de golpe. Sonidos de campanilla por tick + acorde mayor en VAMOS!.
   startCountdown: function() {
     var self = this;
-    // Cancelar cualquier countdown anterior (p. ej. al reiniciar)
+    // Cancelar cualquier countdown anterior (rAF + timeouts)
+    if (this._countdownRAF) {
+      cancelAnimationFrame(this._countdownRAF);
+      this._countdownRAF = null;
+    }
     if (this._countdownTimers) {
       this._countdownTimers.forEach(function(t) { clearTimeout(t); });
     }
@@ -1888,78 +1888,48 @@ const G = {
     var numEl  = document.getElementById('countdownNum');
     var ringEl = document.getElementById('countdownRingFg');
     var labelEl= document.getElementById('countdownLabel');
-    var pipsEl = document.getElementById('countdownPips');
 
-    // ---- Construye 4 pips orbitales (uno por cada segundo restante) ----
-    if (pipsEl) {
-      pipsEl.innerHTML = '';
-      var pipRadius = 92; // mismo radio que el anillo principal (en viewBox 200x200)
-      // Posicionamos los 4 pips en angulos 0, 90, 180, 270 (arriba/derecha/abajo/izquierda)
-      var pipAngles = [-90, 0, 90, 180]; // arriba, derecha, abajo, izquierda
-      for (var p = 0; p < 4; p++) {
-        var pip = document.createElement('div');
-        pip.className = 'cd-pip';
-        var rad = pipAngles[p] * Math.PI / 180;
-        // El wrap mide 100%, las coordenadas se calculan en %
-        var leftPct = 50 + Math.cos(rad) * 46; // 46% del wrap = ~radio del anillo
-        var topPct  = 50 + Math.sin(rad) * 46;
-        pip.style.left = leftPct + '%';
-        pip.style.top  = topPct + '%';
-        pip.style.transform = 'translate(-50%, -50%)';
-        pipsEl.appendChild(pip);
-      }
-    }
-    var pipNodes = pipsEl ? pipsEl.querySelectorAll('.cd-pip') : [];
-
-    // ---- Definicion de los 5 estados de la cuenta regresiva ----
+    // Estados del 4 al 1 (cada segundo). El "VAMOS!" se trata aparte.
     var values = [
-      { txt: '4', color: '#7df9ff', label: 'PREPARATE' },
-      { txt: '3', color: '#39ff88', label: 'CONCENTRATE' },
-      { txt: '2', color: '#ffd84d', label: 'CASI LISTO' },
-      { txt: '1', color: '#ff39b8', label: 'YA' },
-      { txt: 'VAMOS!', color: '#39ff88', label: 'A POR ELLO' }
+      { txt: '4', color: '#7df9ff', label: 'PREPÁRATE'   },
+      { txt: '3', color: '#7df9ff', label: 'CONCÉNTRATE' },
+      { txt: '2', color: '#ffd84d', label: 'LISTO'       },
+      { txt: '1', color: '#ff9a4d', label: 'YA'          }
     ];
+    var finalValue = { txt: 'VAMOS', color: '#39ff88', label: 'A POR ELLO' };
 
-    // ---- Sonidos ----
-    // Tick: campanilla calida con armonico (no es un beep seco)
+    var COUNTDOWN_DUR = 4000;  // 4s para 4-3-2-1
+    var VAMOS_DUR     = 900;   // VAMOS! visible este tiempo antes de PLAYING
+    var TOTAL         = COUNTDOWN_DUR + VAMOS_DUR;
+    var CIRC          = 578.05;
+
+    // ---- Sonidos (campanillas calidas + acorde mayor para VAMOS) ----
     var playTick = function(baseFreq) {
       if (!self.audioCtx || !self.audioMaster) return;
       var ctx = self.audioCtx;
       var t = ctx.currentTime;
-      // Capa 1: fundamental triangle (tono claro, no estridente)
-      var o1 = ctx.createOscillator();
-      var g1 = ctx.createGain();
-      o1.type = 'triangle';
-      o1.frequency.setValueAtTime(baseFreq, t);
+      var o1 = ctx.createOscillator(); var g1 = ctx.createGain();
+      o1.type = 'triangle'; o1.frequency.setValueAtTime(baseFreq, t);
       g1.gain.setValueAtTime(0, t);
-      g1.gain.linearRampToValueAtTime(0.18, t + 0.012);
+      g1.gain.linearRampToValueAtTime(0.16, t + 0.012);
       g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
       o1.connect(g1); g1.connect(self.audioMaster);
       o1.start(t); o1.stop(t + 0.6);
-      // Capa 2: octava aguda sine (brillo)
-      var o2 = ctx.createOscillator();
-      var g2 = ctx.createGain();
-      o2.type = 'sine';
-      o2.frequency.setValueAtTime(baseFreq * 2, t);
+      var o2 = ctx.createOscillator(); var g2 = ctx.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(baseFreq * 2, t);
       g2.gain.setValueAtTime(0, t);
-      g2.gain.linearRampToValueAtTime(0.09, t + 0.008);
+      g2.gain.linearRampToValueAtTime(0.08, t + 0.008);
       g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
       o2.connect(g2); g2.connect(self.audioMaster);
       o2.start(t); o2.stop(t + 0.5);
-      // Capa 3: sub octava grave (cuerpo)
-      var o3 = ctx.createOscillator();
-      var g3 = ctx.createGain();
-      o3.type = 'sine';
-      o3.frequency.setValueAtTime(baseFreq * 0.5, t);
+      var o3 = ctx.createOscillator(); var g3 = ctx.createGain();
+      o3.type = 'sine'; o3.frequency.setValueAtTime(baseFreq * 0.5, t);
       g3.gain.setValueAtTime(0, t);
-      g3.gain.linearRampToValueAtTime(0.07, t + 0.018);
+      g3.gain.linearRampToValueAtTime(0.06, t + 0.018);
       g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
       o3.connect(g3); g3.connect(self.audioMaster);
       o3.start(t); o3.stop(t + 0.4);
     };
-
-    // Sonido del "VAMOS!": acorde mayor cinematografico C5+E5+G5+C6 con
-    // refuerzo grave C3 y un destello agudo G6 que decae despues.
     var playVamos = function() {
       if (!self.audioCtx || !self.audioMaster) return;
       var ctx = self.audioCtx;
@@ -1976,84 +1946,116 @@ const G = {
         osc.start(t + delay);
         osc.stop(t + delay + dur + 0.05);
       };
-      // Acorde principal (Do mayor) con notas escalonadas
-      addBell(523.25, 0.22, 1.40, 0.000, 'triangle'); // C5
-      addBell(659.25, 0.20, 1.45, 0.020, 'triangle'); // E5
-      addBell(783.99, 0.20, 1.50, 0.040, 'triangle'); // G5
-      addBell(1046.5, 0.18, 1.60, 0.060, 'sine');     // C6
-      // Refuerzo sub-bajo
-      addBell(130.81, 0.18, 0.95, 0.000, 'sine');     // C3
-      addBell(261.63, 0.16, 1.05, 0.000, 'sine');     // C4
-      // Destello agudo cinematografico que entra al final del acorde
-      addBell(1567.98, 0.10, 0.85, 0.250, 'sine');    // G6
-      addBell(2093.00, 0.07, 0.95, 0.350, 'sine');    // C7
+      addBell(523.25, 0.22, 1.40, 0.000, 'triangle');
+      addBell(659.25, 0.20, 1.45, 0.020, 'triangle');
+      addBell(783.99, 0.20, 1.50, 0.040, 'triangle');
+      addBell(1046.5, 0.18, 1.60, 0.060, 'sine');
+      addBell(130.81, 0.18, 0.95, 0.000, 'sine');
+      addBell(261.63, 0.16, 1.05, 0.000, 'sine');
+      addBell(1567.98,0.10, 0.85, 0.250, 'sine');
+      addBell(2093.00,0.07, 0.95, 0.350, 'sine');
     };
 
-    // ---- Funcion que pinta cada paso ----
-    var step = function(i) {
-      if (self.state !== 'COUNTDOWN') return; // se cancelo
-      var v = values[i];
-      var isFinal = (i === 4);
-
-      // Ajusta el numero
-      numEl.textContent = v.txt;
-      numEl.style.color = v.color;
-      numEl.style.textShadow = '0 0 50px ' + v.color + ',0 0 110px ' + v.color;
-      // Anima con clase CSS
-      numEl.classList.remove('cd-anim-num', 'cd-anim-final');
-      // Forzar reflow para reiniciar la animacion
+    // Setup inicial (sin transition CSS, controlamos manualmente)
+    if (ringEl) {
+      ringEl.style.transition = 'none';
+      ringEl.style.strokeDashoffset = '0';
+      ringEl.style.stroke   = values[0].color;
+      ringEl.style.opacity  = '1';
+    }
+    if (labelEl) labelEl.style.opacity = '1';
+    if (numEl) {
+      numEl.textContent = values[0].txt;
+      numEl.style.color = values[0].color;
+      numEl.style.textShadow = '0 0 22px ' + values[0].color + ',0 0 50px rgba(125,249,255,0.25)';
+      numEl.classList.remove('cd-pop','cd-pop-final');
       void numEl.offsetWidth;
-      numEl.classList.add(isFinal ? 'cd-anim-final' : 'cd-anim-num');
+      numEl.classList.add('cd-pop');
+    }
+    if (labelEl) {
+      labelEl.textContent = values[0].label;
+      labelEl.style.color = 'rgba(125,249,255,0.65)';
+    }
+    playTick(369.99); // F#4 inicial
 
-      // Etiqueta
-      if (labelEl) {
-        labelEl.textContent = v.label;
-        labelEl.style.color = isFinal ? v.color : 'rgba(125,249,255,0.7)';
-      }
+    var startT = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var lastIdx = 0;
+    var vamosFired = false;
+    var musicStarted = false;
 
-      // Anillo de progreso: pasa de 4 segundos restantes a 3, 2, 1, 0 (lleno -> vacio)
-      // Circumference (r=92) = 2*pi*92 ~ 578.05
-      if (ringEl) {
-        var remaining = Math.max(0, 4 - i);
-        var pct = remaining / 4;
-        ringEl.style.stroke = v.color;
-        ringEl.style.strokeDashoffset = (578.05 * (1 - pct)).toFixed(2);
-      }
+    var tick = function() {
+      // Si el estado cambio (p.ej. el usuario reinicio), abortar limpiamente
+      if (self.state !== 'COUNTDOWN' && !musicStarted) return;
+      if (self.state !== 'COUNTDOWN' && self.state !== 'PLAYING') return;
 
-      // Marca el pip correspondiente como consumido
-      // i=0 (4) -> ningun pip consumido, los 4 estan brillantes
-      // i=1 (3) -> 1 pip consumido, etc.
-      for (var pi = 0; pi < pipNodes.length; pi++) {
-        if (pi < i) {
-          pipNodes[pi].classList.add('consumed');
-        } else {
-          pipNodes[pi].classList.remove('consumed');
+      var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var elapsed = now - startT;
+
+      if (elapsed < COUNTDOWN_DUR) {
+        // FASE 1: 4 -> 3 -> 2 -> 1, anillo se vacia linealmente (perfecto sync)
+        var pct = elapsed / COUNTDOWN_DUR; // 0..1, fraccion consumida
+        if (ringEl) ringEl.style.strokeDashoffset = (CIRC * pct).toFixed(2);
+
+        var idx = Math.min(3, Math.floor(elapsed / 1000)); // 0..3
+        if (idx !== lastIdx) {
+          lastIdx = idx;
+          var v = values[idx];
+          if (numEl) {
+            numEl.textContent = v.txt;
+            numEl.style.color = v.color;
+            numEl.style.textShadow = '0 0 22px ' + v.color + ',0 0 50px ' + v.color + '40';
+            numEl.classList.remove('cd-pop','cd-pop-final');
+            void numEl.offsetWidth;
+            numEl.classList.add('cd-pop');
+          }
+          if (labelEl) {
+            labelEl.textContent = v.label;
+            labelEl.style.color = (idx >= 2 ? v.color : 'rgba(125,249,255,0.65)');
+          }
+          if (ringEl) ringEl.style.stroke = v.color;
+          var freqs = [369.99, 415.30, 466.16, 523.25];
+          playTick(freqs[idx]);
         }
-      }
-
-      // Sonido por tick: las frecuencias suben (tonal, motivante)
-      if (!isFinal) {
-        var freqs = [369.99, 415.30, 466.16, 523.25]; // F#4, G#4, A#4, C5
-        playTick(freqs[i] || 440);
+        self._countdownRAF = requestAnimationFrame(tick);
+      } else if (elapsed < TOTAL) {
+        // FASE 2: VAMOS! visible y musica arrancada
+        if (!vamosFired) {
+          vamosFired = true;
+          if (numEl) {
+            numEl.textContent = finalValue.txt;
+            numEl.style.color = finalValue.color;
+            numEl.style.textShadow = '0 0 26px ' + finalValue.color + ',0 0 60px ' + finalValue.color + '55';
+            numEl.classList.remove('cd-pop','cd-pop-final');
+            void numEl.offsetWidth;
+            numEl.classList.add('cd-pop-final');
+          }
+          if (labelEl) {
+            labelEl.textContent = finalValue.label;
+            labelEl.style.color = finalValue.color;
+          }
+          if (ringEl) {
+            ringEl.style.strokeDashoffset = CIRC.toFixed(2); // anillo vacio
+            ringEl.style.stroke = finalValue.color;
+          }
+          playVamos();
+          if (!musicStarted) { musicStarted = true; self.startMusic(); }
+        }
+        // Fade out gradual de label y anillo durante VAMOS!
+        var fadePhase = (elapsed - COUNTDOWN_DUR) / VAMOS_DUR; // 0..1
+        var fade = Math.max(0, 1 - Math.pow(fadePhase, 1.8));
+        if (labelEl) labelEl.style.opacity = fade.toFixed(3);
+        if (ringEl)  ringEl.style.opacity  = (fade * 0.5).toFixed(3);
+        self._countdownRAF = requestAnimationFrame(tick);
       } else {
-        // El "VAMOS!" usa el acorde mayor brillante completo
-        playVamos();
+        // Limpieza y entrada a PLAYING
+        if (labelEl) labelEl.style.opacity = '';
+        if (ringEl)  ringEl.style.opacity  = '';
+        self._countdownRAF = null;
+        if (self.state === 'COUNTDOWN') self.setState('PLAYING');
       }
     };
 
-    // 4 (t=0), 3 (t=1s), 2 (t=2s), 1 (t=3s), VAMOS! (t=4s) -> PLAYING (t=4.5s)
-    step(0);
-    this._countdownTimers.push(setTimeout(function() { step(1); }, 1000));
-    this._countdownTimers.push(setTimeout(function() { step(2); }, 2000));
-    this._countdownTimers.push(setTimeout(function() { step(3); }, 3000));
-    this._countdownTimers.push(setTimeout(function() {
-      step(4);
-      // La musica arranca al cumplirse los 4 segundos, justo en el "VAMOS!"
-      self.startMusic();
-    }, 4000));
-    this._countdownTimers.push(setTimeout(function() {
-      if (self.state === 'COUNTDOWN') self.setState('PLAYING');
-    }, 4500));
+    this._countdownRAF = requestAnimationFrame(tick);
   },
 
   restartLevel: function() {
@@ -2407,16 +2409,22 @@ const G = {
 
   initBgParticles: function() {
     this.parallaxStars = [];
-    for (var i = 0; i < 45; i++) {
+    // Las particulas de fondo se construyen para todas las dimensiones; en
+    // render() cada dimension elige cuales mostrar segun su estilo ambient.
+    var palette = ['#7df9ff', '#9b59ff', '#ff39b8', '#ffd84d', '#ff8a3a'];
+    for (var i = 0; i < 60; i++) {
       var depth = Math.random() * 0.7 + 0.3;
       this.parallaxStars.push({
         x: Math.random() * this.vW,
         y: Math.random() * this.vH,
         depth: depth,
-        vy: -(depth * 0.25 + 0.05) * 6, 
+        vy: -(depth * 0.25 + 0.05) * 6,
         size: depth * 2.5 + 0.5,
         alpha: depth * 0.4 + 0.1,
-        color: ['#7df9ff', '#9b59ff', '#ff39b8', '#ffd84d'][Math.floor(Math.random() * 4)]
+        color: palette[Math.floor(Math.random() * palette.length)],
+        // Variantes para estilos por dimension
+        wobble: Math.random() * Math.PI * 2,
+        twinkle: Math.random() * Math.PI * 2
       });
     }
 
@@ -2455,6 +2463,207 @@ const G = {
       if (n.x > this.vW + n.r) n.x = -n.r;
       if (n.y < -n.r) n.y = this.vH + n.r;
       if (n.y > this.vH + n.r) n.y = -n.r;
+    }
+  },
+
+  // ===========================================================================
+  // RENDER POR DIMENSION (NEXUS / VOID / INFERNO)
+  // ===========================================================================
+  // Cada dimension tiene su propio decorado de fondo: rejilla geometrica
+  // (NEXUS), ondas curvas organicas (VOID) o grietas de lava (INFERNO).
+  // Esto + las paredes estilizadas + las particulas ambientales hacen que
+  // cada bloque de 10 niveles se sienta como un mundo completamente distinto.
+  renderWorldDecor: function(ctx, theme) {
+    var t = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+    var style = theme.gridStyle || 'classic';
+
+    if (style === 'classic') {
+      // NEXUS: cuadricula cibernetica clasica en un solo path (1 draw call)
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.0;
+      var gridSize = theme.gridSize || 45;
+      ctx.beginPath();
+      for (var xG = 0; xG < this.vW; xG += gridSize) { ctx.moveTo(xG, 0); ctx.lineTo(xG, this.vH); }
+      for (var yG = 0; yG < this.vH; yG += gridSize) { ctx.moveTo(0, yG); ctx.lineTo(this.vW, yG); }
+      ctx.stroke();
+      // Cruces tenues en intersecciones cada 3 celdas (acento tech)
+      ctx.strokeStyle = theme.accent.replace(/[\d.]+\)/, '0.07)');
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      var step = gridSize * 3;
+      for (var cx = step; cx < this.vW; cx += step) {
+        for (var cy = step; cy < this.vH; cy += step) {
+          ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy);
+          ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4);
+        }
+      }
+      ctx.stroke();
+    }
+    else if (style === 'wave') {
+      // VOID: lineas onduladas organicas que se desplazan lentamente.
+      // Sin rejilla recta para sentir un mundo "fluido y misterioso".
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.4;
+      var amp = 18, freq = 0.012;
+      for (var row = 0; row < this.vH + 60; row += 75) {
+        ctx.beginPath();
+        for (var xx = 0; xx <= this.vW; xx += 16) {
+          var yy = row + Math.sin(xx * freq + t * 0.6 + row * 0.02) * amp;
+          if (xx === 0) ctx.moveTo(xx, yy);
+          else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      }
+      // Constelaciones flotantes purpura
+      ctx.fillStyle = 'rgba(200,120,255,0.10)';
+      for (var pcx = 80; pcx < this.vW; pcx += 200) {
+        for (var pcy = 80; pcy < this.vH; pcy += 220) {
+          var jx = pcx + Math.sin(t * 0.4 + pcx * 0.02) * 12;
+          var jy = pcy + Math.cos(t * 0.5 + pcy * 0.02) * 12;
+          ctx.beginPath(); ctx.arc(jx, jy, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    else if (style === 'cracks') {
+      // INFERNO: grietas de lava agrietadas, tenues pero presentes.
+      // Patron pseudo-aleatorio determinista (no se mueve cada frame).
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round';
+      var seed = function(n) { return (Math.sin(n * 91.34) * 43758.5453) % 1; };
+      var crackCount = 14;
+      ctx.beginPath();
+      for (var c = 0; c < crackCount; c++) {
+        var sx = Math.abs(seed(c + 1)) * this.vW;
+        var sy = Math.abs(seed(c + 7)) * this.vH;
+        var segs = 5 + Math.floor(Math.abs(seed(c + 13)) * 3);
+        ctx.moveTo(sx, sy);
+        for (var sg = 0; sg < segs; sg++) {
+          sx += (seed(c * 100 + sg) ) * 60;
+          sy += (seed(c * 100 + sg + 50)) * 60;
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.stroke();
+      // Brasas calientes sobre las grietas (puntitos naranja parpadeantes)
+      ctx.fillStyle = 'rgba(255,140,40,0.35)';
+      for (var e = 0; e < 22; e++) {
+        var ex = Math.abs(seed(e * 3 + 100)) * this.vW;
+        var ey = Math.abs(seed(e * 5 + 200)) * this.vH;
+        var pulse = 0.6 + Math.sin(t * 2.0 + e) * 0.4;
+        ctx.globalAlpha = 0.18 + pulse * 0.25;
+        ctx.beginPath(); ctx.arc(ex, ey, 1.4 + pulse * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = 'butt';
+    }
+  },
+
+  // Paredes con estilo distinto segun dimension. Misma geometria fisica,
+  // diferente identidad visual (tech / organic / lava).
+  renderWorldWalls: function(ctx, theme) {
+    var i, w;
+    var style = theme.wallStyle || 'tech';
+    var accent = theme.accent || 'rgba(125,249,255,0.45)';
+    var t = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+
+    if (style === 'tech') {
+      // NEXUS: relleno tenue + borde nitido + esquinas tech
+      var fillTech = accent.replace(/[\d.]+\)/, '0.035)');
+      ctx.fillStyle = fillTech;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.6;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      }
+      ctx.strokeStyle = accent.replace(/[\d.]+\)/, '0.85)');
+      ctx.lineWidth = 2.2;
+      var cPad = 4;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > 16 && w.h > 16) {
+          ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
+        }
+      }
+    }
+    else if (style === 'organic') {
+      // VOID: relleno purpura difuso + borde brillante pulsante (sin esquinas)
+      var pulse = 0.55 + Math.sin(t * 1.2) * 0.15;
+      ctx.fillStyle = 'rgba(120,40,200,0.10)';
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+      // Halo exterior morado
+      ctx.shadowColor = 'rgba(200,120,255,' + pulse + ')';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = 'rgba(220,140,255,0.85)';
+      ctx.lineWidth = 1.8;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+      }
+      ctx.shadowBlur = 0;
+      // Linea central rosa fluctuante (vida organica)
+      ctx.strokeStyle = 'rgba(255,180,255,' + (0.25 + pulse * 0.25) + ')';
+      ctx.lineWidth = 1;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > w.h) {
+          var cy = w.y + w.h / 2;
+          ctx.beginPath(); ctx.moveTo(w.x + 4, cy); ctx.lineTo(w.x + w.w - 4, cy); ctx.stroke();
+        } else {
+          var cx2 = w.x + w.w / 2;
+          ctx.beginPath(); ctx.moveTo(cx2, w.y + 4); ctx.lineTo(cx2, w.y + w.h - 4); ctx.stroke();
+        }
+      }
+    }
+    else if (style === 'lava') {
+      // INFERNO: nucleo oscuro con borde naranja incandescente y "venas" de lava
+      ctx.fillStyle = 'rgba(40,8,4,0.85)';
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+      // Borde con resplandor caliente
+      ctx.shadowColor = 'rgba(255,90,30,0.85)';
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = 'rgba(255,140,50,0.95)';
+      ctx.lineWidth = 1.8;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+      }
+      ctx.shadowBlur = 0;
+      // Venas de magma con pulso (chispas internas)
+      var pulseV = 0.7 + Math.sin(t * 3.0) * 0.3;
+      ctx.strokeStyle = 'rgba(255,200,80,' + (0.4 + pulseV * 0.35) + ')';
+      ctx.lineWidth = 1;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > w.h && w.w > 30) {
+          var ly = w.y + w.h / 2 + Math.sin(i + t * 1.5) * (w.h * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(w.x + 3, ly);
+          for (var lx = w.x + 8; lx < w.x + w.w - 3; lx += 8) {
+            ctx.lineTo(lx, ly + Math.sin(lx * 0.05 + t * 2 + i) * 1.6);
+          }
+          ctx.lineTo(w.x + w.w - 3, ly);
+          ctx.stroke();
+        } else if (w.h >= w.w && w.h > 30) {
+          var lxv = w.x + w.w / 2 + Math.sin(i + t * 1.5) * (w.w * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(lxv, w.y + 3);
+          for (var lyv = w.y + 8; lyv < w.y + w.h - 3; lyv += 8) {
+            ctx.lineTo(lxv + Math.sin(lyv * 0.05 + t * 2 + i) * 1.6, lyv);
+          }
+          ctx.lineTo(lxv, w.y + w.h - 3);
+          ctx.stroke();
+        }
+      }
     }
   },
 
@@ -2502,26 +2711,50 @@ const G = {
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    // Color y densidad varia por mundo: cada mundo se siente distinto
-    ctx.strokeStyle = theme.gridColor;
-    ctx.lineWidth = 1.0;
-    var gridSize = theme.gridSize || 45;
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
-    }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
+    // 2. DECORADO DE FONDO POR DIMENSION (3 ESTILOS 100% DISTINTOS)
+    // - NEXUS:   cuadricula clasica geometrica (rejilla cibernetica)
+    // - VOID:    ondas curvas organicas (sin cuadricula recta)
+    // - INFERNO: grietas de lava agrietadas (lineas irregulares incandescentes)
+    this.renderWorldDecor(ctx, theme);
 
     this.updateBgParticles();
-    for (i = 0; i < this.parallaxStars.length; i++) {
-      var bp = this.parallaxStars[i];
-      ctx.globalAlpha = bp.alpha;
-      ctx.fillStyle = bp.color;
-      ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+    // Particulas ambientales segun la dimension (estilos visuales distintos)
+    var ambStyle = theme.ambientStyle || 'star';
+    var nowAmb = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+    if (ambStyle === 'star') {
+      // NEXUS: estrellas pixeladas tradicionales (parpadean ligeramente)
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp = this.parallaxStars[i];
+        var twk = 0.85 + Math.sin(nowAmb * 2.0 + bp.twinkle) * 0.15;
+        ctx.globalAlpha = bp.alpha * twk;
+        ctx.fillStyle = bp.color;
+        ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+      }
+    } else if (ambStyle === 'orb') {
+      // VOID: orbes purpura suaves que se balancean lateralmente
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp2 = this.parallaxStars[i];
+        var sway = Math.sin(nowAmb * 0.6 + bp2.wobble) * 6 * bp2.depth;
+        ctx.globalAlpha = bp2.alpha * 0.75;
+        ctx.fillStyle = (bp2.depth > 0.6) ? 'rgba(220,140,255,0.85)' : 'rgba(180,100,255,0.55)';
+        ctx.beginPath();
+        ctx.arc(bp2.x + sway, bp2.y, bp2.size * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (ambStyle === 'spark') {
+      // INFERNO: chispas calientes que ascienden dejando una pequena estela
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp3 = this.parallaxStars[i];
+        var hot = 0.7 + Math.sin(nowAmb * 3.5 + bp3.twinkle) * 0.3;
+        ctx.globalAlpha = bp3.alpha * hot;
+        ctx.fillStyle = (bp3.depth > 0.65) ? 'rgba(255,210,80,0.9)' : 'rgba(255,120,40,0.7)';
+        var sz = bp3.size * 0.9;
+        ctx.fillRect(bp3.x - sz / 2, bp3.y - sz / 2, sz, sz);
+        // Estela hacia abajo (porque las chispas suben)
+        ctx.globalAlpha = bp3.alpha * hot * 0.4;
+        ctx.fillStyle = 'rgba(255,80,20,0.6)';
+        ctx.fillRect(bp3.x - sz * 0.3, bp3.y + sz * 0.3, sz * 0.6, sz * 1.6);
+      }
     }
     ctx.globalAlpha = 1.0;
 
@@ -2559,28 +2792,8 @@ const G = {
       ctx.restore();
     }
 
-    // 4. PAREDES (color del tema del mundo actual)
-    var wallStrokeAccent = theme.accent || 'rgba(125,249,255,0.45)';
-    var wallFillAccent = wallStrokeAccent.replace(/[\d.]+\)/, '0.035)');
-    ctx.fillStyle = wallFillAccent;
-    ctx.strokeStyle = wallStrokeAccent;
-    ctx.lineWidth = 1.6;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
-
-    ctx.strokeStyle = wallStrokeAccent.replace(/[\d.]+\)/, '0.85)');
-    ctx.lineWidth = 2.2;
-    var cPad = 4;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (w.w > 16 && w.h > 16) {
-        ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
-      }
-    }
+    // 4. PAREDES (estilo segun la dimension actual: tech/organic/lava)
+    this.renderWorldWalls(ctx, theme);
 
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
     for (i = 0; i < this.blackHoles.length; i++) {
@@ -2921,10 +3134,25 @@ const G = {
     // 11. DIBUJAR ORBE JUGADOR CON DETALLES PREMIUM COMPLETOS Y SOMBREADO CONCÉNTRICO DE EXTREMA VELOCIDAD
     if (this.orb && this.orb.alive) {
       var or = this.orb.r;
-      var rotTime = Date.now() * 0.0022; 
+      var rotTime = Date.now() * 0.0022;
+
+      // Decay de la animacion de retroceso (decae 92% por frame ~ desaparece en 0.5s)
+      if (this.orb.recoil > 0.001) {
+        this.orb.recoil *= 0.85;
+      } else {
+        this.orb.recoil = 0;
+      }
 
       ctx.save();
       ctx.translate(ox, oy);
+
+      // Aplicar compresion-deformacion del retroceso (escala en eje del lanzamiento)
+      if (this.orb.recoil > 0.01) {
+        var rec = this.orb.recoil;
+        ctx.rotate(this.orb.recoilAngle);
+        ctx.scale(1 + rec * 0.35, 1 - rec * 0.22); // estirado en direccion del tiro
+        ctx.rotate(-this.orb.recoilAngle);
+      }
 
       // Efectos singulares en vivo de las Skins
       if (skin.id === 'electric-blue') {
@@ -3056,6 +3284,42 @@ const G = {
 
       if (alen > 15) {
         var power = Math.min(alen / 165, 1);
+
+        // ANILLO DE CARGA pulsante alrededor del orbe (visualiza la potencia)
+        // Cuanto mas se arrastra, mas brillante y grueso queda el aro.
+        var nowAim = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+        var chargePulse = 0.55 + Math.sin(nowAim * 6.5) * 0.25;
+        // Color del aro vira de cian a naranja/rojo conforme aumenta la potencia
+        var crR = Math.floor(125 + (255 - 125) * power);
+        var crG = Math.floor(249 + (130 - 249) * power);
+        var crB = Math.floor(255 + (40 - 255) * power);
+        ctx.save();
+        // Halo exterior tenue
+        ctx.strokeStyle = 'rgba(' + crR + ',' + crG + ',' + crB + ',' + (0.18 + power * 0.20) + ')';
+        ctx.lineWidth = 5 + power * 4;
+        ctx.beginPath();
+        ctx.arc(this.orb.x, this.orb.y, this.orb.r * (1.55 + chargePulse * 0.10 + power * 0.18), 0, Math.PI * 2);
+        ctx.stroke();
+        // Aro principal mas nitido
+        ctx.strokeStyle = 'rgba(' + crR + ',' + crG + ',' + crB + ',' + (0.45 + power * 0.45) + ')';
+        ctx.lineWidth = 2.0 + power * 1.5;
+        ctx.beginPath();
+        ctx.arc(this.orb.x, this.orb.y, this.orb.r * (1.30 + chargePulse * 0.07), 0, Math.PI * 2);
+        ctx.stroke();
+        // Cuatro segmentos rotantes (estilo "energia cargada")
+        var segs = 4;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + power * 0.5) + ')';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        for (var sgI = 0; sgI < segs; sgI++) {
+          var aA = (sgI / segs) * Math.PI * 2 + nowAim * 1.6;
+          var rA = this.orb.r * (1.45 + power * 0.20);
+          ctx.beginPath();
+          ctx.arc(this.orb.x, this.orb.y, rA, aA - 0.18, aA + 0.18);
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        ctx.restore();
 
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + power * 0.45) + ')';
         ctx.lineWidth = 2.2;
@@ -3199,25 +3463,40 @@ const G = {
     this.shots++;
     
     var skin = this.getSkin();
+    // Animacion de retroceso del orbe (compresion en sentido contrario al lanzamiento)
+    this.orb.recoil = 1.0;
+    this.orb.recoilAngle = Math.atan2(ny, nx);
+    // Sacudida de pantalla proporcional a la potencia (max ~6 a potencia maxima)
+    var shakeAmp = 3.5 + (power / 13.5) * 4.5;
+    this.screenShake = Math.max(this.screenShake || 0, shakeAmp);
+    // Onda expansiva mas pronunciada (visual del lanzamiento)
     this.bursts.push({
       x: this.orb.x,
       y: this.orb.y,
-      r: this.orb.r * 1.5,
+      r: this.orb.r * 1.6,
       life: 1.0,
       angle: Math.atan2(ny, nx)
     });
+    // Onda secundaria mas grande y con mas presencia
+    this.bursts.push({
+      x: this.orb.x,
+      y: this.orb.y,
+      r: this.orb.r * 2.4,
+      life: 0.85,
+      angle: Math.atan2(ny, nx)
+    });
 
-    for (var p = 0; p < 15; p++) {
-      var pAngle = Math.atan2(ny, nx) + Math.PI + (Math.random() - 0.5) * 0.45;
-      var pSpeed = Math.random() * 5 + 4;
+    for (var p = 0; p < 22; p++) {
+      var pAngle = Math.atan2(ny, nx) + Math.PI + (Math.random() - 0.5) * 0.55;
+      var pSpeed = Math.random() * 6 + 5;
       this.particles.push({
         x: this.orb.x,
         y: this.orb.y,
         vx: Math.cos(pAngle) * pSpeed,
         vy: Math.sin(pAngle) * pSpeed,
-        life: 0.8,
+        life: 0.9,
         color: skin.colorCore,
-        size: Math.random() * 2.5 + 1.2
+        size: Math.random() * 2.8 + 1.4
       });
     }
 
