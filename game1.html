@@ -36,7 +36,12 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .skin-card.owned{border-color:rgba(125,249,255,0.3)}
 .skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
 .skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
+.skin-preview{width:78px;height:78px;border-radius:50%;--glow-color:#7df9ff;--accent-color:#ffffff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative;overflow:visible}
+.skin-preview::before,.skin-preview::after{content:'';position:absolute;border-radius:50%;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+.skin-preview::before{width:118%;height:118%;border:1.5px solid var(--accent-color);opacity:0.45;animation:spinSlow 8s linear infinite}
+.skin-preview::after{width:142%;height:142%;border:1px dashed var(--glow-color);opacity:0.35;animation:spinSlowRev 12s linear infinite}
+@keyframes spinSlow{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinSlowRev{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
 .skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
 .skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
 .skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
@@ -225,6 +230,7 @@ const G = {
   bumpers: [],
   blackHoles: [],
   killZones: [],
+  spikes: [],
   stars: [],
   goal: null,
 
@@ -235,6 +241,17 @@ const G = {
   aimStart: { x: 0, y: 0 },
   aimEnd: { x: 0, y: 0 },
 
+  // ============ COOLDOWN DE RELANZAMIENTO ============
+  // Tras lanzar el orbe y que este pierda velocidad, NO se puede relanzar
+  // de inmediato. Se inicia un contador bonito de 3 segundos durante el
+  // cual la entrada de tiro queda bloqueada y se muestra un anillo
+  // animado + numero (3,2,1) en el canvas. Al llegar a 0 el orbe queda
+  // grounded otra vez y aparece un breve flash "LISTO".
+  relaunchCooldown: 0,             // tiempo restante en segundos
+  relaunchCooldownStart: 3.0,      // duracion total
+  relaunchReadyFlash: 0,           // 1.0 cuando termina; decae a 0
+  relaunchPrevSec: -1,             // ultimo segundo emitido para sfx tick
+
   // Controladores del bucle asíncrono determinista de 60Hz fijos
   lastTime: 0,
   accumulator: 0,
@@ -243,6 +260,11 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+
+  // FPS CAP (120Hz) - mantiene una experiencia premium estable y eficiente
+  // en bateria. La fisica corre a paso fijo de 60Hz (this.dt) por separado.
+  targetFrameMs: 1000 / 120,
+  _lastFrameDraw: 0,
 
   audioCtx: null,
 
@@ -409,14 +431,14 @@ const G = {
   },
 
   skins: [
-    { id: 'default', name: 'Cian Estándar', price: 0, colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,' },
-    { id: 'neon-lime', name: 'Verde Matriz', price: 30, colorCore: '#39ff14', colorGlow: 'rgba(57,255,20,0.22)', colorTrail: 'rgba(57,255,20,' },
-    { id: 'hot-pink', name: 'Rosa Sakura', price: 60, colorCore: '#ff1493', colorGlow: 'rgba(255,20,147,0.22)', colorTrail: 'rgba(255,20,147,' },
-    { id: 'electric-blue', name: 'Rayo Eléctrico', price: 100, colorCore: '#0066ff', colorGlow: 'rgba(0,102,255,0.22)', colorTrail: 'rgba(0,102,255,' },
-    { id: 'vortex-edge', name: 'Vórtice Púrpura', price: 160, colorCore: '#9b59ff', colorGlow: 'rgba(155,89,255,0.22)', colorTrail: 'rgba(155,89,255,' },
-    { id: 'solar-flare', name: 'Fuego Solar', price: 250, colorCore: '#ffd700', colorGlow: 'rgba(255,215,0,0.22)', colorTrail: 'rgba(255,215,0,' },
-    { id: 'singularity', name: 'Singularidad Roja', price: 420, colorCore: '#ff0044', colorGlow: 'rgba(255,0,68,0.22)', colorTrail: 'rgba(255,0,68,' },
-    { id: 'aurora', name: 'Aurora Celestial', price: 650, colorCore: '#00ffaa', colorGlow: 'rgba(0,255,170,0.22)', colorTrail: 'rgba(0,255,170,' }
+    { id: 'default',       name: 'Cian Estándar',     price: 0,   colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,', colorAccent: '#bff8ff', accent2: '#ffffff' },
+    { id: 'neon-lime',     name: 'Verde Matriz',      price: 30,  colorCore: '#52ff5c', colorGlow: 'rgba(82,255,92,0.22)',   colorTrail: 'rgba(82,255,92,',   colorAccent: '#a3ffae', accent2: '#0a3a10' },
+    { id: 'hot-pink',      name: 'Rosa Sakura',       price: 60,  colorCore: '#ff5dbb', colorGlow: 'rgba(255,93,187,0.22)',  colorTrail: 'rgba(255,93,187,',  colorAccent: '#ffb8df', accent2: '#ffd1e9' },
+    { id: 'electric-blue', name: 'Rayo Eléctrico',    price: 100, colorCore: '#3aa0ff', colorGlow: 'rgba(58,160,255,0.22)',  colorTrail: 'rgba(58,160,255,',  colorAccent: '#a8d8ff', accent2: '#ffffff' },
+    { id: 'vortex-edge',   name: 'Vórtice Púrpura',   price: 160, colorCore: '#a872ff', colorGlow: 'rgba(168,114,255,0.22)', colorTrail: 'rgba(168,114,255,', colorAccent: '#d8b8ff', accent2: '#5e2bff' },
+    { id: 'solar-flare',   name: 'Fuego Solar',       price: 250, colorCore: '#ffc73a', colorGlow: 'rgba(255,199,58,0.22)',  colorTrail: 'rgba(255,199,58,',  colorAccent: '#ffefa3', accent2: '#ff7a00' },
+    { id: 'singularity',   name: 'Singularidad Roja', price: 420, colorCore: '#ff2d55', colorGlow: 'rgba(255,45,85,0.22)',   colorTrail: 'rgba(255,45,85,',   colorAccent: '#ff8aa4', accent2: '#ffffff' },
+    { id: 'aurora',        name: 'Aurora Celestial',  price: 650, colorCore: '#3affc7', colorGlow: 'rgba(58,255,199,0.22)',  colorTrail: 'rgba(58,255,199,',  colorAccent: '#a3ffe0', accent2: '#9d6cff' }
   ],
 
   getSkin: function() {
@@ -434,7 +456,7 @@ const G = {
       par: 2,
       spawn: { x: 0.10, y: 0.85 },
       goal: { x: 0.90, y: 0.15, r: 0.035 },
-      stars: [{ x: 0.30, y: 0.65 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.35 }],
+      stars: [{ x: 0.30, y: 0.65 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.35 }, { x: 0.18, y: 0.30 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -451,7 +473,7 @@ const G = {
       par: 4,
       spawn: { x: 0.50, y: 0.90 },
       goal: { x: 0.50, y: 0.10, r: 0.032 },
-      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.55 }],
+      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.55 }, { x: 0.30, y: 0.30 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -479,7 +501,7 @@ const G = {
       par: 3,
       spawn: { x: 0.50, y: 0.92 },
       goal: { x: 0.50, y: 0.08, r: 0.032 },
-      stars: [{ x: 0.50, y: 0.78 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.22 }],
+      stars: [{ x: 0.50, y: 0.78 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.22 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -501,7 +523,7 @@ const G = {
       par: 5,
       spawn: { x: 0.10, y: 0.10 },
       goal: { x: 0.90, y: 0.90, r: 0.030 },
-      stars: [{ x: 0.85, y: 0.30 }, { x: 0.15, y: 0.55 }, { x: 0.85, y: 0.78 }],
+      stars: [{ x: 0.85, y: 0.30 }, { x: 0.15, y: 0.55 }, { x: 0.85, y: 0.78 }, { x: 0.50, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -523,7 +545,7 @@ const G = {
       par: 5,
       spawn: { x: 0.10, y: 0.50 },
       goal: { x: 0.90, y: 0.50, r: 0.030 },
-      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.82 }],
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.82 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -547,7 +569,7 @@ const G = {
       par: 5,
       spawn: { x: 0.08, y: 0.92 },
       goal: { x: 0.92, y: 0.08, r: 0.028 },
-      stars: [{ x: 0.30, y: 0.72 }, { x: 0.55, y: 0.50 }, { x: 0.80, y: 0.28 }],
+      stars: [{ x: 0.30, y: 0.72 }, { x: 0.55, y: 0.50 }, { x: 0.80, y: 0.28 }, { x: 0.55, y: 0.65 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -577,7 +599,7 @@ const G = {
       par: 4,
       spawn: { x: 0.10, y: 0.20 },
       goal: { x: 0.90, y: 0.80, r: 0.030 },
-      stars: [{ x: 0.30, y: 0.50 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.85 }],
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.85 }, { x: 0.50, y: 0.20 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -598,7 +620,7 @@ const G = {
       par: 4,
       spawn: { x: 0.10, y: 0.50 },
       goal: { x: 0.90, y: 0.50, r: 0.028 },
-      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.78, y: 0.30 }],
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.78, y: 0.30 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -620,7 +642,7 @@ const G = {
       par: 4,
       spawn: { x: 0.10, y: 0.85 },
       goal: { x: 0.90, y: 0.15, r: 0.030 },
-      stars: [{ x: 0.32, y: 0.30 }, { x: 0.55, y: 0.55 }, { x: 0.80, y: 0.45 }],
+      stars: [{ x: 0.32, y: 0.30 }, { x: 0.55, y: 0.55 }, { x: 0.80, y: 0.45 }, { x: 0.50, y: 0.30 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -643,7 +665,7 @@ const G = {
       par: 5,
       spawn: { x: 0.50, y: 0.92 },
       goal: { x: 0.50, y: 0.08, r: 0.026 },
-      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.50 }],
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.20 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -666,7 +688,7 @@ const G = {
       par: 6,
       spawn: { x: 0.08, y: 0.50 },
       goal: { x: 0.92, y: 0.50, r: 0.026 },
-      stars: [{ x: 0.30, y: 0.35 }, { x: 0.50, y: 0.65 }, { x: 0.70, y: 0.35 }],
+      stars: [{ x: 0.30, y: 0.35 }, { x: 0.50, y: 0.65 }, { x: 0.70, y: 0.35 }, { x: 0.50, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -691,7 +713,7 @@ const G = {
       par: 6,
       spawn: { x: 0.10, y: 0.50 },
       goal: { x: 0.90, y: 0.50, r: 0.024 },
-      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.70, y: 0.50 }],
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.70, y: 0.50 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -715,7 +737,7 @@ const G = {
       par: 6,
       spawn: { x: 0.08, y: 0.92 },
       goal: { x: 0.92, y: 0.08, r: 0.026 },
-      stars: [{ x: 0.18, y: 0.20 }, { x: 0.55, y: 0.85 }, { x: 0.82, y: 0.85 }],
+      stars: [{ x: 0.18, y: 0.20 }, { x: 0.55, y: 0.85 }, { x: 0.82, y: 0.85 }, { x: 0.45, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -738,7 +760,7 @@ const G = {
       par: 6,
       spawn: { x: 0.10, y: 0.10 },
       goal: { x: 0.50, y: 0.50, r: 0.022 },
-      stars: [{ x: 0.20, y: 0.85 }, { x: 0.85, y: 0.85 }, { x: 0.85, y: 0.20 }],
+      stars: [{ x: 0.20, y: 0.85 }, { x: 0.85, y: 0.85 }, { x: 0.85, y: 0.20 }, { x: 0.50, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -761,7 +783,7 @@ const G = {
       par: 5,
       spawn: { x: 0.15, y: 0.85 },
       goal: { x: 0.85, y: 0.85, r: 0.026 },
-      stars: [{ x: 0.20, y: 0.30 }, { x: 0.50, y: 0.18 }, { x: 0.80, y: 0.30 }],
+      stars: [{ x: 0.20, y: 0.30 }, { x: 0.50, y: 0.18 }, { x: 0.80, y: 0.30 }, { x: 0.50, y: 0.55 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -782,7 +804,7 @@ const G = {
       par: 6,
       spawn: { x: 0.10, y: 0.50 },
       goal: { x: 0.90, y: 0.50, r: 0.024 },
-      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.50 }],
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.30 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -804,7 +826,7 @@ const G = {
       par: 7,
       spawn: { x: 0.50, y: 0.92 },
       goal: { x: 0.50, y: 0.08, r: 0.024 },
-      stars: [{ x: 0.18, y: 0.18 }, { x: 0.82, y: 0.18 }, { x: 0.50, y: 0.50 }],
+      stars: [{ x: 0.18, y: 0.18 }, { x: 0.82, y: 0.18 }, { x: 0.50, y: 0.50 }, { x: 0.30, y: 0.80 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -830,7 +852,7 @@ const G = {
       par: 7,
       spawn: { x: 0.10, y: 0.92 },
       goal: { x: 0.90, y: 0.08, r: 0.024 },
-      stars: [{ x: 0.30, y: 0.55 }, { x: 0.70, y: 0.45 }, { x: 0.50, y: 0.20 }],
+      stars: [{ x: 0.30, y: 0.55 }, { x: 0.70, y: 0.45 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.80 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -856,7 +878,7 @@ const G = {
       par: 7,
       spawn: { x: 0.10, y: 0.10 },
       goal: { x: 0.90, y: 0.90, r: 0.022 },
-      stars: [{ x: 0.18, y: 0.50 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.18 }],
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.18 }, { x: 0.50, y: 0.80 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -882,7 +904,7 @@ const G = {
       par: 7,
       spawn: { x: 0.08, y: 0.50 },
       goal: { x: 0.92, y: 0.50, r: 0.022 },
-      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.50, y: 0.50 }],
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.50, y: 0.50 }, { x: 0.20, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -906,7 +928,7 @@ const G = {
       par: 8,
       spawn: { x: 0.50, y: 0.92 },
       goal: { x: 0.50, y: 0.08, r: 0.020 },
-      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.82, y: 0.50 }],
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.65 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -932,7 +954,7 @@ const G = {
       par: 8,
       spawn: { x: 0.10, y: 0.10 },
       goal: { x: 0.90, y: 0.90, r: 0.022 },
-      stars: [{ x: 0.85, y: 0.15 }, { x: 0.50, y: 0.50 }, { x: 0.15, y: 0.85 }],
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.50, y: 0.50 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.30 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -959,7 +981,7 @@ const G = {
       par: 8,
       spawn: { x: 0.50, y: 0.92 },
       goal: { x: 0.50, y: 0.08, r: 0.020 },
-      stars: [{ x: 0.15, y: 0.50 }, { x: 0.85, y: 0.50 }, { x: 0.50, y: 0.20 }],
+      stars: [{ x: 0.15, y: 0.50 }, { x: 0.85, y: 0.50 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.80 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -987,7 +1009,7 @@ const G = {
       par: 8,
       spawn: { x: 0.08, y: 0.50 },
       goal: { x: 0.92, y: 0.50, r: 0.020 },
-      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.30, y: 0.50 }],
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.30, y: 0.50 }, { x: 0.70, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1018,7 +1040,7 @@ const G = {
       par: 8,
       spawn: { x: 0.10, y: 0.92 },
       goal: { x: 0.90, y: 0.08, r: 0.020 },
-      stars: [{ x: 0.30, y: 0.30 }, { x: 0.70, y: 0.70 }, { x: 0.50, y: 0.30 }],
+      stars: [{ x: 0.30, y: 0.30 }, { x: 0.70, y: 0.70 }, { x: 0.50, y: 0.30 }, { x: 0.30, y: 0.70 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1046,7 +1068,7 @@ const G = {
       par: 9,
       spawn: { x: 0.10, y: 0.10 },
       goal: { x: 0.90, y: 0.90, r: 0.020 },
-      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.20 }],
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1074,7 +1096,7 @@ const G = {
       par: 9,
       spawn: { x: 0.08, y: 0.92 },
       goal: { x: 0.92, y: 0.08, r: 0.020 },
-      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.40 }, { x: 0.82, y: 0.55 }],
+      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.40 }, { x: 0.82, y: 0.55 }, { x: 0.50, y: 0.20 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1103,7 +1125,7 @@ const G = {
       par: 10,
       spawn: { x: 0.15, y: 0.15 },
       goal: { x: 0.85, y: 0.85, r: 0.020 },
-      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.50 }],
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.50 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1131,7 +1153,7 @@ const G = {
       par: 10,
       spawn: { x: 0.10, y: 0.50 },
       goal: { x: 0.90, y: 0.50, r: 0.018 },
-      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.70, y: 0.50 }],
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.70 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1161,7 +1183,7 @@ const G = {
       par: 12,
       spawn: { x: 0.10, y: 0.92 },
       goal: { x: 0.90, y: 0.08, r: 0.018 },
-      stars: [{ x: 0.50, y: 0.20 }, { x: 0.50, y: 0.40 }, { x: 0.50, y: 0.80 }],
+      stars: [{ x: 0.50, y: 0.20 }, { x: 0.50, y: 0.40 }, { x: 0.50, y: 0.80 }, { x: 0.30, y: 0.50 }],
       walls: [
         { x: 0, y: 0, w: 1, h: 0.025 },
         { x: 0, y: 0.975, w: 1, h: 0.025 },
@@ -1693,7 +1715,7 @@ const G = {
       card.className = 'level-card' + (unlocked ? '' : ' locked');
       var best = this.bestScores[i];
       var starHtml = '';
-      for (var j = 0; j < 3; j++) {
+      for (var j = 0; j < 4; j++) {
         if (unlocked && j < best) {
           starHtml += '<span style="color:#ffd84d">&#9679;</span>';
         } else {
@@ -1739,8 +1761,10 @@ const G = {
 
       var preview = document.createElement('div');
       preview.className = 'skin-preview';
-      preview.style.background = 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.65))';
+      preview.style.background = 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.98) 0%, ' + (skin.colorAccent || '#ffffff') + ' 18%, ' + skin.colorCore + ' 55%, rgba(0,0,0,0.85) 100%)';
+      preview.style.boxShadow = '0 0 18px ' + skin.colorCore + ', inset -6px -6px 14px rgba(0,0,0,0.45), inset 4px 4px 10px ' + (skin.colorAccent || skin.colorCore);
       preview.style.setProperty('--glow-color', skin.colorCore);
+      preview.style.setProperty('--accent-color', skin.accent2 || skin.colorAccent || skin.colorCore);
       card.appendChild(preview);
 
       var name = document.createElement('div');
@@ -1809,6 +1833,69 @@ const G = {
     }
   },
 
+  // ====================== GENERADOR DE PINCHOS ============================
+  // Recorre las paredes interiores (saltando los 4 bordes que abren la lista)
+  // y crea franjas de pinchos sobre el lado largo de cada pared. Devuelve un
+  // arreglo de objetos { x, y, w, h, side, count, toothW, toothH } donde
+  // x,y,w,h definen el rectangulo AABB de muerte y count/toothW/toothH se
+  // usan para dibujar los dientes triangulares. Nivel 1 (idx 0) no recibe
+  // pinchos para introducir la mecanica con suavidad.
+  generateSpikes: function(idx, minDim) {
+    var spikes = [];
+    if (idx < 1) return spikes;
+
+    var toothH = minDim * 0.018;          // alto del diente
+    var toothW = Math.max(10, minDim * 0.014); // ancho de cada diente
+    var BORDER_WALL_COUNT = 4;            // las primeras 4 paredes son los bordes
+
+    for (var wi = BORDER_WALL_COUNT; wi < this.walls.length; wi++) {
+      var wall = this.walls[wi];
+      var isHorizontal = wall.w >= wall.h * 1.6;
+      var isVertical   = wall.h >= wall.w * 1.6;
+
+      if (isHorizontal) {
+        // Pinchos en el lado superior cuando la pared esta en la mitad
+        // inferior del nivel; sino, pinchos en el lado inferior (siempre
+        // mirando hacia donde el orbe suele venir desde el centro).
+        var topSide = (wall.y + wall.h * 0.5) > this.vH * 0.5;
+        var n = Math.max(2, Math.floor(wall.w / toothW));
+        var stripW = n * (wall.w / n);
+        if (topSide) {
+          spikes.push({
+            x: wall.x, y: wall.y - toothH,
+            w: stripW, h: toothH,
+            side: 'top', count: n, toothW: wall.w / n, toothH: toothH
+          });
+        } else {
+          spikes.push({
+            x: wall.x, y: wall.y + wall.h,
+            w: stripW, h: toothH,
+            side: 'bottom', count: n, toothW: wall.w / n, toothH: toothH
+          });
+        }
+      } else if (isVertical) {
+        // Para paredes verticales, alternamos lado segun indice para variar
+        var leftSide = (wi % 2 === 0);
+        var n2 = Math.max(2, Math.floor(wall.h / toothW));
+        var stripH = n2 * (wall.h / n2);
+        if (leftSide) {
+          spikes.push({
+            x: wall.x - toothH, y: wall.y,
+            w: toothH, h: stripH,
+            side: 'left', count: n2, toothW: wall.h / n2, toothH: toothH
+          });
+        } else {
+          spikes.push({
+            x: wall.x + wall.w, y: wall.y,
+            w: toothH, h: stripH,
+            side: 'right', count: n2, toothW: wall.h / n2, toothH: toothH
+          });
+        }
+      }
+    }
+    return spikes;
+  },
+
   startLevel: function(idx) {
     this.initAudio();
     // Asegura que la musica del nivel anterior queda detenida antes de
@@ -1820,7 +1907,10 @@ const G = {
     this.trail = [];
     this.particles = [];
     this.confetti = [];
-    this.bursts = []; 
+    this.bursts = [];
+    this.relaunchCooldown = 0;
+    this.relaunchReadyFlash = 0;
+    this.relaunchPrevSec = -1;
 
     var lv = this.levels[idx];
     var minDim = Math.min(this.vW, this.vH);
@@ -1861,6 +1951,12 @@ const G = {
       r: lv.goal.r * minDim,
       pulse: 0
     };
+
+    // ====================== PINCHOS (SPIKES) ========================
+    // A partir del nivel 2 (idx >= 1) generamos tiras de pinchos sobre
+    // las paredes interiores (no en los 4 bordes). Tocar la tira mata el
+    // orbe instantaneamente. Las primeras 4 paredes son siempre los bordes.
+    this.spikes = this.generateSpikes(idx, minDim);
 
     this.aiming = false;
     this.updateHUD();
@@ -2086,7 +2182,7 @@ const G = {
     document.getElementById('hudLevel').textContent = (this.currentLevel + 1) + '. ' + lv.name;
     document.getElementById('hudShots').textContent = 'DISPAROS: ' + this.shots + ' / PAR ' + lv.par;
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       if (i < this.starsCollected) {
         starHtml += '<span style="color:#ffd84d">&#9679;</span> ';
       } else {
@@ -2121,7 +2217,7 @@ const G = {
     this.sfx.victory();
 
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       if (i < this.starsCollected) {
         starHtml += '<span style="color:#ffd84d;font-size:38px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
       } else {
@@ -2163,6 +2259,8 @@ const G = {
   die: function() {
     if (!this.orb || !this.orb.alive) return;
     this.orb.alive = false;
+    this.relaunchCooldown = 0;
+    this.relaunchReadyFlash = 0;
     this.sfx.death();
 
     this.screenShake = 15;
@@ -2290,6 +2388,19 @@ const G = {
       }
     }
 
+    // ============== COLISION CON PINCHOS (instakill) ==============
+    // AABB simple: si el orbe entra en la franja de la tira, muere.
+    // El orbe se trata como su circulo inscrito en el rect; usamos AABB
+    // expandido por el radio para una deteccion redondeada y consistente.
+    for (i = 0; i < this.spikes.length; i++) {
+      var sp = this.spikes[i];
+      if (orb.x + orb.r > sp.x && orb.x - orb.r < sp.x + sp.w &&
+          orb.y + orb.r > sp.y && orb.y - orb.r < sp.y + sp.h) {
+        this.die();
+        return;
+      }
+    }
+
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
@@ -2324,13 +2435,22 @@ const G = {
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
-      orb.grounded = true;
+      if (orb.launched) {
+        // Acaba de pararse tras un lanzamiento: arrancar cooldown 3s.
+        // Mantenemos grounded en false hasta que el contador termine.
+        this.relaunchCooldown = this.relaunchCooldownStart;
+        this.relaunchPrevSec = -1;
+        orb.grounded = false;
+      } else if (this.relaunchCooldown <= 0) {
+        // Sin lanzamiento previo (estado inicial) o cooldown ya terminado
+        orb.grounded = true;
+      }
       orb.launched = false;
     }
 
     if (speed > 0.4) {
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      if (this.trail.length > 16) this.trail.shift(); // Estela mas larga para fuego rico
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -2351,20 +2471,34 @@ const G = {
     }
     this.bursts = activeBursts;
 
-    // Actualizar partículas de estallidos
+    // Actualizar partículas de estallidos, brasas y humo
     var activeParticles = [];
     for (i = 0; i < this.particles.length; i++) {
       var p = this.particles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.07;
-      p.vx *= 0.98;
-      p.life -= 0.025;
+      if (p.ember) {
+        // Brasas: gravedad negativa (suben), friccion del aire mayor
+        p.vy -= 0.08;
+        p.vx *= 0.94;
+        p.life -= 0.030;
+      } else if (p.smoke) {
+        // Humo: sube despacio y se expande, friccion alta
+        p.vy -= 0.04;
+        p.vx *= 0.96;
+        p.life -= 0.018;
+        p.size *= 1.012; // expansion suave
+      } else {
+        // Comportamiento original (chispas, impactos, etc.)
+        p.vy += 0.07;
+        p.vx *= 0.98;
+        p.life -= 0.025;
+      }
       if (p.life > 0) activeParticles.push(p);
     }
-    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (120 ítems activos)
-    if (activeParticles.length > 120) {
-      activeParticles = activeParticles.slice(-120);
+    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (180 con brasas)
+    if (activeParticles.length > 180) {
+      activeParticles = activeParticles.slice(-180);
     }
     this.particles = activeParticles;
 
@@ -2795,6 +2929,106 @@ const G = {
     // 4. PAREDES (estilo segun la dimension actual: tech/organic/lava)
     this.renderWorldWalls(ctx, theme);
 
+    // 4b. PINCHOS (DIENTES TRIANGULARES METALICOS QUE MATAN AL TOCAR)
+    if (this.spikes && this.spikes.length > 0) {
+      var spikePulse = 0.55 + Math.sin(Date.now() * 0.005) * 0.18;
+      for (i = 0; i < this.spikes.length; i++) {
+        var sp = this.spikes[i];
+
+        // Halo rojo difuso de advertencia (muy sutil)
+        ctx.fillStyle = 'rgba(255,57,57,0.10)';
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+
+        ctx.save();
+        // Sombra base (filo metalico oscuro)
+        ctx.fillStyle = '#1a0204';
+        // Brillo intermedio
+        var midColor = '#7a0a18';
+        // Tono caliente en la punta
+        var hotColor = 'rgba(255,90,90,' + spikePulse + ')';
+
+        // Dibujar dientes uno a uno con gradiente vertical fakeado en 3 capas
+        for (var sti = 0; sti < sp.count; sti++) {
+          var ax, ay, bx, by, cx, cy;
+          if (sp.side === 'top') {
+            ax = sp.x + sti * sp.toothW;
+            ay = sp.y + sp.toothH;
+            bx = sp.x + (sti + 1) * sp.toothW;
+            by = sp.y + sp.toothH;
+            cx = sp.x + (sti + 0.5) * sp.toothW;
+            cy = sp.y;
+          } else if (sp.side === 'bottom') {
+            ax = sp.x + sti * sp.toothW;
+            ay = sp.y;
+            bx = sp.x + (sti + 1) * sp.toothW;
+            by = sp.y;
+            cx = sp.x + (sti + 0.5) * sp.toothW;
+            cy = sp.y + sp.toothH;
+          } else if (sp.side === 'left') {
+            ax = sp.x + sp.w; ay = sp.y + sti * sp.toothW;
+            bx = sp.x + sp.w; by = sp.y + (sti + 1) * sp.toothW;
+            cx = sp.x;        cy = sp.y + (sti + 0.5) * sp.toothW;
+          } else { // right
+            ax = sp.x; ay = sp.y + sti * sp.toothW;
+            bx = sp.x; by = sp.y + (sti + 1) * sp.toothW;
+            cx = sp.x + sp.w; cy = sp.y + (sti + 0.5) * sp.toothW;
+          }
+
+          // Triangulo metalico base
+          ctx.fillStyle = '#2b0608';
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Capa intermedia rojo oscuro (mas estrecha hacia la punta)
+          ctx.fillStyle = midColor;
+          ctx.beginPath();
+          var mAx = ax + (cx - ax) * 0.18;
+          var mAy = ay + (cy - ay) * 0.18;
+          var mBx = bx + (cx - bx) * 0.18;
+          var mBy = by + (cy - by) * 0.18;
+          ctx.moveTo(mAx, mAy);
+          ctx.lineTo(mBx, mBy);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Punta caliente (pulsante)
+          ctx.fillStyle = hotColor;
+          ctx.beginPath();
+          var hAx = ax + (cx - ax) * 0.65;
+          var hAy = ay + (cy - ay) * 0.65;
+          var hBx = bx + (cx - bx) * 0.65;
+          var hBy = by + (cy - by) * 0.65;
+          ctx.moveTo(hAx, hAy);
+          ctx.lineTo(hBx, hBy);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Reflejo blanco al filo
+          ctx.strokeStyle = 'rgba(255,200,200,' + (0.55 * spikePulse) + ')';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(ax + (cx - ax) * 0.35, ay + (cy - ay) * 0.35);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+        }
+
+        // Linea base solida que une la tira de pinchos a la pared
+        ctx.fillStyle = '#3a0810';
+        if (sp.side === 'top')         ctx.fillRect(sp.x, sp.y + sp.toothH - 1, sp.w, 1.5);
+        else if (sp.side === 'bottom') ctx.fillRect(sp.x, sp.y - 0.5, sp.w, 1.5);
+        else if (sp.side === 'left')   ctx.fillRect(sp.x + sp.w - 1, sp.y, 1.5, sp.h);
+        else                           ctx.fillRect(sp.x - 0.5, sp.y, 1.5, sp.h);
+
+        ctx.restore();
+      }
+    }
+
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
     for (i = 0; i < this.blackHoles.length; i++) {
       var bh = this.blackHoles[i];
@@ -2986,58 +3220,124 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE FUEGO MULTICAPA (RASTRO DE LLAMAS, BRASAS Y HUMO PROGRESIVO)
+    // Capas: humo (gris semi-transparente, exterior) -> llama externa rojo
+    // oscuro -> naranja -> amarillo -> blanco incandescente. Tinte de skin
+    // sutil en el halo. Brasas: particulas brillantes que ascienden y se
+    // apagan. Humo: particulas grises lentas en la cola. Render orden:
+    // primero humo (source-over), luego llamas (lighter para que sumen).
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var nowFire = Date.now();
 
+      // ----- 9a. CAPA HUMO (cola gris suave por debajo de las llamas) -----
+      ctx.globalCompositeOperation = 'source-over';
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
+        var st0 = this.trail[i - 1];
+        var st1 = this.trail[i];
+        var wv = Math.sin(i * 0.6 + nowFire * 0.018) * 1.8;
+        var sxc = (st1.x + st0.x) / 2;
+        var syc = (st1.y + st0.y) / 2 + wv;
+        ctx.quadraticCurveTo(st0.x, st0.y, sxc, syc);
       }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.strokeStyle = 'rgba(40,30,28,0.22)';
+      ctx.lineWidth = baseR * 2.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
-      }
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
+      // ----- 9b. LLAMAS (capas superpuestas con composite 'lighter') -----
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Construye el path con flicker alterno por punto para sensacion organica
+      var buildFlamePath = function(jitter) {
+        ctx.beginPath();
+        ctx.moveTo(G.trail[0].x, G.trail[0].y);
+        for (var fi = 1; fi < G.trail.length; fi++) {
+          var ft0 = G.trail[fi - 1];
+          var ft1 = G.trail[fi];
+          var w = Math.sin(fi * 0.85 + nowFire * 0.030) * jitter;
+          var fxc = (ft1.x + ft0.x) / 2;
+          var fyc = (ft1.y + ft0.y) / 2 + w;
+          ctx.quadraticCurveTo(ft0.x, ft0.y, fxc, fyc);
+        }
+      };
+
+      // 1) Halo de skin tenue (deja que la firma de la skin se note)
+      buildFlamePath(3.4);
+      ctx.strokeStyle = skin.colorGlow.replace('0.22', '0.18');
+      ctx.lineWidth = baseR * 2.6;
       ctx.stroke();
 
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
-          this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
-            color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
-          });
-        }
-      }
+      // 2) Llama externa: rojo profundo
+      buildFlamePath(2.9);
+      ctx.strokeStyle = 'rgba(180,30,8,0.55)';
+      ctx.lineWidth = baseR * 2.0;
+      ctx.stroke();
+
+      // 3) Llama media: naranja vibrante
+      buildFlamePath(2.2);
+      ctx.strokeStyle = 'rgba(255,120,30,0.78)';
+      ctx.lineWidth = baseR * 1.4;
+      ctx.stroke();
+
+      // 4) Llama interna: amarillo brillante
+      buildFlamePath(1.5);
+      ctx.strokeStyle = 'rgba(255,210,90,0.92)';
+      ctx.lineWidth = baseR * 0.85;
+      ctx.stroke();
+
+      // 5) Nucleo incandescente: blanco-amarillo (la "vena" de la llama)
+      buildFlamePath(0.7);
+      ctx.strokeStyle = 'rgba(255,250,225,0.95)';
+      ctx.lineWidth = baseR * 0.42;
+      ctx.stroke();
 
       ctx.restore();
+
+      // ----- 9c. BRASAS Y HUMO (particulas) -----
+      // Brasas: chispas calientes que ascienden y se enfrian.
+      // Humo: particulas grises mas lentas y oscuras al final del rastro.
+      if (speed > 1) {
+        for (i = 0; i < this.trail.length; i += 1) {
+          var tr = this.trail[i];
+          // Brasas (mas frecuentes en puntos recientes/calientes)
+          if (Math.random() < 0.30 * tr.life) {
+            var emberHue = Math.random();
+            // Mezcla amarillo/naranja/rojo
+            var emberCol;
+            if (emberHue > 0.7)      emberCol = 'rgba(255,250,210,';
+            else if (emberHue > 0.35) emberCol = 'rgba(255,170,40,';
+            else                      emberCol = 'rgba(255,80,20,';
+            this.particles.push({
+              x: tr.x + (Math.random() - 0.5) * baseR * 0.7,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.7,
+              vx: (Math.random() - 0.5) * 2.2,
+              vy: (Math.random() - 0.8) * 2.4, // tendencia a subir
+              life: 0.6 + Math.random() * 0.4,
+              color: emberCol + (0.85 + Math.random() * 0.15) + ')',
+              size: Math.random() * 2.4 + 1.0,
+              ember: true
+            });
+          }
+          // Humo solo en la cola (puntos viejos)
+          if (i < this.trail.length * 0.3 && Math.random() < 0.18) {
+            this.particles.push({
+              x: tr.x + (Math.random() - 0.5) * baseR * 1.1,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.9,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: -0.3 - Math.random() * 0.5,
+              life: 0.55 + Math.random() * 0.3,
+              color: 'rgba(75,68,68,' + (0.35 + Math.random() * 0.18) + ')',
+              size: Math.random() * 3 + 1.5,
+              smoke: true
+            });
+          }
+        }
+      }
     }
 
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
@@ -3154,69 +3454,260 @@ const G = {
         ctx.rotate(-this.orb.recoilAngle);
       }
 
-      // Efectos singulares en vivo de las Skins
-      if (skin.id === 'electric-blue') {
-        ctx.strokeStyle = 'rgba(125,249,255,0.75)';
-        ctx.lineWidth = 1.2;
+      // ====================================================================
+      // ACCESORIOS POR SKIN (capa "atras" del orbe: orbita, particulas...)
+      // Se dibujan ANTES del cuerpo del orbe para que queden por detras.
+      // ====================================================================
+      var nowMs = Date.now();
+      var tSlow = nowMs * 0.001;
+      var tFast = nowMs * 0.005;
+
+      if (skin.id === 'default') {
+        // Halo concentrico cian con dos anillos finos rotando + 4 satelites
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125,249,255,0.55)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.55, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(191,248,255,0.32)';
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.85, 0, Math.PI * 2); ctx.stroke();
+        // 4 satelites pequenos orbitando
+        ctx.fillStyle = '#bff8ff';
+        for (var sd = 0; sd < 4; sd++) {
+          var sda = sd * Math.PI * 0.5 + tFast * 0.4;
+          var sdx = Math.cos(sda) * or * 1.55;
+          var sdy = Math.sin(sda) * or * 1.55;
+          ctx.beginPath(); ctx.arc(sdx, sdy, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'neon-lime') {
+        // Lluvia de codigo Matrix + escaner horizontal + anillo digital
+        ctx.save();
+        // Anillo digital con segmentos
+        ctx.strokeStyle = 'rgba(82,255,92,0.55)';
+        ctx.lineWidth = 1.4;
+        var segN = 12;
+        for (var sg = 0; sg < segN; sg++) {
+          var sga = (sg / segN) * Math.PI * 2 + tSlow * 0.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, or * 1.45, sga, sga + 0.22);
+          ctx.stroke();
+        }
+        // Particulas tipo "codigo" cayendo
+        ctx.fillStyle = 'rgba(163,255,174,0.85)';
+        for (var mc = 0; mc < 5; mc++) {
+          var mca = (mc / 5) * Math.PI * 2 + tSlow * 1.2;
+          var mcr = or * 1.7;
+          var mcx = Math.cos(mca) * mcr;
+          var mcy = Math.sin(mca) * mcr;
+          ctx.fillRect(mcx - 0.8, mcy - 2.5, 1.6, 5);
+        }
+        // Linea de escaneo verde
+        var scanY = Math.sin(tSlow * 1.8) * or * 0.6;
+        ctx.strokeStyle = 'rgba(82,255,92,0.55)';
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        var ptsCount = 3;
-        var tAngle = Math.random() * Math.PI * 2;
-        var targetDist = or * 1.5;
-        for (var pIdx = 1; pIdx <= ptsCount; pIdx++) {
-          var stepDist = (targetDist / ptsCount) * pIdx;
-          var dev = (Math.random() - 0.5) * 6;
-          var px = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
-          var py = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
-          ctx.lineTo(px, py);
+        ctx.moveTo(-or * 0.95, scanY);
+        ctx.lineTo(or * 0.95, scanY);
+        ctx.stroke();
+        ctx.restore();
+      }
+      else if (skin.id === 'hot-pink') {
+        // 5 petalos sakura orbitando + brillo perlado pulsante
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,184,223,0.45)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.5, 0, Math.PI * 2); ctx.stroke();
+        // Petalos (forma de gota)
+        for (var pp = 0; pp < 5; pp++) {
+          var ppa = (pp / 5) * Math.PI * 2 + tSlow * 0.5;
+          var ppx = Math.cos(ppa) * or * 1.55;
+          var ppy = Math.sin(ppa) * or * 1.55;
+          ctx.save();
+          ctx.translate(ppx, ppy);
+          ctx.rotate(ppa + Math.PI / 2);
+          ctx.fillStyle = 'rgba(255,209,233,0.95)';
+          ctx.beginPath();
+          ctx.moveTo(0, -3.5);
+          ctx.bezierCurveTo(2.6, -3, 3.6, 1.4, 0, 4.5);
+          ctx.bezierCurveTo(-3.6, 1.4, -2.6, -3, 0, -3.5);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,93,187,0.65)';
+          ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Pulse perlado central
+        var pPulse = 0.6 + Math.sin(tSlow * 2.4) * 0.35;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.18 * pPulse) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.18, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      else if (skin.id === 'electric-blue') {
+        // Anillo eléctrico + 3 rayos vibrantes + corona de chispas
+        ctx.save();
+        // Anillo conductor azul
+        ctx.strokeStyle = 'rgba(58,160,255,0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.45, 0, Math.PI * 2); ctx.stroke();
+        // 3 rayos zigzag radiales
+        ctx.strokeStyle = 'rgba(168,216,255,0.95)';
+        ctx.lineWidth = 1.3;
+        ctx.lineCap = 'round';
+        for (var bb = 0; bb < 3; bb++) {
+          var bbA = (bb / 3) * Math.PI * 2 + Math.random() * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          var sd2 = 3;
+          for (var bp = 1; bp <= sd2; bp++) {
+            var bpr = (or * 1.6 / sd2) * bp;
+            var bdev = (Math.random() - 0.5) * 5;
+            var bx2 = Math.cos(bbA) * bpr + Math.sin(bbA) * bdev;
+            var by2 = Math.sin(bbA) * bpr - Math.cos(bbA) * bdev;
+            ctx.lineTo(bx2, by2);
+          }
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        // Corona de chispas blancas brillantes
+        ctx.fillStyle = '#ffffff';
+        for (var sp2 = 0; sp2 < 6; sp2++) {
+          var sp2a = (sp2 / 6) * Math.PI * 2 + tFast * 0.7;
+          var sp2x = Math.cos(sp2a) * or * 1.7;
+          var sp2y = Math.sin(sp2a) * or * 1.7;
+          ctx.beginPath(); ctx.arc(sp2x, sp2y, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'vortex-edge') {
+        // Vortice: 3 lunas violetas en orbitas distintas + espiral central
+        ctx.save();
+        // Espiral interior gris-violeta
+        ctx.strokeStyle = 'rgba(168,114,255,0.40)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        for (var sv = 0; sv < 22; sv++) {
+          var svT = sv / 22;
+          var svR = or * (0.55 + svT * 0.95);
+          var svA = svT * Math.PI * 5 + tFast * 0.6;
+          var svX = Math.cos(svA) * svR;
+          var svY = Math.sin(svA) * svR;
+          if (sv === 0) ctx.moveTo(svX, svY); else ctx.lineTo(svX, svY);
         }
         ctx.stroke();
-      } 
-      else if (skin.id === 'vortex-edge') {
-        var orbitAngle = Date.now() * 0.005;
-        var rOrbit = or * 1.45;
-        var mx = Math.cos(orbitAngle) * rOrbit;
-        var my = Math.sin(orbitAngle) * rOrbit;
-        ctx.fillStyle = '#0a0014';
-        ctx.strokeStyle = '#9b59ff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } 
-      else if (skin.id === 'solar-flare') {
-        var flareCount = 10;
-        ctx.fillStyle = 'rgba(255,120,0,0.45)';
-        ctx.beginPath();
-        for (var f = 0; f < flareCount; f++) {
-          var fAngle = (f / flareCount) * Math.PI * 2 + Date.now() * 0.003;
-          var flareLen = or * (1.1 + Math.sin(Date.now() * 0.01 + f) * 0.2);
-          var fx = Math.cos(fAngle) * flareLen;
-          var fy = Math.sin(fAngle) * flareLen;
-          if (f === 0) ctx.moveTo(fx, fy);
-          else ctx.lineTo(fx, fy);
+        // 3 lunas con tamaños diferentes
+        var moons = [
+          { r: or * 1.40, a: tFast * 0.9,        size: 4.5, color: '#d8b8ff' },
+          { r: or * 1.65, a: -tFast * 0.6 + 1.2, size: 3.0, color: '#a872ff' },
+          { r: or * 1.85, a: tFast * 0.4 + 2.4,  size: 2.2, color: '#5e2bff' }
+        ];
+        for (var mm = 0; mm < moons.length; mm++) {
+          var mmM = moons[mm];
+          var mmx = Math.cos(mmM.a) * mmM.r;
+          var mmy = Math.sin(mmM.a) * mmM.r;
+          ctx.fillStyle = '#0a0014';
+          ctx.beginPath(); ctx.arc(mmx, mmy, mmM.size, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = mmM.color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(mmx, mmy, mmM.size, 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.closePath();
-        ctx.fill();
-      } 
+        ctx.restore();
+      }
+      else if (skin.id === 'solar-flare') {
+        // Corona solar con 12 rayos pulsantes + halo dorado + 3 erupciones
+        ctx.save();
+        // Halo dorado exterior pulsante
+        var sPulse = 0.55 + Math.sin(tSlow * 2.2) * 0.28;
+        ctx.fillStyle = 'rgba(255,154,40,' + (0.12 * sPulse) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, or * 2.2, 0, Math.PI * 2); ctx.fill();
+        // 12 rayos solares
+        ctx.fillStyle = 'rgba(255,199,58,0.72)';
+        for (var sr2 = 0; sr2 < 12; sr2++) {
+          var sa = (sr2 / 12) * Math.PI * 2 + tFast * 0.3;
+          var slen = or * (1.45 + Math.sin(tSlow * 3 + sr2) * 0.18);
+          ctx.save();
+          ctx.rotate(sa);
+          ctx.beginPath();
+          ctx.moveTo(or * 1.05, -2.0);
+          ctx.lineTo(slen, 0);
+          ctx.lineTo(or * 1.05, 2.0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        // Erupciones cortas amarillas
+        ctx.fillStyle = 'rgba(255,239,163,0.95)';
+        for (var er = 0; er < 3; er++) {
+          var erA = (er / 3) * Math.PI * 2 + tSlow * 0.7;
+          var erx = Math.cos(erA) * or * 1.25;
+          var ery = Math.sin(erA) * or * 1.25;
+          ctx.beginPath(); ctx.arc(erx, ery, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
       else if (skin.id === 'singularity') {
+        // Aberracion cromatica + 2 anillos de gravedad concentricos
         if (speed > 1) {
-          ctx.fillStyle = 'rgba(255,0,50,0.2)';
+          ctx.fillStyle = 'rgba(255,45,85,0.22)';
           ctx.beginPath();
           ctx.arc(-this.orb.vx * 0.9, -this.orb.vy * 0.9, or, 0, Math.PI * 2);
           ctx.fill();
-
-          ctx.fillStyle = 'rgba(0,100,255,0.2)';
+          ctx.fillStyle = 'rgba(45,150,255,0.22)';
           ctx.beginPath();
           ctx.arc(this.orb.vx * 0.9, this.orb.vy * 0.9, or, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        this.orb.shockwave += 0.05;
+        this.orb.shockwave = (this.orb.shockwave || 0) + 0.04;
         if (this.orb.shockwave > 1) this.orb.shockwave = 0;
-        ctx.strokeStyle = 'rgba(255,0,68,' + (0.85 - this.orb.shockwave) + ')';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.save();
+        // 2 anillos de gravedad expandiendose con desfase
+        var sw1 = this.orb.shockwave;
+        var sw2 = (sw1 + 0.5) % 1;
+        ctx.strokeStyle = 'rgba(255,45,85,' + (0.85 - sw1) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, or * (1 + sw1 * 1.3), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,138,164,' + (0.55 - sw2 * 0.55) + ')';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * (1 + sw2 * 1.3), 0, Math.PI * 2); ctx.stroke();
+        // 4 puntos de "materia oscura" orbitando
+        ctx.fillStyle = '#ff8aa4';
+        for (var dm = 0; dm < 4; dm++) {
+          var dmA = dm * Math.PI * 0.5 + tFast * 0.55;
+          var dmR = or * 1.4;
+          var dmx = Math.cos(dmA) * dmR;
+          var dmy = Math.sin(dmA) * dmR;
+          ctx.beginPath(); ctx.arc(dmx, dmy, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'aurora') {
+        // Cintas de aurora boreal multicolor + estrellas titilantes
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        var bands = [
+          { color: 'rgba(58,255,199,0.65)',  r: or * 1.50, p: 0     },
+          { color: 'rgba(157,108,255,0.55)', r: or * 1.65, p: 1.05  },
+          { color: 'rgba(125,249,255,0.55)', r: or * 1.80, p: 2.10  }
+        ];
+        for (var ba = 0; ba < bands.length; ba++) {
+          var bd = bands[ba];
+          ctx.strokeStyle = bd.color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          var sectStart = bd.p + tSlow * 0.5;
+          ctx.arc(0, 0, bd.r, sectStart, sectStart + Math.PI * 1.2);
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        // Estrellas titilantes
+        ctx.fillStyle = '#ffffff';
+        for (var st = 0; st < 5; st++) {
+          var sta = (st / 5) * Math.PI * 2 + tSlow * 0.3;
+          var stx = Math.cos(sta) * or * 1.95;
+          var sty = Math.sin(sta) * or * 1.95;
+          var stsize = 0.8 + Math.abs(Math.sin(tSlow * 3 + st)) * 1.5;
+          ctx.beginPath(); ctx.arc(stx, sty, stsize, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
 
       // Brillo concéntrico de Orbe (reemplaza radial gradients)
@@ -3274,6 +3765,110 @@ const G = {
       ctx.beginPath(); ctx.arc(-or * 0.12, -or * 0.12, or * 0.08, 0, Math.PI * 2); ctx.fill();
 
       ctx.restore();
+    }
+
+    // 11b. CONTADOR BONITO DE RECARGA (3,2,1) ALREDEDOR DEL ORBE
+    // Aparece tras un lanzamiento cuando el orbe se detiene. Bloquea el
+    // siguiente disparo durante 3s con un anillo radial que se vacia, un
+    // numero que pulsa y una etiqueta sutil. Al terminar emite un flash
+    // verde "LISTO" que se desvanece.
+    if (this.orb && this.orb.alive && (this.relaunchCooldown > 0 || this.relaunchReadyFlash > 0)) {
+      var cdOx = this.orb.x;
+      var cdOy = this.orb.y;
+      var cdR  = this.orb.r;
+
+      if (this.relaunchCooldown > 0) {
+        var cdProgress = this.relaunchCooldown / this.relaunchCooldownStart; // 1 -> 0
+        var cdSec = Math.max(1, Math.ceil(this.relaunchCooldown));
+        var cdSubFrac = this.relaunchCooldown - Math.floor(this.relaunchCooldown);
+        // "Pop" del numero: justo despues de que cambia el segundo, fade-in
+        var popPhase = 1.0 - cdSubFrac; // 0 al cambiar -> 1 al final del seg
+        var popScale = 1.0 + Math.max(0, 0.35 - popPhase * 0.35);
+        var popAlpha = Math.min(1, popPhase * 1.6);
+        var nowPulse = Math.sin(Date.now() * 0.012);
+
+        ctx.save();
+        // Halo radial muy suave alrededor del orbe (advertencia)
+        ctx.fillStyle = 'rgba(125,249,255,' + (0.06 + 0.04 * nowPulse) + ')';
+        ctx.beginPath(); ctx.arc(cdOx, cdOy, cdR * 4.2, 0, Math.PI * 2); ctx.fill();
+
+        // Anillo de "pista" finito (gris)
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * 2.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Anillo de progreso (se vacia) - color por segundo
+        var ringColor;
+        if (cdSec >= 3)      ringColor = '#7df9ff';
+        else if (cdSec >= 2) ringColor = '#ffd84d';
+        else                  ringColor = '#ff9a4d';
+
+        var startA = -Math.PI / 2;
+        var endA   = startA + Math.PI * 2 * cdProgress;
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * 2.8, startA, endA);
+        ctx.stroke();
+
+        // Halo brillante en la punta del anillo
+        var tipX = cdOx + Math.cos(endA) * cdR * 2.8;
+        var tipY = cdOy + Math.sin(endA) * cdR * 2.8;
+        ctx.fillStyle = ringColor;
+        ctx.beginPath(); ctx.arc(tipX, tipY, 4.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(tipX, tipY, 2.0, 0, Math.PI * 2); ctx.fill();
+
+        // Numero centrado (pop al cambiar de segundo)
+        ctx.save();
+        ctx.translate(cdOx, cdOy - cdR * 4.4);
+        ctx.scale(popScale, popScale);
+        ctx.globalAlpha = popAlpha;
+        ctx.font = '900 ' + Math.round(cdR * 2.6) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        // Sombra/halo del numero
+        ctx.fillStyle = ringColor;
+        ctx.globalAlpha = popAlpha * 0.35;
+        ctx.fillText(cdSec.toString(), 0, 0);
+        ctx.globalAlpha = popAlpha * 0.35;
+        ctx.fillText(cdSec.toString(), 0, 0);
+        // Numero principal
+        ctx.globalAlpha = popAlpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(cdSec.toString(), 0, 0);
+        ctx.restore();
+
+        // Etiqueta inferior
+        ctx.font = '700 ' + Math.round(cdR * 0.7) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.70)';
+        ctx.fillText('RECARGANDO', cdOx, cdOy + cdR * 4.0);
+
+        ctx.restore();
+      }
+
+      if (this.relaunchReadyFlash > 0) {
+        ctx.save();
+        var flashA = this.relaunchReadyFlash;
+        // Anillo verde expandiendose
+        ctx.strokeStyle = 'rgba(57,255,136,' + flashA + ')';
+        ctx.lineWidth = 3.5 * flashA;
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * (2.8 + (1 - flashA) * 1.6), 0, Math.PI * 2);
+        ctx.stroke();
+        // Texto "LISTO"
+        ctx.font = '900 ' + Math.round(cdR * 1.1) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(57,255,136,' + flashA + ')';
+        ctx.fillText('LISTO', cdOx, cdOy - cdR * 4.0);
+        ctx.restore();
+      }
     }
 
     // 12. LÍNEA DE APUNTADO Y BARRA DE PODER (COLOR DE ALTO RENDIMIENTO SIN GRADIENTES COMPLEJOS)
@@ -3362,14 +3957,21 @@ const G = {
     }
 
     // 13. MULTI-RENDER DE PARTÍCULAS POR LOTES AGRUPADAS POR COLOR
+    // Particulas con flag `ember` se dibujan en composite 'lighter' como
+    // pequenos circulos brillantes para una sensacion de chispa caliente.
+    // El humo (`smoke`) se dibuja en source-over como circulos suaves.
+    // El resto se renderiza como antes (rect agrupado, mayor velocidad).
     var particlesByColor = {};
+    var emberList = [];
+    var smokeList = [];
     for (i = 0; i < this.particles.length; i++) {
       var p = this.particles[i];
-      if (!particlesByColor[p.color]) {
-        particlesByColor[p.color] = [];
-      }
+      if (p.ember) { emberList.push(p); continue; }
+      if (p.smoke) { smokeList.push(p); continue; }
+      if (!particlesByColor[p.color]) particlesByColor[p.color] = [];
       particlesByColor[p.color].push(p);
     }
+    // Particulas regulares (rect, una llamada por color)
     for (var col in particlesByColor) {
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -3380,6 +3982,32 @@ const G = {
         ctx.rect(pt.x - sz/2, pt.y - sz/2, sz, sz);
       }
       ctx.fill();
+    }
+    // Humo (source-over, circulos suaves)
+    if (smokeList.length) {
+      for (var sk2 = 0; sk2 < smokeList.length; sk2++) {
+        var sm = smokeList[sk2];
+        ctx.fillStyle = sm.color;
+        var ssz = sm.size * (0.7 + sm.life * 0.6);
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, ssz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Brasas (composite 'lighter' para que se vean calientes y se sumen)
+    if (emberList.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var ek = 0; ek < emberList.length; ek++) {
+        var em = emberList[ek];
+        var esz = em.size * em.life;
+        // Halo difuso
+        ctx.fillStyle = em.color;
+        ctx.beginPath(); ctx.arc(em.x, em.y, esz * 1.6, 0, Math.PI * 2); ctx.fill();
+        // Nucleo
+        ctx.beginPath(); ctx.arc(em.x, em.y, esz * 0.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
 
     this.renderConfetti(ctx);
@@ -3426,6 +4054,7 @@ const G = {
   onDown: function(e) {
     if (this.state !== 'PLAYING') return;
     if (!this.orb || !this.orb.alive || !this.orb.grounded) return;
+    if (this.relaunchCooldown > 0) return; // bloqueado durante cooldown
     e.preventDefault();
     this.initAudio();
     var pos = this.getPos(e);
@@ -3517,6 +4146,21 @@ const G = {
   },
 
   loop: function(timestamp) {
+    var self = this;
+
+    // ============ LIMITADOR DE FPS A 120 (FRAME PACING ESTABLE) ============
+    // Mantiene la fluidez maxima en pantallas de 60/120Hz, evita ciclos
+    // gastados en pantallas de 144/240Hz. La fisica corre con paso fijo a
+    // 60Hz independiente del rAF, garantizando comportamiento determinista.
+    if (this._lastFrameDraw == null) this._lastFrameDraw = 0;
+    var frameTargetMs = this.targetFrameMs || (1000 / 120);
+    var sinceLast = timestamp - this._lastFrameDraw;
+    if (sinceLast < frameTargetMs - 0.6) {
+      requestAnimationFrame(function(t) { self.loop(t); });
+      return;
+    }
+    this._lastFrameDraw = timestamp;
+
     if (!this.lastTime) {
       this.lastTime = timestamp;
       this.fpsLastTime = timestamp;
@@ -3536,6 +4180,61 @@ const G = {
       }
       if (this.accumulator >= this.dt) {
         this.accumulator = 0; 
+      }
+
+      // ----- Decremento del cooldown de relanzamiento (3s) -----
+      if (this.relaunchCooldown > 0) {
+        this.relaunchCooldown -= delta;
+        var curSec = Math.ceil(this.relaunchCooldown);
+        if (curSec !== this.relaunchPrevSec && curSec >= 1 && curSec <= 3) {
+          this.relaunchPrevSec = curSec;
+          // Tick sutil cada segundo
+          if (this.audioCtx && this.audioMaster) {
+            try {
+              var actx = this.audioCtx;
+              var atime = actx.currentTime;
+              var ao = actx.createOscillator();
+              var ag = actx.createGain();
+              ao.type = 'triangle';
+              ao.frequency.setValueAtTime(curSec === 1 ? 660 : 440, atime);
+              ag.gain.setValueAtTime(0, atime);
+              ag.gain.linearRampToValueAtTime(0.10, atime + 0.01);
+              ag.gain.exponentialRampToValueAtTime(0.0001, atime + 0.25);
+              ao.connect(ag); ag.connect(this.audioMaster);
+              ao.start(atime); ao.stop(atime + 0.30);
+            } catch (e) { /* silent */ }
+          }
+        }
+        if (this.relaunchCooldown <= 0) {
+          this.relaunchCooldown = 0;
+          this.relaunchReadyFlash = 1.0;
+          if (this.orb && this.orb.alive) this.orb.grounded = true;
+          // Tone "listo" mas alto
+          if (this.audioCtx && this.audioMaster) {
+            try {
+              var rctx = this.audioCtx;
+              var rt = rctx.currentTime;
+              var ro1 = rctx.createOscillator(); var rg1 = rctx.createGain();
+              ro1.type = 'sine'; ro1.frequency.setValueAtTime(880, rt);
+              rg1.gain.setValueAtTime(0, rt);
+              rg1.gain.linearRampToValueAtTime(0.13, rt + 0.012);
+              rg1.gain.exponentialRampToValueAtTime(0.0001, rt + 0.45);
+              ro1.connect(rg1); rg1.connect(this.audioMaster);
+              ro1.start(rt); ro1.stop(rt + 0.5);
+              var ro2 = rctx.createOscillator(); var rg2 = rctx.createGain();
+              ro2.type = 'sine'; ro2.frequency.setValueAtTime(1320, rt + 0.04);
+              rg2.gain.setValueAtTime(0, rt + 0.04);
+              rg2.gain.linearRampToValueAtTime(0.10, rt + 0.05);
+              rg2.gain.exponentialRampToValueAtTime(0.0001, rt + 0.5);
+              ro2.connect(rg2); rg2.connect(this.audioMaster);
+              ro2.start(rt + 0.04); ro2.stop(rt + 0.55);
+            } catch (e) { /* silent */ }
+          }
+        }
+      }
+      if (this.relaunchReadyFlash > 0) {
+        this.relaunchReadyFlash -= delta * 1.6;
+        if (this.relaunchReadyFlash < 0) this.relaunchReadyFlash = 0;
       }
     }
 
@@ -3563,10 +4262,9 @@ const G = {
       this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
-      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps + ' / 120';
     }
 
-    var self = this;
     requestAnimationFrame(function(t) { self.loop(t); });
   },
 
@@ -3632,6 +4330,9 @@ const G = {
         this.goal.y = lv.goal.y * G.vH;
         this.goal.r = lv.goal.r * minDim;
       }
+
+      // Regenerar pinchos con las nuevas dimensiones tras un resize
+      this.spikes = this.generateSpikes(this.currentLevel, minDim);
     }
 
     this.initBgParticles();
