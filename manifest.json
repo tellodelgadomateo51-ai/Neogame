@@ -1,0 +1,44 @@
+{
+  "name": "Neo Gravity - Precisión Orbital",
+  "short_name": "Neo Gravity",
+  "description": "Puzzle de física orbital. Arrastra para lanzar tu orbe a través de agujeros negros, rebotadores y zonas mortales. Recolecta estrellas, desbloquea skins y domina las 10 misiones.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "./game1.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#030308",
+  "theme_color": "#7df9ff",
+  "categories": ["games", "entertainment", "puzzle", "arcade"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Pantalla principal de Neo Gravity"
+    }
+  ]
+}

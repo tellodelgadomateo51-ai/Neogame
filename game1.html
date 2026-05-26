@@ -2,8 +2,48 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>NEO GRAVITY - Edición Premium Optimizada</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>Neo Gravity - Precisión Orbital | Puzzle de Física HTML5</title>
+
+<!-- SEO -->
+<meta name="description" content="Puzzle de física orbital. Arrastra para lanzar tu orbe a través de agujeros negros, rebotadores y zonas mortales. Recolecta estrellas, desbloquea skins y domina las 10 misiones. Juega gratis en navegador o móvil.">
+<meta name="keywords" content="neo gravity, juego html5, puzzle, fisica, orbital, gravedad, agujeros negros, juego gratis, juego navegador, juego movil">
+<meta name="author" content="Neo Gravity">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#7df9ff">
+<meta name="color-scheme" content="dark">
+
+<!-- Favicons -->
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neo Gravity">
+<meta name="application-name" content="Neo Gravity">
+
+<!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, etc.) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Neo Gravity - Precisión Orbital">
+<meta property="og:description" content="Puzzle de física orbital. Arrastra, lanza y recolecta estrellas a través de agujeros negros y rebotadores. 10 niveles, 8 skins, 100% HTML5.">
+<meta property="og:image" content="og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Neo Gravity - Puzzle de física orbital con orbe cian sobre nebulosa cósmica">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Neo Gravity">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neo Gravity - Precisión Orbital">
+<meta name="twitter:description" content="Puzzle de física orbital. Arrastra, lanza y recolecta estrellas a través de agujeros negros. 10 niveles, gratis en navegador.">
+<meta name="twitter:image" content="og-image.png">
+<meta name="twitter:image:alt" content="Neo Gravity - Puzzle de física orbital">
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#030308;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none;user-select:none}
@@ -2292,6 +2332,18 @@ const G = {
 window.addEventListener('DOMContentLoaded', function() {
   G.init();
 });
+
+// =========================================================================
+// REGISTRO DEL SERVICE WORKER (PWA - juego offline + instalable)
+// =========================================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').catch(function() {
+      // Silencioso: si el SW no se puede registrar (file://, host sin HTTPS, etc.)
+      // el juego sigue funcionando con normalidad sin offline.
+    });
+  });
+}
 </script>
 </body>
 </html>
