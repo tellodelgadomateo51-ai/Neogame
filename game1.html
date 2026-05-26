@@ -36,7 +36,7 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .skin-card.owned{border-color:rgba(125,249,255,0.3)}
 .skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
 .skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
+.skin-preview{width:96px;height:96px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative;display:block}
 .skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
 .skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
 .skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
@@ -164,6 +164,7 @@ const G = {
   bumpers: [],
   blackHoles: [],
   killZones: [],
+  spikes: [],
   stars: [],
   goal: null,
 
@@ -178,6 +179,11 @@ const G = {
   lastTime: 0,
   accumulator: 0,
   dt: 1 / 60, 
+
+  // CAP DE FPS PARA ESTABILIDAD Y AHORRO DE BATERÍA (120 fps máx por petición del usuario)
+  targetFPS: 120,
+  targetFrameMs: 1000 / 120,
+  lastFrameTime: 0,
 
   fps: 0,
   fpsFrames: 0,
@@ -211,29 +217,339 @@ const G = {
       var cv = document.createElement('canvas');
       cv.width = cv.height = 128;
       var cx = cv.getContext('2d');
-      var grad = cx.createRadialGradient(64, 64, 20, 64, 64, 64);
-      grad.addColorStop(0, skin.colorGlow.replace('0.22', '0.6'));
-      grad.addColorStop(0.5, skin.colorGlow.replace('0.22', '0.12'));
+
+      // === HALO EXTERIOR DE BRILLO ===
+      var grad = cx.createRadialGradient(64, 64, 18, 64, 64, 62);
+      grad.addColorStop(0, skin.colorGlow.replace('0.22', '0.55'));
+      grad.addColorStop(0.55, skin.colorGlow.replace('0.22', '0.14'));
       grad.addColorStop(1, 'transparent');
       cx.fillStyle = grad;
-      cx.beginPath(); cx.arc(64, 64, 64, 0, Math.PI * 2); cx.fill();
-      var sphereGrad = cx.createRadialGradient(50, 50, 4, 64, 64, 26);
+      cx.beginPath(); cx.arc(64, 64, 62, 0, Math.PI * 2); cx.fill();
+
+      // === ACCESORIOS DE FONDO (detrás del orbe) por skin ===
+      cx.save();
+      switch (skin.id) {
+        case 'vortex-edge':
+          // Anillo planetario tipo Saturno (atrás)
+          cx.translate(64, 64);
+          cx.rotate(-0.42);
+          cx.strokeStyle = 'rgba(155,89,255,0.55)';
+          cx.lineWidth = 1.4;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 50, 17, 0, 0, Math.PI); else cx.arc(0, 0, 50, 0, Math.PI);
+          cx.stroke();
+          cx.strokeStyle = 'rgba(190,130,255,0.85)';
+          cx.lineWidth = 2.6;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 44, 14, 0, 0, Math.PI); else cx.arc(0, 0, 44, 0, Math.PI);
+          cx.stroke();
+          break;
+        case 'singularity':
+          // Disco de acreción en perspectiva (atrás)
+          cx.translate(64, 64);
+          cx.rotate(0.32);
+          cx.strokeStyle = 'rgba(255, 0, 68, 0.5)';
+          cx.lineWidth = 1.4;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 50, 12, 0, Math.PI, Math.PI * 2); else cx.arc(0, 0, 50, Math.PI, Math.PI * 2);
+          cx.stroke();
+          cx.strokeStyle = 'rgba(255, 50, 100, 0.8)';
+          cx.lineWidth = 2.2;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 42, 10, 0, Math.PI, Math.PI * 2); else cx.arc(0, 0, 42, Math.PI, Math.PI * 2);
+          cx.stroke();
+          break;
+        case 'solar-flare':
+          // Corona solar - rayos del sol detrás
+          cx.translate(64, 64);
+          cx.fillStyle = 'rgba(255,150,30,0.75)';
+          for (var r = 0; r < 14; r++) {
+            var rang = (r / 14) * Math.PI * 2;
+            cx.save();
+            cx.rotate(rang);
+            cx.beginPath();
+            cx.moveTo(28, -2.5);
+            cx.lineTo(50, -1);
+            cx.lineTo(52, 0);
+            cx.lineTo(50, 1);
+            cx.lineTo(28, 2.5);
+            cx.closePath();
+            cx.fill();
+            cx.restore();
+          }
+          break;
+        case 'aurora':
+          // Cintas de aurora boreal de fondo
+          var auroraColors = ['rgba(57,255,136,0.5)', 'rgba(125,249,255,0.5)', 'rgba(155,89,255,0.45)', 'rgba(255,57,184,0.4)'];
+          for (var ac = 0; ac < auroraColors.length; ac++) {
+            cx.strokeStyle = auroraColors[ac];
+            cx.lineWidth = 3.2 - ac * 0.3;
+            cx.beginPath();
+            var rad = 40 + ac * 3;
+            cx.arc(64, 64, rad, -Math.PI * 0.85 + ac * 0.12, -Math.PI * 0.15 + ac * 0.12);
+            cx.stroke();
+          }
+          break;
+      }
+      cx.restore();
+
+      // === CUERPO PRINCIPAL DEL ORBE (Esfera con gradientes ricos) ===
+      var sphereGrad = cx.createRadialGradient(50, 50, 3, 64, 64, 27);
       sphereGrad.addColorStop(0, '#ffffff');
-      sphereGrad.addColorStop(0.4, skin.colorCore);
-      sphereGrad.addColorStop(0.85, skin.colorTrail + '0.8)');
-      sphereGrad.addColorStop(1, 'rgba(0,0,0,0.9)');
+      sphereGrad.addColorStop(0.32, skin.colorCore);
+      sphereGrad.addColorStop(0.78, skin.colorTrail + '0.85)');
+      sphereGrad.addColorStop(1, 'rgba(0,0,0,0.88)');
       cx.fillStyle = sphereGrad;
-      cx.beginPath(); cx.arc(64, 64, 26, 0, Math.PI * 2); cx.fill();
-      var shadowGrad = cx.createRadialGradient(72, 72, 0, 72, 72, 26);
-      shadowGrad.addColorStop(0, 'rgba(0,0,0,0.3)');
+      cx.beginPath(); cx.arc(64, 64, 27, 0, Math.PI * 2); cx.fill();
+
+      // Sombra interior inferior derecha (volumen)
+      var shadowGrad = cx.createRadialGradient(74, 74, 0, 74, 74, 27);
+      shadowGrad.addColorStop(0, 'rgba(0,0,0,0.4)');
       shadowGrad.addColorStop(1, 'transparent');
       cx.fillStyle = shadowGrad;
-      cx.beginPath(); cx.arc(64, 64, 26, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      cx.beginPath(); cx.arc(64, 64, 27, 0, Math.PI * 2); cx.fill();
+
+      // Patrón de superficie por skin (sobre el cuerpo del orbe)
+      cx.save();
       cx.beginPath();
-      if (cx.ellipse) cx.ellipse(54, 54, 12, 5, -Math.PI/4, 0, Math.PI*2);
-      else cx.arc(54, 54, 8, 0, Math.PI*2);
+      cx.arc(64, 64, 27, 0, Math.PI * 2);
+      cx.clip();
+      switch (skin.id) {
+        case 'neon-lime':
+          // Líneas de código matrix verticales (1s y 0s)
+          cx.fillStyle = 'rgba(20, 80, 40, 0.7)';
+          cx.font = 'bold 7px monospace';
+          cx.textAlign = 'center';
+          var bits = ['1', '0', '1', '1', '0', '1', '0', '0', '1'];
+          for (var bi = 0; bi < bits.length; bi++) {
+            var bx = 50 + (bi % 3) * 9;
+            var by = 50 + Math.floor(bi / 3) * 9;
+            cx.fillText(bits[bi], bx, by);
+          }
+          break;
+        case 'hot-pink':
+          // Pétalo de sakura en el centro
+          cx.translate(64, 64);
+          cx.fillStyle = 'rgba(255, 220, 240, 0.55)';
+          for (var pt = 0; pt < 5; pt++) {
+            cx.save();
+            cx.rotate((pt / 5) * Math.PI * 2);
+            cx.beginPath();
+            if (cx.ellipse) cx.ellipse(0, -10, 5, 9, 0, 0, Math.PI * 2);
+            else cx.arc(0, -10, 7, 0, Math.PI * 2);
+            cx.fill();
+            cx.restore();
+          }
+          cx.fillStyle = 'rgba(255, 240, 200, 0.85)';
+          cx.beginPath(); cx.arc(0, 0, 3, 0, Math.PI * 2); cx.fill();
+          break;
+        case 'electric-blue':
+          // Rayo eléctrico zigzag interior
+          cx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          cx.lineWidth = 2.2;
+          cx.lineCap = 'round';
+          cx.lineJoin = 'round';
+          cx.beginPath();
+          cx.moveTo(54, 50);
+          cx.lineTo(64, 60);
+          cx.lineTo(58, 64);
+          cx.lineTo(72, 80);
+          cx.stroke();
+          cx.strokeStyle = 'rgba(180, 220, 255, 0.65)';
+          cx.lineWidth = 1.0;
+          cx.stroke();
+          break;
+        case 'singularity':
+          // Anillo de evento horizonte interno
+          cx.strokeStyle = 'rgba(255, 0, 68, 0.85)';
+          cx.lineWidth = 1.4;
+          cx.beginPath();
+          cx.arc(64, 64, 14, 0, Math.PI * 2);
+          cx.stroke();
+          cx.fillStyle = '#1a0008';
+          cx.beginPath(); cx.arc(64, 64, 8, 0, Math.PI * 2); cx.fill();
+          break;
+        case 'aurora':
+          // Manchas iridiscentes en superficie
+          cx.fillStyle = 'rgba(125,249,255,0.4)';
+          cx.beginPath(); cx.arc(58, 60, 6, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = 'rgba(255,57,184,0.35)';
+          cx.beginPath(); cx.arc(70, 68, 5, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = 'rgba(155,89,255,0.4)';
+          cx.beginPath(); cx.arc(64, 76, 4, 0, Math.PI * 2); cx.fill();
+          break;
+      }
+      cx.restore();
+
+      // === BRILLO ESPECULAR (Highlight superior izquierdo) ===
+      cx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      cx.beginPath();
+      if (cx.ellipse) cx.ellipse(54, 53, 11, 4.5, -Math.PI/4, 0, Math.PI*2);
+      else cx.arc(54, 53, 7, 0, Math.PI*2);
       cx.fill();
+      cx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      cx.beginPath();
+      cx.arc(58, 58, 2.2, 0, Math.PI * 2);
+      cx.fill();
+
+      // === ACCESORIOS FRONTALES (encima del orbe) por skin ===
+      cx.save();
+      switch (skin.id) {
+        case 'default':
+          // Anillo orbital metálico cromado pulido
+          cx.strokeStyle = 'rgba(220, 245, 255, 0.85)';
+          cx.lineWidth = 1.8;
+          cx.beginPath(); cx.arc(64, 64, 36, 0, Math.PI * 2); cx.stroke();
+          cx.strokeStyle = 'rgba(125, 249, 255, 0.6)';
+          cx.lineWidth = 0.8;
+          cx.beginPath(); cx.arc(64, 64, 39, 0, Math.PI * 2); cx.stroke();
+          // Dos tachones cian opuestos
+          cx.fillStyle = '#ffffff';
+          cx.beginPath(); cx.arc(64 + 36, 64, 2.8, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(64 - 36, 64, 2.8, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = '#7df9ff';
+          cx.beginPath(); cx.arc(64 + 36, 64, 1.4, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(64 - 36, 64, 1.4, 0, Math.PI * 2); cx.fill();
+          break;
+        case 'neon-lime':
+          // Símbolos matrix flotantes alrededor
+          cx.fillStyle = '#39ff88';
+          cx.font = 'bold 9px monospace';
+          cx.textAlign = 'center';
+          cx.shadowColor = '#39ff88';
+          cx.shadowBlur = 6;
+          var msyms = ['1', '0', '1', '0', '1', '0'];
+          for (var ms = 0; ms < msyms.length; ms++) {
+            var mang = (ms / msyms.length) * Math.PI * 2 - Math.PI / 2;
+            cx.fillText(msyms[ms], 64 + Math.cos(mang) * 40, 64 + Math.sin(mang) * 40 + 3);
+          }
+          cx.shadowBlur = 0;
+          break;
+        case 'hot-pink':
+          // Pétalos de sakura orbitando
+          for (var pp = 0; pp < 5; pp++) {
+            var pang = (pp / 5) * Math.PI * 2 - Math.PI / 2;
+            var ppx = 64 + Math.cos(pang) * 38;
+            var ppy = 64 + Math.sin(pang) * 38;
+            cx.save();
+            cx.translate(ppx, ppy);
+            cx.rotate(pang + Math.PI / 2);
+            cx.fillStyle = '#ffd0e8';
+            cx.beginPath();
+            if (cx.ellipse) cx.ellipse(0, -3, 4, 7, 0, 0, Math.PI * 2);
+            else cx.arc(0, -3, 5, 0, Math.PI * 2);
+            cx.fill();
+            cx.fillStyle = '#ff70b8';
+            cx.beginPath();
+            if (cx.ellipse) cx.ellipse(0, -3, 2, 4, 0, 0, Math.PI * 2);
+            else cx.arc(0, -3, 2.5, 0, Math.PI * 2);
+            cx.fill();
+            cx.fillStyle = '#ffe070';
+            cx.beginPath(); cx.arc(0, 1, 1.4, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+          }
+          break;
+        case 'electric-blue':
+          // Anillo eléctrico chispeante con rayos pequeños alrededor
+          cx.strokeStyle = 'rgba(180, 220, 255, 0.7)';
+          cx.lineWidth = 1.0;
+          cx.setLineDash([3, 3]);
+          cx.beginPath(); cx.arc(64, 64, 38, 0, Math.PI * 2); cx.stroke();
+          cx.setLineDash([]);
+          // Rayos de chispa cortos saliendo en cuatro direcciones
+          cx.strokeStyle = '#aaccff';
+          cx.lineWidth = 1.6;
+          cx.lineCap = 'round';
+          for (var sb = 0; sb < 4; sb++) {
+            var bang = sb * Math.PI / 2 + Math.PI / 4;
+            cx.save();
+            cx.translate(64, 64);
+            cx.rotate(bang);
+            cx.beginPath();
+            cx.moveTo(34, 0);
+            cx.lineTo(38, -2);
+            cx.lineTo(40, 1);
+            cx.lineTo(45, -1);
+            cx.stroke();
+            cx.restore();
+          }
+          break;
+        case 'vortex-edge':
+          // Anillo planetario delante (Saturno)
+          cx.translate(64, 64);
+          cx.rotate(-0.42);
+          cx.strokeStyle = 'rgba(220, 180, 255, 0.95)';
+          cx.lineWidth = 2.6;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 44, 14, 0, Math.PI, Math.PI * 2);
+          else cx.arc(0, 0, 44, Math.PI, Math.PI * 2);
+          cx.stroke();
+          cx.strokeStyle = 'rgba(155, 89, 255, 0.6)';
+          cx.lineWidth = 1.0;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 50, 17, 0, Math.PI, Math.PI * 2);
+          else cx.arc(0, 0, 50, Math.PI, Math.PI * 2);
+          cx.stroke();
+          // Pequeña luna orbitando
+          cx.fillStyle = '#9b59ff';
+          cx.beginPath(); cx.arc(38, -3, 3.5, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = '#ffffff';
+          cx.beginPath(); cx.arc(37, -4, 1, 0, Math.PI * 2); cx.fill();
+          break;
+        case 'solar-flare':
+          // Llamaradas solares dinámicas (puntas onduladas)
+          cx.fillStyle = 'rgba(255, 220, 80, 0.85)';
+          cx.strokeStyle = 'rgba(255, 100, 0, 0.9)';
+          cx.lineWidth = 1.0;
+          for (var sf = 0; sf < 8; sf++) {
+            var fang = (sf / 8) * Math.PI * 2;
+            cx.save();
+            cx.translate(64, 64);
+            cx.rotate(fang);
+            cx.beginPath();
+            cx.moveTo(28, -3);
+            cx.quadraticCurveTo(34, -5, 40, -1);
+            cx.quadraticCurveTo(36, 1, 32, 0);
+            cx.quadraticCurveTo(34, 3, 28, 3);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+            cx.restore();
+          }
+          break;
+        case 'singularity':
+          // Anillo de horizonte de eventos enfrente (sobre el orbe)
+          cx.translate(64, 64);
+          cx.rotate(0.32);
+          cx.strokeStyle = 'rgba(255, 60, 100, 0.95)';
+          cx.lineWidth = 2.2;
+          cx.beginPath();
+          if (cx.ellipse) cx.ellipse(0, 0, 42, 10, 0, 0, Math.PI);
+          else cx.arc(0, 0, 42, 0, Math.PI);
+          cx.stroke();
+          // Brillo central ardiente
+          cx.fillStyle = 'rgba(255, 200, 80, 0.9)';
+          cx.beginPath(); cx.arc(0, 0, 2, 0, Math.PI * 2); cx.fill();
+          break;
+        case 'aurora':
+          // Cintas de aurora boreal frontales
+          var afColors = ['rgba(57,255,136,0.85)', 'rgba(125,249,255,0.85)', 'rgba(155,89,255,0.7)'];
+          for (var afc = 0; afc < afColors.length; afc++) {
+            cx.strokeStyle = afColors[afc];
+            cx.lineWidth = 2.4 - afc * 0.4;
+            cx.beginPath();
+            cx.arc(64, 64, 38 + afc * 3, -Math.PI * 0.15 + afc * 0.1, Math.PI * 0.85 + afc * 0.1);
+            cx.stroke();
+          }
+          // Pequeñas estrellas decorativas
+          cx.fillStyle = '#ffffff';
+          cx.beginPath(); cx.arc(95, 35, 1.4, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(34, 95, 1.2, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(102, 88, 1.0, 0, Math.PI * 2); cx.fill();
+          break;
+      }
+      cx.restore();
+
       this.cache.orbs[skin.id] = cv;
     }
     this.cache.bumperBase = document.createElement('canvas');
@@ -378,14 +694,15 @@ const G = {
       ],
       bumpers: [{ x: 0.5, y: 0.55, r: 0.035 }],
       blackHoles: [],
-      killZones: [{ x: 0.45, y: 0.85, w: 0.2, h: 0.03 }]
+      killZones: [{ x: 0.45, y: 0.85, w: 0.2, h: 0.03 }],
+      spikes: []
     },
     {
       name: 'Bulevar del Rebote',
       par: 4,
       spawn: { x: 0.1, y: 0.85 },
       goal: { x: 0.9, y: 0.15, r: 0.033 },
-      stars: [{ x: 0.35, y: 0.65 }, { x: 0.5, y: 0.48 }, { x: 0.65, y: 0.3 }],
+      stars: [{ x: 0.35, y: 0.65 }, { x: 0.5, y: 0.48 }, { x: 0.65, y: 0.3 }, { x: 0.85, y: 0.65 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -403,6 +720,10 @@ const G = {
       killZones: [
         { x: 0.22, y: 0.9, w: 0.12, h: 0.03 },
         { x: 0.65, y: 0.05, w: 0.12, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.22, y: 0.555, w: 0.25, h: 0.025, dir: 'up', count: 7 },
+        { x: 0.52, y: 0.355, w: 0.25, h: 0.025, dir: 'up', count: 7 }
       ]
     },
     {
@@ -410,7 +731,7 @@ const G = {
       par: 5,
       spawn: { x: 0.1, y: 0.5 },
       goal: { x: 0.9, y: 0.5, r: 0.03 },
-      stars: [{ x: 0.32, y: 0.25 }, { x: 0.5, y: 0.72 }, { x: 0.68, y: 0.25 }],
+      stars: [{ x: 0.32, y: 0.25 }, { x: 0.5, y: 0.72 }, { x: 0.68, y: 0.25 }, { x: 0.82, y: 0.72 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -428,6 +749,11 @@ const G = {
       killZones: [
         { x: 0.42, y: 0.9, w: 0.16, h: 0.03 },
         { x: 0.15, y: 0.05, w: 0.1, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.31, y: 0.15, w: 0.022, h: 0.4, dir: 'right', count: 8 },
+        { x: 0.458, y: 0.45, w: 0.022, h: 0.4, dir: 'left', count: 8 },
+        { x: 0.658, y: 0.15, w: 0.022, h: 0.4, dir: 'left', count: 8 }
       ]
     },
     {
@@ -435,7 +761,7 @@ const G = {
       par: 4,
       spawn: { x: 0.1, y: 0.9 },
       goal: { x: 0.9, y: 0.1, r: 0.03 },
-      stars: [{ x: 0.48, y: 0.6 }, { x: 0.25, y: 0.3 }, { x: 0.8, y: 0.5 }],
+      stars: [{ x: 0.48, y: 0.6 }, { x: 0.25, y: 0.3 }, { x: 0.8, y: 0.5 }, { x: 0.15, y: 0.78 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -454,6 +780,10 @@ const G = {
       killZones: [
         { x: 0.02, y: 0.45, w: 0.12, h: 0.03 },
         { x: 0.86, y: 0.85, w: 0.1, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.25, y: 0.625, w: 0.5, h: 0.025, dir: 'up', count: 14 },
+        { x: 0.25, y: 0.685, w: 0.5, h: 0.025, dir: 'down', count: 14 }
       ]
     },
     {
@@ -461,7 +791,7 @@ const G = {
       par: 6,
       spawn: { x: 0.08, y: 0.92 },
       goal: { x: 0.92, y: 0.08, r: 0.028 },
-      stars: [{ x: 0.22, y: 0.72 }, { x: 0.5, y: 0.5 }, { x: 0.78, y: 0.28 }],
+      stars: [{ x: 0.22, y: 0.72 }, { x: 0.5, y: 0.5 }, { x: 0.78, y: 0.28 }, { x: 0.45, y: 0.85 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -481,6 +811,12 @@ const G = {
       killZones: [
         { x: 0.24, y: 0.88, w: 0.1, h: 0.03 },
         { x: 0.6, y: 0.88, w: 0.1, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.2, y: 0.3, w: 0.018, h: 0.52, dir: 'right', count: 11 },
+        { x: 0.342, y: 0.18, w: 0.018, h: 0.52, dir: 'left', count: 11 },
+        { x: 0.56, y: 0.3, w: 0.018, h: 0.52, dir: 'right', count: 11 },
+        { x: 0.702, y: 0.18, w: 0.018, h: 0.52, dir: 'left', count: 11 }
       ]
     },
     {
@@ -488,7 +824,7 @@ const G = {
       par: 5,
       spawn: { x: 0.5, y: 0.92 },
       goal: { x: 0.5, y: 0.08, r: 0.028 },
-      stars: [{ x: 0.22, y: 0.48 }, { x: 0.78, y: 0.48 }, { x: 0.5, y: 0.32 }],
+      stars: [{ x: 0.22, y: 0.48 }, { x: 0.78, y: 0.48 }, { x: 0.5, y: 0.32 }, { x: 0.5, y: 0.78 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -511,6 +847,11 @@ const G = {
         { x: 0.4, y: 0.52, w: 0.2, h: 0.03 },
         { x: 0.02, y: 0.82, w: 0.12, h: 0.03 },
         { x: 0.86, y: 0.82, w: 0.12, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.18, y: 0.655, w: 0.28, h: 0.025, dir: 'up', count: 8 },
+        { x: 0.54, y: 0.655, w: 0.28, h: 0.025, dir: 'up', count: 8 },
+        { x: 0.32, y: 0.41, w: 0.36, h: 0.025, dir: 'down', count: 10 }
       ]
     },
     {
@@ -518,7 +859,7 @@ const G = {
       par: 7,
       spawn: { x: 0.08, y: 0.08 },
       goal: { x: 0.92, y: 0.92, r: 0.025 },
-      stars: [{ x: 0.5, y: 0.2 }, { x: 0.18, y: 0.7 }, { x: 0.82, y: 0.45 }],
+      stars: [{ x: 0.5, y: 0.2 }, { x: 0.18, y: 0.7 }, { x: 0.82, y: 0.45 }, { x: 0.5, y: 0.78 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -548,6 +889,12 @@ const G = {
         { x: 0.35, y: 0.68, w: 0.3, h: 0.03 },
         { x: 0.02, y: 0.45, w: 0.08, h: 0.05 },
         { x: 0.9, y: 0.45, w: 0.08, h: 0.05 }
+      ],
+      spikes: [
+        { x: 0.2, y: 0.22, w: 0.2, h: 0.03, dir: 'up', count: 6 },
+        { x: 0.6, y: 0.22, w: 0.2, h: 0.03, dir: 'up', count: 6 },
+        { x: 0.2, y: 0.785, w: 0.2, h: 0.03, dir: 'down', count: 6 },
+        { x: 0.6, y: 0.785, w: 0.2, h: 0.03, dir: 'down', count: 6 }
       ]
     },
     {
@@ -555,7 +902,7 @@ const G = {
       par: 6,
       spawn: { x: 0.08, y: 0.12 },
       goal: { x: 0.9, y: 0.88, r: 0.025 },
-      stars: [{ x: 0.5, y: 0.5 }, { x: 0.12, y: 0.76 }, { x: 0.88, y: 0.22 }],
+      stars: [{ x: 0.5, y: 0.5 }, { x: 0.12, y: 0.76 }, { x: 0.88, y: 0.22 }, { x: 0.36, y: 0.88 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -576,6 +923,11 @@ const G = {
       killZones: [
         { x: 0.275, y: 0.42, w: 0.205, h: 0.03 },
         { x: 0.505, y: 0.55, w: 0.211, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.275, y: 0.05, w: 0.022, h: 0.43, dir: 'right', count: 9 },
+        { x: 0.458, y: 0.52, w: 0.022, h: 0.43, dir: 'left', count: 9 },
+        { x: 0.698, y: 0.05, w: 0.022, h: 0.43, dir: 'left', count: 9 }
       ]
     },
     {
@@ -583,7 +935,7 @@ const G = {
       par: 7,
       spawn: { x: 0.5, y: 0.9 },
       goal: { x: 0.5, y: 0.1, r: 0.022 },
-      stars: [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.44 }],
+      stars: [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.44 }, { x: 0.5, y: 0.78 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -607,6 +959,11 @@ const G = {
         { x: 0.02, y: 0.65, w: 0.34, h: 0.03 },
         { x: 0.64, y: 0.65, w: 0.34, h: 0.03 },
         { x: 0.32, y: 0.18, w: 0.36, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.32, y: 0.33, w: 0.36, h: 0.025, dir: 'down', count: 11 },
+        { x: 0.18, y: 0.515, w: 0.18, h: 0.025, dir: 'up', count: 6 },
+        { x: 0.64, y: 0.515, w: 0.18, h: 0.025, dir: 'up', count: 6 }
       ]
     },
     {
@@ -614,7 +971,7 @@ const G = {
       par: 8,
       spawn: { x: 0.1, y: 0.9 },
       goal: { x: 0.9, y: 0.1, r: 0.02 },
-      stars: [{ x: 0.5, y: 0.5 }, { x: 0.26, y: 0.4 }, { x: 0.74, y: 0.6 }],
+      stars: [{ x: 0.5, y: 0.5 }, { x: 0.26, y: 0.4 }, { x: 0.74, y: 0.6 }, { x: 0.13, y: 0.18 }],
       walls: [
         { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
         { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
@@ -641,6 +998,12 @@ const G = {
         { x: 0.265, y: 0.55, w: 0.47, h: 0.03 },
         { x: 0.02, y: 0.32, w: 0.14, h: 0.03 },
         { x: 0.84, y: 0.68, w: 0.14, h: 0.03 }
+      ],
+      spikes: [
+        { x: 0.265, y: 0.1, w: 0.022, h: 0.48, dir: 'right', count: 10 },
+        { x: 0.718, y: 0.42, w: 0.022, h: 0.48, dir: 'left', count: 10 },
+        { x: 0.36, y: 0.255, w: 0.28, h: 0.025, dir: 'up', count: 9 },
+        { x: 0.36, y: 0.755, w: 0.28, h: 0.025, dir: 'down', count: 9 }
       ]
     }
   ],
@@ -803,8 +1166,9 @@ const G = {
       var card = document.createElement('div');
       card.className = 'level-card' + (unlocked ? '' : ' locked');
       var best = this.bestScores[i];
+      var totalStarsLevel = lv.stars.length;
       var starHtml = '';
-      for (var j = 0; j < 3; j++) {
+      for (var j = 0; j < totalStarsLevel; j++) {
         if (unlocked && j < best) {
           starHtml += '<span style="color:#ffd84d">&#9679;</span>';
         } else {
@@ -838,10 +1202,18 @@ const G = {
       var card = document.createElement('div');
       card.className = 'skin-card' + (equipped ? ' equipped' : owned ? ' owned' : ' locked');
 
-      var preview = document.createElement('div');
+      var preview = document.createElement('canvas');
+      preview.width = 96;
+      preview.height = 96;
       preview.className = 'skin-preview';
-      preview.style.background = 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.65))';
+      preview.style.background = 'transparent';
+      preview.style.animation = 'pulseGlow 2.5s ease-in-out infinite';
       preview.style.setProperty('--glow-color', skin.colorCore);
+      var pcx = preview.getContext('2d');
+      var cachedOrb = this.cache && this.cache.orbs && this.cache.orbs[skin.id];
+      if (cachedOrb) {
+        pcx.drawImage(cachedOrb, 0, 0, 128, 128, 0, 0, 96, 96);
+      }
       card.appendChild(preview);
 
       var name = document.createElement('div');
@@ -947,6 +1319,14 @@ const G = {
     this.killZones = lv.killZones.map(function(k) {
       return { x: k.x * G.vW, y: k.y * G.vH, w: k.w * G.vW, h: k.h * G.vH };
     });
+    this.spikes = (lv.spikes || []).map(function(s) {
+      return {
+        x: s.x * G.vW, y: s.y * G.vH,
+        w: s.w * G.vW, h: s.h * G.vH,
+        dir: s.dir, count: s.count,
+        pulse: Math.random() * Math.PI * 2
+      };
+    });
     this.stars = lv.stars.map(function(s) {
       return { x: s.x * G.vW, y: s.y * G.vH, r: minDim * 0.015, collected: false, angle: 0, pulse: 0 };
     });
@@ -989,8 +1369,9 @@ const G = {
     var lv = this.levels[this.currentLevel];
     document.getElementById('hudLevel').textContent = (this.currentLevel + 1) + '. ' + lv.name;
     document.getElementById('hudShots').textContent = 'DISPAROS: ' + this.shots + ' / PAR ' + lv.par;
+    var totalStars = lv.stars.length;
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < totalStars; i++) {
       if (i < this.starsCollected) {
         starHtml += '<span style="color:#ffd84d">&#9679;</span> ';
       } else {
@@ -1025,11 +1406,12 @@ const G = {
     this.sfx.victory();
 
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    var totalStars = lv.stars.length;
+    for (var i = 0; i < totalStars; i++) {
       if (i < this.starsCollected) {
-        starHtml += '<span style="color:#ffd84d;font-size:38px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
+        starHtml += '<span style="color:#ffd84d;font-size:34px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
       } else {
-        starHtml += '<span style="color:rgba(255,255,255,0.1;font-size:38px">&#9675;</span> ';
+        starHtml += '<span style="color:rgba(255,255,255,0.1);font-size:34px">&#9675;</span> ';
       }
     }
     document.getElementById('victoryStars').innerHTML = starHtml;
@@ -1194,6 +1576,16 @@ const G = {
       }
     }
 
+    // PINCHOS LETALES (DESDE NIVEL 2): triangulares — golpe instantáneo si penetra el orbe
+    for (i = 0; i < this.spikes.length; i++) {
+      var sp = this.spikes[i];
+      if (orb.x + orb.r > sp.x && orb.x - orb.r < sp.x + sp.w &&
+          orb.y + orb.r > sp.y && orb.y - orb.r < sp.y + sp.h) {
+        this.die();
+        return;
+      }
+    }
+
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
@@ -1234,7 +1626,7 @@ const G = {
 
     if (speed > 0.4) {
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      if (this.trail.length > 14) this.trail.shift(); // Estela de fuego ligeramente más larga para mayor presencia visual
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1472,6 +1864,128 @@ const G = {
       }
     }
 
+    // 4.5. PINCHOS LETALES (DESDE NIVEL 2) - DIENTES TRIANGULARES ROJO CARMESÍ DE PELIGRO
+    for (i = 0; i < this.spikes.length; i++) {
+      var sp = this.spikes[i];
+      sp.pulse += 0.04;
+      var pulseAlpha = 0.5 + Math.sin(sp.pulse) * 0.25;
+
+      // Halo de advertencia rojo
+      ctx.fillStyle = 'rgba(255, 30, 30, ' + (pulseAlpha * 0.1) + ')';
+      if (sp.dir === 'up' || sp.dir === 'down') {
+        ctx.fillRect(sp.x - 3, sp.y - 4, sp.w + 6, sp.h + 8);
+      } else {
+        ctx.fillRect(sp.x - 4, sp.y - 3, sp.w + 8, sp.h + 6);
+      }
+
+      // Placa metálica base donde se montan los pinchos
+      ctx.fillStyle = 'rgba(40, 8, 8, 0.95)';
+      var plateThk = 4;
+      if (sp.dir === 'up') {
+        ctx.fillRect(sp.x, sp.y + sp.h - plateThk, sp.w, plateThk);
+      } else if (sp.dir === 'down') {
+        ctx.fillRect(sp.x, sp.y, sp.w, plateThk);
+      } else if (sp.dir === 'left') {
+        ctx.fillRect(sp.x + sp.w - plateThk, sp.y, plateThk, sp.h);
+      } else {
+        ctx.fillRect(sp.x, sp.y, plateThk, sp.h);
+      }
+
+      // Línea de remache metálica brillante en la base
+      ctx.strokeStyle = 'rgba(180, 30, 30, 0.7)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      if (sp.dir === 'up') {
+        ctx.moveTo(sp.x, sp.y + sp.h - plateThk);
+        ctx.lineTo(sp.x + sp.w, sp.y + sp.h - plateThk);
+      } else if (sp.dir === 'down') {
+        ctx.moveTo(sp.x, sp.y + plateThk);
+        ctx.lineTo(sp.x + sp.w, sp.y + plateThk);
+      } else if (sp.dir === 'left') {
+        ctx.moveTo(sp.x + sp.w - plateThk, sp.y);
+        ctx.lineTo(sp.x + sp.w - plateThk, sp.y + sp.h);
+      } else {
+        ctx.moveTo(sp.x + plateThk, sp.y);
+        ctx.lineTo(sp.x + plateThk, sp.y + sp.h);
+      }
+      ctx.stroke();
+
+      // Dibujar dientes triangulares
+      var count = sp.count;
+      for (var t = 0; t < count; t++) {
+        var bx1, by1, bx2, by2, tx, ty;
+        if (sp.dir === 'up') {
+          var step = sp.w / count;
+          bx1 = sp.x + t * step;
+          by1 = sp.y + sp.h;
+          bx2 = sp.x + (t + 1) * step;
+          by2 = sp.y + sp.h;
+          tx = (bx1 + bx2) / 2;
+          ty = sp.y;
+        } else if (sp.dir === 'down') {
+          var step = sp.w / count;
+          bx1 = sp.x + t * step;
+          by1 = sp.y;
+          bx2 = sp.x + (t + 1) * step;
+          by2 = sp.y;
+          tx = (bx1 + bx2) / 2;
+          ty = sp.y + sp.h;
+        } else if (sp.dir === 'left') {
+          var stepV = sp.h / count;
+          bx1 = sp.x + sp.w;
+          by1 = sp.y + t * stepV;
+          bx2 = sp.x + sp.w;
+          by2 = sp.y + (t + 1) * stepV;
+          tx = sp.x;
+          ty = (by1 + by2) / 2;
+        } else {
+          var stepV = sp.h / count;
+          bx1 = sp.x;
+          by1 = sp.y + t * stepV;
+          bx2 = sp.x;
+          by2 = sp.y + (t + 1) * stepV;
+          tx = sp.x + sp.w;
+          ty = (by1 + by2) / 2;
+        }
+
+        // Cuerpo oscuro del diente (rojo carmesí profundo)
+        ctx.fillStyle = '#5a0612';
+        ctx.beginPath();
+        ctx.moveTo(bx1, by1);
+        ctx.lineTo(bx2, by2);
+        ctx.lineTo(tx, ty);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cara metálica brillante interior (rojo intenso)
+        var cx = (bx1 + bx2 + tx) / 3;
+        var cy = (by1 + by2 + ty) / 3;
+        ctx.fillStyle = '#c11427';
+        ctx.beginPath();
+        var ins = 0.35;
+        ctx.moveTo(bx1 + (cx - bx1) * ins, by1 + (cy - by1) * ins);
+        ctx.lineTo(bx2 + (cx - bx2) * ins, by2 + (cy - by2) * ins);
+        ctx.lineTo(tx, ty);
+        ctx.closePath();
+        ctx.fill();
+
+        // Borde lineal de filo afilado del diente
+        ctx.strokeStyle = 'rgba(255, 80, 60, ' + (0.55 + pulseAlpha * 0.3) + ')';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(bx1, by1);
+        ctx.lineTo(tx, ty);
+        ctx.lineTo(bx2, by2);
+        ctx.stroke();
+
+        // Reflejo blanco en la punta (peligro reluciente)
+        ctx.fillStyle = 'rgba(255, 240, 200, ' + (0.7 + pulseAlpha * 0.3) + ')';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // 5. AGUJEROS NEGROS DE VANGUARDIA (DISTORSIÓN ESPACIAL LENSING Y DISCOS DE ACRECIÓN DE PLASMA)
     for (i = 0; i < this.blackHoles.length; i++) {
       var bh = this.blackHoles[i];
@@ -1663,28 +2177,60 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE FUEGO LLAMEANTE (RASTRO ARDIENTE MULTI-CAPA: ROJO PROFUNDO -> NARANJA -> AMARILLO -> NÚCLEO BLANCO)
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var flameWobble = Date.now() * 0.018;
 
+      // Capa 1: Halo de humo/calor exterior rojo profundo (más ancho, más translúcido)
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (i = 1; i < this.trail.length; i++) {
         var t0 = this.trail[i - 1];
         var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
+        var wave = Math.sin(i * 0.7 + flameWobble) * 3.0;
         var xc = (t1.x + t0.x) / 2;
         var yc = (t1.y + t0.y) / 2 + wave;
         ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
       }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.strokeStyle = 'rgba(180, 35, 0, 0.32)';
+      ctx.lineWidth = baseR * 2.6;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
 
+      // Capa 2: Llama externa rojo-naranja
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (i = 1; i < this.trail.length; i++) {
+        var t0 = this.trail[i - 1];
+        var t1 = this.trail[i];
+        var wave = Math.sin(i * 0.85 + flameWobble * 1.4) * 2.2;
+        var xc = (t1.x + t0.x) / 2;
+        var yc = (t1.y + t0.y) / 2 + wave;
+        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
+      }
+      ctx.strokeStyle = 'rgba(255, 80, 10, 0.55)';
+      ctx.lineWidth = baseR * 1.8;
+      ctx.stroke();
+
+      // Capa 3: Llama media naranja-amarilla intensa
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (i = 1; i < this.trail.length; i++) {
+        var t0 = this.trail[i - 1];
+        var t1 = this.trail[i];
+        var xc = (t1.x + t0.x) / 2;
+        var yc = (t1.y + t0.y) / 2;
+        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
+      }
+      ctx.strokeStyle = 'rgba(255, 165, 30, 0.7)';
+      ctx.lineWidth = baseR * 1.05;
+      ctx.stroke();
+
+      // Capa 4: Llama interna amarilla luminosa
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (i = 1; i < this.trail.length; i++) {
@@ -1694,22 +2240,38 @@ const G = {
         var yc = (t1.y + t0.y) / 2;
         ctx.lineTo(xc, yc);
       }
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255, 230, 100, 0.85)';
+      ctx.lineWidth = baseR * 0.55;
       ctx.stroke();
 
+      // Capa 5: Núcleo blanco supercaliente
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (i = 1; i < this.trail.length; i++) {
+        var t0 = this.trail[i - 1];
+        var t1 = this.trail[i];
+        var xc = (t1.x + t0.x) / 2;
+        var yc = (t1.y + t0.y) / 2;
+        ctx.lineTo(xc, yc);
+      }
+      ctx.strokeStyle = 'rgba(255, 250, 220, 0.9)';
+      ctx.lineWidth = baseR * 0.25;
+      ctx.stroke();
+
+      // Brasas (embers) que ascienden desde el rastro - aumentan la sensación de fuego vivo
       for (i = 0; i < this.trail.length; i += 2) {
         var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
+        if (Math.random() < 0.32 && speed > 1) {
+          var emberPalette = ['#ff8a1a', '#ffb347', '#ffe070', '#ff5a14'];
+          var emberColor = emberPalette[Math.floor(Math.random() * emberPalette.length)];
           this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
+            x: tr.x + (Math.random() - 0.5) * baseR * 1.0,
+            y: tr.y + (Math.random() - 0.5) * baseR * 1.0,
             vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
-            color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
+            vy: -Math.random() * 1.8 - 0.4, // Las brasas suben
+            life: tr.life * 0.7,
+            color: emberColor,
+            size: Math.random() * 2.4 + 0.9
           });
         }
       }
@@ -1817,40 +2379,134 @@ const G = {
       ctx.translate(ox, oy);
 
       // Efectos singulares en vivo de las Skins
-      if (skin.id === 'electric-blue') {
-        ctx.strokeStyle = 'rgba(125,249,255,0.75)';
-        ctx.lineWidth = 1.2;
+      if (skin.id === 'default') {
+        // Cian Estándar — Anillo cromado giratorio con tachones brillantes
+        var defAngle = Date.now() * 0.0018;
+        ctx.save();
+        ctx.rotate(defAngle);
+        ctx.strokeStyle = 'rgba(220, 245, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, or * 1.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(or * 1.42, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-or * 1.42, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7df9ff';
+        ctx.beginPath(); ctx.arc(or * 1.42, 0, 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-or * 1.42, 0, 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      else if (skin.id === 'neon-lime') {
+        // Verde Matriz — Símbolos binarios flotantes alrededor del orbe
+        var matrixT = Date.now() * 0.001;
+        ctx.fillStyle = '#39ff88';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#39ff88';
+        ctx.shadowBlur = 4;
+        var matSyms = ['1', '0', '1', '0', '1', '0'];
+        for (var msi = 0; msi < matSyms.length; msi++) {
+          var msa = (msi / matSyms.length) * Math.PI * 2 + matrixT;
+          var mr = or * (1.55 + Math.sin(matrixT * 2 + msi) * 0.08);
+          ctx.fillText(matSyms[msi], Math.cos(msa) * mr, Math.sin(msa) * mr + 3);
+        }
+        ctx.shadowBlur = 0;
+      }
+      else if (skin.id === 'hot-pink') {
+        // Rosa Sakura — Pétalos de cerezo orbitando
+        var sakuraT = Date.now() * 0.0014;
+        for (var sk = 0; sk < 5; sk++) {
+          var ska = (sk / 5) * Math.PI * 2 + sakuraT;
+          var skr = or * (1.5 + Math.sin(sakuraT * 1.5 + sk) * 0.06);
+          var skx = Math.cos(ska) * skr;
+          var sky = Math.sin(ska) * skr;
+          ctx.save();
+          ctx.translate(skx, sky);
+          ctx.rotate(ska + Math.PI / 2 + sakuraT * 2);
+          ctx.fillStyle = '#ffd0e8';
+          ctx.beginPath();
+          if (ctx.ellipse) ctx.ellipse(0, 0, 2.5, 4.5, 0, 0, Math.PI * 2);
+          else ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff70b8';
+          ctx.beginPath();
+          if (ctx.ellipse) ctx.ellipse(0, 0, 1.2, 2.4, 0, 0, Math.PI * 2);
+          else ctx.arc(0, 0, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffe070';
+          ctx.beginPath(); ctx.arc(0, 1.2, 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+      else if (skin.id === 'electric-blue') {
+        // Rayo Eléctrico — Anillo eléctrico chispeante + zigzag dinámico
+        var elecT = Date.now() * 0.002;
+        ctx.strokeStyle = 'rgba(180, 220, 255, 0.65)';
+        ctx.lineWidth = 1.0;
+        ctx.setLineDash([3, 4]);
+        ctx.lineDashOffset = -elecT * 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, or * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+        // Rayo zigzag dinámico
+        ctx.strokeStyle = 'rgba(125,249,255,0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(0, 0);
         var ptsCount = 3;
         var tAngle = Math.random() * Math.PI * 2;
-        var targetDist = or * 1.5;
+        var targetDist = or * 1.7;
         for (var pIdx = 1; pIdx <= ptsCount; pIdx++) {
           var stepDist = (targetDist / ptsCount) * pIdx;
-          var dev = (Math.random() - 0.5) * 6;
-          var px = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
-          var py = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
-          ctx.lineTo(px, py);
+          var dev = (Math.random() - 0.5) * 7;
+          var pxe = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
+          var pye = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
+          ctx.lineTo(pxe, pye);
         }
         ctx.stroke();
       } 
       else if (skin.id === 'vortex-edge') {
+        // Vórtice Púrpura — Anillo planetario tipo Saturno + luna orbitando
         var orbitAngle = Date.now() * 0.005;
-        var rOrbit = or * 1.45;
+        var rOrbit = or * 1.55;
         var mx = Math.cos(orbitAngle) * rOrbit;
-        var my = Math.sin(orbitAngle) * rOrbit;
+        var my = Math.sin(orbitAngle) * rOrbit * 0.4; // achatado tipo planeta
+        // Anillos planetarios (elipses)
+        ctx.save();
+        ctx.rotate(-0.4);
+        ctx.strokeStyle = 'rgba(220, 180, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (ctx.ellipse) ctx.ellipse(0, 0, or * 1.7, or * 0.55, 0, 0, Math.PI * 2);
+        else ctx.arc(0, 0, or * 1.7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(155, 89, 255, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        if (ctx.ellipse) ctx.ellipse(0, 0, or * 1.95, or * 0.65, 0, 0, Math.PI * 2);
+        else ctx.arc(0, 0, or * 1.95, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        // Luna orbitando
         ctx.fillStyle = '#0a0014';
         ctx.strokeStyle = '#9b59ff';
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(mx, my, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(mx - 1.2, my - 1.2, 1.0, 0, Math.PI * 2); ctx.fill();
       } 
       else if (skin.id === 'solar-flare') {
+        // Fuego Solar — Llamaradas solares dinámicas y rayos brillantes
         var flareCount = 10;
-        ctx.fillStyle = 'rgba(255,120,0,0.45)';
+        ctx.fillStyle = 'rgba(255,150,30,0.55)';
         ctx.beginPath();
         for (var f = 0; f < flareCount; f++) {
           var fAngle = (f / flareCount) * Math.PI * 2 + Date.now() * 0.003;
-          var flareLen = or * (1.1 + Math.sin(Date.now() * 0.01 + f) * 0.2);
+          var flareLen = or * (1.18 + Math.sin(Date.now() * 0.01 + f) * 0.22);
           var fx = Math.cos(fAngle) * flareLen;
           var fy = Math.sin(fAngle) * flareLen;
           if (f === 0) ctx.moveTo(fx, fy);
@@ -1858,8 +2514,20 @@ const G = {
         }
         ctx.closePath();
         ctx.fill();
+        // Rayos solares finos
+        ctx.strokeStyle = 'rgba(255, 220, 60, 0.7)';
+        ctx.lineWidth = 1.4;
+        var solarT = Date.now() * 0.001;
+        for (var sr = 0; sr < 8; sr++) {
+          var sra = (sr / 8) * Math.PI * 2 + solarT;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(sra) * or * 1.3, Math.sin(sra) * or * 1.3);
+          ctx.lineTo(Math.cos(sra) * or * 1.7, Math.sin(sra) * or * 1.7);
+          ctx.stroke();
+        }
       } 
       else if (skin.id === 'singularity') {
+        // Singularidad Roja — Distorsión gravitatoria + horizonte de eventos
         if (speed > 1) {
           ctx.fillStyle = 'rgba(255,0,50,0.2)';
           ctx.beginPath();
@@ -1875,10 +2543,45 @@ const G = {
         this.orb.shockwave += 0.05;
         if (this.orb.shockwave > 1) this.orb.shockwave = 0;
         ctx.strokeStyle = 'rgba(255,0,68,' + (0.85 - this.orb.shockwave) + ')';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
+        ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.4), 0, Math.PI * 2);
         ctx.stroke();
+        // Disco de acreción rotatorio
+        var accRot = Date.now() * 0.003;
+        ctx.save();
+        ctx.rotate(accRot);
+        ctx.strokeStyle = 'rgba(255, 60, 100, 0.7)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (ctx.ellipse) ctx.ellipse(0, 0, or * 1.65, or * 0.4, 0.35, 0, Math.PI * 2);
+        else ctx.arc(0, 0, or * 1.65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      else if (skin.id === 'aurora') {
+        // Aurora Celestial — Cintas iridiscentes giratorias multicolor
+        var auroraT = Date.now() * 0.0009;
+        var auroraColors = ['rgba(57,255,136,0.85)', 'rgba(125,249,255,0.85)', 'rgba(155,89,255,0.7)', 'rgba(255,57,184,0.6)'];
+        for (var ai = 0; ai < auroraColors.length; ai++) {
+          ctx.strokeStyle = auroraColors[ai];
+          ctx.lineWidth = 2.2 - ai * 0.35;
+          var radA = or * (1.45 + ai * 0.12);
+          var startA = -Math.PI / 2 + auroraT + ai * 0.18;
+          var sweep = Math.PI * (0.85 + Math.sin(auroraT * 2 + ai) * 0.15);
+          ctx.beginPath();
+          ctx.arc(0, 0, radA, startA, startA + sweep);
+          ctx.stroke();
+        }
+        // Estrellas pequeñas decorativas alrededor
+        ctx.fillStyle = '#ffffff';
+        for (var ast = 0; ast < 4; ast++) {
+          var asta = (ast / 4) * Math.PI * 2 + auroraT * 1.5;
+          var astr = or * 2.0;
+          ctx.beginPath();
+          ctx.arc(Math.cos(asta) * astr, Math.sin(asta) * astr, 1.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Brillo concéntrico de Orbe (reemplaza radial gradients)
@@ -2128,10 +2831,21 @@ const G = {
   },
 
   loop: function(timestamp) {
+    var self = this;
+    requestAnimationFrame(function(t) { self.loop(t); });
+
     if (!this.lastTime) {
       this.lastTime = timestamp;
       this.fpsLastTime = timestamp;
+      this.lastFrameTime = timestamp;
     }
+
+    // CAP DE FPS A 120 — Protección contra pantallas de 144/240Hz: ahorra batería y estabiliza física
+    var sinceLast = timestamp - this.lastFrameTime;
+    if (sinceLast < this.targetFrameMs - 0.5) return;
+    // Reajustar el lastFrameTime al múltiplo del intervalo para mantener cadencia uniforme
+    this.lastFrameTime = timestamp - (sinceLast % this.targetFrameMs);
+
     var delta = (timestamp - this.lastTime) / 1000;
     this.lastTime = timestamp;
 
@@ -2176,9 +2890,6 @@ const G = {
       this.fpsLastTime = timestamp;
       document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
     }
-
-    var self = this;
-    requestAnimationFrame(function(t) { self.loop(t); });
   },
 
   resize: function() {
@@ -2227,6 +2938,15 @@ const G = {
       });
       this.killZones = lv.killZones.map(function(k) {
         return { x: k.x * G.vW, y: k.y * G.vH, w: k.w * G.vW, h: k.h * G.vH };
+      });
+      this.spikes = (lv.spikes || []).map(function(s, i) {
+        var existing = G.spikes[i];
+        return {
+          x: s.x * G.vW, y: s.y * G.vH,
+          w: s.w * G.vW, h: s.h * G.vH,
+          dir: s.dir, count: s.count,
+          pulse: existing ? existing.pulse : Math.random() * Math.PI * 2
+        };
       });
       
       this.stars.forEach(function(star, sIdx) {
