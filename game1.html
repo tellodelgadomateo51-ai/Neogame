@@ -1834,61 +1834,116 @@ const G = {
   },
 
   // ====================== GENERADOR DE PINCHOS ============================
-  // Recorre las paredes interiores (saltando los 4 bordes que abren la lista)
-  // y crea franjas de pinchos sobre el lado largo de cada pared. Devuelve un
-  // arreglo de objetos { x, y, w, h, side, count, toothW, toothH } donde
-  // x,y,w,h definen el rectangulo AABB de muerte y count/toothW/toothH se
-  // usan para dibujar los dientes triangulares. Nivel 1 (idx 0) no recibe
-  // pinchos para introducir la mecanica con suavidad.
+  // VERSION MODERADA: en lugar de poner pinchos en TODAS las paredes
+  // interiores, ahora se elige un subconjunto pequeño y deterministico
+  // por nivel (PRNG con seed = idx). Esto evita la sensacion de "muchos
+  // pinchos" y da un nivel de dificultad gradual.
+  //
+  // Reglas:
+  //  - Nivel 1 y 2 (idx 0,1): SIN pinchos (introduccion suave).
+  //  - Mundo 1 (idx 2-5):  hasta 1 pared con pinchos.
+  //  - Mundo 2 (idx 6-11): hasta 1 pared con pinchos.
+  //  - Mundo 3 (idx 12-17): hasta 2 paredes.
+  //  - Mundo 4 (idx 18-23): hasta 2 paredes.
+  //  - Mundo 5 (idx 24-29): hasta 3 paredes (extremo).
+  //  - Solo se consideran paredes interiores con longitud >= 16% del minDim,
+  //    para evitar dientes en obstaculos cortos que saturan visualmente.
+  //  - Por cada pared seleccionada, los pinchos solo cubren ~70% de la
+  //    longitud central (no llegan a las puntas), dejando "respiraderos"
+  //    naturales para el orbe.
+  //  - El lado del pincho (top/bottom/left/right) ahora apunta SIEMPRE hacia
+  //    el centro del nivel para coherencia visual.
   generateSpikes: function(idx, minDim) {
     var spikes = [];
-    if (idx < 1) return spikes;
+    if (idx < 2) return spikes;  // Niveles 1 y 2 sin pinchos
 
-    var toothH = minDim * 0.018;          // alto del diente
-    var toothW = Math.max(10, minDim * 0.014); // ancho de cada diente
-    var BORDER_WALL_COUNT = 4;            // las primeras 4 paredes son los bordes
+    var toothH = minDim * 0.016;                  // dientes ligeramente mas bajos
+    var toothW = Math.max(12, minDim * 0.018);    // dientes mas anchos -> menos cantidad
+    var BORDER_WALL_COUNT = 4;
+    var MIN_WALL_LEN = minDim * 0.16;             // ignorar paredes muy cortas
+    var COVER_FRAC = 0.70;                        // pinchos cubren 70% del centro
 
+    // PRNG deterministico por nivel (mismos pinchos en cada partida del mismo nivel)
+    var seed = (idx + 1) * 9301 + 49297;
+    var rand = function() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return ((seed >>> 8) & 0xffffff) / 0xffffff;
+    };
+
+    var maxSpikedWalls;
+    if (idx < 6)       maxSpikedWalls = 1;        // Mundo 1
+    else if (idx < 12) maxSpikedWalls = 1;        // Mundo 2
+    else if (idx < 18) maxSpikedWalls = 2;        // Mundo 3
+    else if (idx < 24) maxSpikedWalls = 2;        // Mundo 4
+    else               maxSpikedWalls = 3;        // Mundo 5
+
+    // Recolectar paredes interiores elegibles (suficientemente largas)
+    var candidates = [];
     for (var wi = BORDER_WALL_COUNT; wi < this.walls.length; wi++) {
       var wall = this.walls[wi];
       var isHorizontal = wall.w >= wall.h * 1.6;
       var isVertical   = wall.h >= wall.w * 1.6;
+      var len = isHorizontal ? wall.w : (isVertical ? wall.h : 0);
+      if ((isHorizontal || isVertical) && len >= MIN_WALL_LEN) {
+        candidates.push({ idx: wi, wall: wall, isH: isHorizontal, isV: isVertical });
+      }
+    }
 
-      if (isHorizontal) {
-        // Pinchos en el lado superior cuando la pared esta en la mitad
-        // inferior del nivel; sino, pinchos en el lado inferior (siempre
-        // mirando hacia donde el orbe suele venir desde el centro).
-        var topSide = (wall.y + wall.h * 0.5) > this.vH * 0.5;
-        var n = Math.max(2, Math.floor(wall.w / toothW));
-        var stripW = n * (wall.w / n);
-        if (topSide) {
+    // Mezclar candidatos (Fisher-Yates con PRNG seedeado) y tomar los primeros
+    for (var s = candidates.length - 1; s > 0; s--) {
+      var j = Math.floor(rand() * (s + 1));
+      var tmp = candidates[s]; candidates[s] = candidates[j]; candidates[j] = tmp;
+    }
+    var selected = candidates.slice(0, Math.min(maxSpikedWalls, candidates.length));
+
+    for (var ci = 0; ci < selected.length; ci++) {
+      var c = selected[ci];
+      var wall = c.wall;
+
+      if (c.isH) {
+        // Cubrir solo el 70% central de la pared horizontal
+        var fullW = wall.w;
+        var stripW = fullW * COVER_FRAC;
+        var startX = wall.x + (fullW - stripW) * 0.5;
+        var n = Math.max(2, Math.floor(stripW / toothW));
+        var twH = stripW / n;
+
+        // Lado: apuntar hacia el centro del nivel
+        var towardTop = (wall.y + wall.h * 0.5) > this.vH * 0.5;
+        if (towardTop) {
           spikes.push({
-            x: wall.x, y: wall.y - toothH,
+            x: startX, y: wall.y - toothH,
             w: stripW, h: toothH,
-            side: 'top', count: n, toothW: wall.w / n, toothH: toothH
+            side: 'top', count: n, toothW: twH, toothH: toothH
           });
         } else {
           spikes.push({
-            x: wall.x, y: wall.y + wall.h,
+            x: startX, y: wall.y + wall.h,
             w: stripW, h: toothH,
-            side: 'bottom', count: n, toothW: wall.w / n, toothH: toothH
+            side: 'bottom', count: n, toothW: twH, toothH: toothH
           });
         }
-      } else if (isVertical) {
-        // Para paredes verticales, alternamos lado segun indice para variar
-        var leftSide = (wi % 2 === 0);
-        var n2 = Math.max(2, Math.floor(wall.h / toothW));
-        var stripH = n2 * (wall.h / n2);
-        if (leftSide) {
+      } else if (c.isV) {
+        // Cubrir solo el 70% central de la pared vertical
+        var fullH = wall.h;
+        var stripH = fullH * COVER_FRAC;
+        var startY = wall.y + (fullH - stripH) * 0.5;
+        var n2 = Math.max(2, Math.floor(stripH / toothW));
+        var twV = stripH / n2;
+
+        // Lado: apuntar hacia el centro del nivel
+        var towardLeft = (wall.x + wall.w * 0.5) > this.vW * 0.5;
+        if (towardLeft) {
           spikes.push({
-            x: wall.x - toothH, y: wall.y,
+            x: wall.x - toothH, y: startY,
             w: toothH, h: stripH,
-            side: 'left', count: n2, toothW: wall.h / n2, toothH: toothH
+            side: 'left', count: n2, toothW: twV, toothH: toothH
           });
         } else {
           spikes.push({
-            x: wall.x + wall.w, y: wall.y,
+            x: wall.x + wall.w, y: startY,
             w: toothH, h: stripH,
-            side: 'right', count: n2, toothW: wall.h / n2, toothH: toothH
+            side: 'right', count: n2, toothW: twV, toothH: toothH
           });
         }
       }
@@ -1927,7 +1982,12 @@ const G = {
       shockwave: 0,
       // Animacion de retroceso al disparar: 1.0 = comprimido, decae a 0
       recoil: 0,
-      recoilAngle: 0
+      recoilAngle: 0,
+      // Cooldown anticipado: peakSpeed se mide tras lanzar para detectar
+      // cuando la bola ha perdido un porcentaje del impulso original y
+      // arrancar el contador antes de que llegue al reposo total.
+      peakSpeed: 0,
+      cooldownArmed: false
     };
 
     this.walls = lv.walls.map(function(w) {
@@ -2432,17 +2492,40 @@ const G = {
     }
 
     speed = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
+
+    // ============ COOLDOWN ANTICIPADO ============
+    // Antes el contador solo arrancaba cuando la pelota se detenia por
+    // completo (lo que hacia inutil el contador, porque tenias que esperar
+    // 3s adicionales con la pelota ya quieta). Ahora lo iniciamos en cuanto
+    // la pelota pierde un buen tramo de velocidad respecto a su pico
+    // post-lanzamiento (umbral 65%). Asi cuando la pelota acaba de pararse
+    // ya casi siempre quedan pocas decimas y el flujo se siente fluido.
+    if (orb.launched) {
+      if (speed > orb.peakSpeed) orb.peakSpeed = speed;
+      if (!orb.cooldownArmed && orb.peakSpeed > 1.5 && speed < orb.peakSpeed * 0.65) {
+        this.relaunchCooldown = this.relaunchCooldownStart;
+        this.relaunchPrevSec = -1;
+        orb.cooldownArmed = true;
+      }
+    }
+
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
       if (orb.launched) {
-        // Acaba de pararse tras un lanzamiento: arrancar cooldown 3s.
-        // Mantenemos grounded en false hasta que el contador termine.
-        this.relaunchCooldown = this.relaunchCooldownStart;
-        this.relaunchPrevSec = -1;
-        orb.grounded = false;
+        // La pelota acaba de detenerse tras un lanzamiento. El cooldown ya
+        // deberia haberse armado durante el vuelo (logica de arriba); si no,
+        // lo armamos ahora como respaldo para mantener el comportamiento.
+        if (!orb.cooldownArmed && this.relaunchCooldown <= 0) {
+          this.relaunchCooldown = this.relaunchCooldownStart;
+          this.relaunchPrevSec = -1;
+          orb.cooldownArmed = true;
+        }
+        // Solo permitimos volver a apuntar si el cooldown ya termino;
+        // si no, esperamos a que el bucle principal lo apague.
+        orb.grounded = (this.relaunchCooldown <= 0);
       } else if (this.relaunchCooldown <= 0) {
-        // Sin lanzamiento previo (estado inicial) o cooldown ya terminado
+        // Estado inicial o cooldown ya finalizado: listo para apuntar.
         orb.grounded = true;
       }
       orb.launched = false;
@@ -3220,85 +3303,178 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE FUEGO MULTICAPA (RASTRO DE LLAMAS, BRASAS Y HUMO PROGRESIVO)
-    // Capas: humo (gris semi-transparente, exterior) -> llama externa rojo
-    // oscuro -> naranja -> amarillo -> blanco incandescente. Tinte de skin
-    // sutil en el halo. Brasas: particulas brillantes que ascienden y se
-    // apagan. Humo: particulas grises lentas en la cola. Render orden:
-    // primero humo (source-over), luego llamas (lighter para que sumen).
+    // 9. ESTELA DE FUEGO REAL (POLIGONO TAPERED + LENGUAS DE LLAMA + BRASAS)
+    // ---------------------------------------------------------------------
+    // Antes la estela se renderizaba con strokes uniformes superpuestos:
+    // resultado parecia "pasta de dientes" (tubo recto y plano).
+    //
+    // Ahora la estela se construye como un POLIGONO con ANCHO VARIABLE por
+    // punto (taper de cola gruesa a cabeza fina), DESPLAZAMIENTO PERPENDICULAR
+    // POR PUNTO con varios octavos de seno (flicker organico) y CINCO CAPAS
+    // apiladas en composite 'lighter' (halo skin tenue + rojo profundo +
+    // naranja vibrante + amarillo + nucleo blanco). Encima se dibujan
+    // "lenguas de llama" perpendiculares al rastro que parpadean por frame
+    // y particulas de brasa que ascienden + humo gris en la cola.
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
       ctx.save();
       var baseR = this.orb.r;
       var nowFire = Date.now();
+      var trailLen = this.trail.length;
 
-      // ----- 9a. CAPA HUMO (cola gris suave por debajo de las llamas) -----
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var st0 = this.trail[i - 1];
-        var st1 = this.trail[i];
-        var wv = Math.sin(i * 0.6 + nowFire * 0.018) * 1.8;
-        var sxc = (st1.x + st0.x) / 2;
-        var syc = (st1.y + st0.y) / 2 + wv;
-        ctx.quadraticCurveTo(st0.x, st0.y, sxc, syc);
-      }
-      ctx.strokeStyle = 'rgba(40,30,28,0.22)';
-      ctx.lineWidth = baseR * 2.2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
+      // Velocidad para escalar amplitud del flicker (la llama mas ancha
+      // cuando vuela rapido, mas calmada cuando va lenta)
+      var flameSpeed = Math.min(1, speed / 9);
 
-      // ----- 9b. LLAMAS (capas superpuestas con composite 'lighter') -----
-      ctx.globalCompositeOperation = 'lighter';
-
-      // Construye el path con flicker alterno por punto para sensacion organica
-      var buildFlamePath = function(jitter) {
-        ctx.beginPath();
-        ctx.moveTo(G.trail[0].x, G.trail[0].y);
-        for (var fi = 1; fi < G.trail.length; fi++) {
-          var ft0 = G.trail[fi - 1];
-          var ft1 = G.trail[fi];
-          var w = Math.sin(fi * 0.85 + nowFire * 0.030) * jitter;
-          var fxc = (ft1.x + ft0.x) / 2;
-          var fyc = (ft1.y + ft0.y) / 2 + w;
-          ctx.quadraticCurveTo(ft0.x, ft0.y, fxc, fyc);
+      // ---- Pre-calcular puntos con perpendicular y flicker dinamico ----
+      // tCoord: 0 en la cola, 1 en la cabeza (cerca del orbe).
+      var fpoints = [];
+      for (var fi = 0; fi < trailLen; fi++) {
+        var tp = this.trail[fi];
+        var dxN, dyN;
+        if (fi < trailLen - 1) {
+          dxN = this.trail[fi + 1].x - tp.x;
+          dyN = this.trail[fi + 1].y - tp.y;
+        } else {
+          dxN = this.orb.x - tp.x;
+          dyN = this.orb.y - tp.y;
         }
+        var dN = Math.sqrt(dxN * dxN + dyN * dyN) || 1;
+        dxN /= dN; dyN /= dN;
+        // Perpendicular (vector lateral del rastro)
+        var perpX = -dyN;
+        var perpY = dxN;
+        var tCoord = fi / Math.max(1, trailLen - 1);
+
+        // Flicker organico: combinacion de 3 senos con frecuencias dispares
+        // y fase distinta por punto -> superficie irregular tipo llama.
+        var phase = fi * 7.31 + nowFire * 0.012;
+        var flicker = (Math.sin(phase) * 0.55
+                     + Math.sin(phase * 2.7 + 1.3) * 0.30
+                     + Math.sin(phase * 5.1 + 0.7) * 0.15);
+        // Amplitud del flicker mayor en la cola, menor cerca del orbe
+        var flickerAmp = baseR * 0.55 * (0.35 + (1 - tCoord) * 1.0) * (0.6 + flameSpeed * 0.5);
+        fpoints.push({
+          x: tp.x + perpX * flicker * flickerAmp,
+          y: tp.y + perpY * flicker * flickerAmp,
+          px: perpX, py: perpY,
+          t: tCoord,
+          life: tp.life,
+          flick: flicker
+        });
+      }
+
+      // Ancho per-punto: taper natural (cabeza fina, cola gruesa) + flicker
+      // local para que el contorno sea irregular y nunca recto.
+      var widthAt = function(i, t, base) {
+        // Taper principal: 1.0 cola -> 0.18 cabeza
+        var taper = 0.18 + (1 - t) * 0.82;
+        // Flicker fino (rapido) sobre el ancho
+        var fp = fpoints[i] ? fpoints[i].flick : 0;
+        var jitter = 1.0 + fp * 0.18 + Math.sin(i * 1.7 + nowFire * 0.025) * 0.08;
+        // Decae con la vida de la particula
+        var lifeFade = fpoints[i] ? (0.55 + fpoints[i].life * 0.45) : 1.0;
+        return base * taper * jitter * lifeFade;
       };
 
-      // 1) Halo de skin tenue (deja que la firma de la skin se note)
-      buildFlamePath(3.4);
-      ctx.strokeStyle = skin.colorGlow.replace('0.22', '0.18');
-      ctx.lineWidth = baseR * 2.6;
+      // Helper: rellena una capa de llama como poligono con ancho variable
+      var drawFlameStrip = function(baseW, fillStyle) {
+        if (fpoints.length < 2) return;
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        // Borde "+ perpendicular"
+        var p0 = fpoints[0];
+        var w0 = widthAt(0, p0.t, baseW);
+        ctx.moveTo(p0.x + p0.px * w0, p0.y + p0.py * w0);
+        for (var pi = 1; pi < fpoints.length; pi++) {
+          var p = fpoints[pi];
+          var pw = widthAt(pi, p.t, baseW);
+          ctx.lineTo(p.x + p.px * pw, p.y + p.py * pw);
+        }
+        // Punta superior fina (suaviza la cabeza junto al orbe)
+        var pH = fpoints[fpoints.length - 1];
+        ctx.lineTo(pH.x, pH.y);
+        // Borde "- perpendicular" recorrido al reves
+        for (var pj = fpoints.length - 1; pj >= 0; pj--) {
+          var p2 = fpoints[pj];
+          var p2w = widthAt(pj, p2.t, baseW);
+          ctx.lineTo(p2.x - p2.px * p2w, p2.y - p2.py * p2w);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      // 9a. HUMO base: linea gris suave por debajo, source-over para que no
+      // se sume a las llamas y de sensacion de "rastro de combustion".
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(38,30,28,0.18)';
+      ctx.lineWidth = baseR * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (var sm = 1; sm < trailLen; sm++) {
+        ctx.lineTo(this.trail[sm].x, this.trail[sm].y);
+      }
       ctx.stroke();
 
-      // 2) Llama externa: rojo profundo
-      buildFlamePath(2.9);
-      ctx.strokeStyle = 'rgba(180,30,8,0.55)';
-      ctx.lineWidth = baseR * 2.0;
-      ctx.stroke();
+      // 9b. CAPAS DE LLAMA en composite 'lighter' (los colores se suman)
+      ctx.globalCompositeOperation = 'lighter';
 
-      // 3) Llama media: naranja vibrante
-      buildFlamePath(2.2);
-      ctx.strokeStyle = 'rgba(255,120,30,0.78)';
-      ctx.lineWidth = baseR * 1.4;
-      ctx.stroke();
+      // 1) Halo de skin tenue (deja la firma del color del orbe)
+      drawFlameStrip(baseR * 1.55, skin.colorGlow.replace('0.22', '0.18'));
+      // 2) Rojo profundo (llama externa)
+      drawFlameStrip(baseR * 1.30, 'rgba(190,40,12,0.55)');
+      // 3) Naranja vibrante (cuerpo de llama)
+      drawFlameStrip(baseR * 0.98, 'rgba(255,120,30,0.78)');
+      // 4) Amarillo brillante
+      drawFlameStrip(baseR * 0.62, 'rgba(255,210,90,0.92)');
+      // 5) Nucleo blanco-amarillo incandescente
+      drawFlameStrip(baseR * 0.32, 'rgba(255,250,225,0.95)');
 
-      // 4) Llama interna: amarillo brillante
-      buildFlamePath(1.5);
-      ctx.strokeStyle = 'rgba(255,210,90,0.92)';
-      ctx.lineWidth = baseR * 0.85;
-      ctx.stroke();
+      // 9c. LENGUAS DE LLAMA PERPENDICULARES (flame tongues)
+      // Cada frame elegimos algunos puntos del rastro y disparamos una
+      // pequena lengua triangular hacia un lado, con curva tipo gota.
+      // Esto crea esa silueta "viva" e irregular tipica del fuego real.
+      for (var ti = 0; ti < trailLen; ti += 1) {
+        var fpT = fpoints[ti];
+        if (!fpT) continue;
+        if (fpT.t > 0.88) continue; // sin lenguas justo detras del orbe
+        var tongueChance = 0.32 * fpT.life * (0.5 + flameSpeed * 0.5);
+        if (Math.random() < tongueChance) {
+          var dirSign = (Math.random() < 0.5 ? 1 : -1);
+          var tlen = baseR * (0.55 + Math.random() * 1.3) * fpT.life;
+          var tw  = baseR * (0.20 + Math.random() * 0.22);
+          var bx = fpT.x + fpT.px * dirSign * baseR * 0.35;
+          var by = fpT.y + fpT.py * dirSign * baseR * 0.35;
+          var tipx = bx + fpT.px * dirSign * tlen;
+          var tipy = by + fpT.py * dirSign * tlen;
 
-      // 5) Nucleo incandescente: blanco-amarillo (la "vena" de la llama)
-      buildFlamePath(0.7);
-      ctx.strokeStyle = 'rgba(255,250,225,0.95)';
-      ctx.lineWidth = baseR * 0.42;
-      ctx.stroke();
+          // Color dependiente de la vida: amarillo en lengua viva, naranja
+          // si esta en la cola y a punto de apagarse.
+          var colTongue = fpT.life > 0.6
+            ? 'rgba(255,205,90,' + (0.55 * fpT.life) + ')'
+            : 'rgba(255,140,40,' + (0.45 * fpT.life) + ')';
+          ctx.fillStyle = colTongue;
+          ctx.beginPath();
+          ctx.moveTo(bx - fpT.py * tw * 0.5, by + fpT.px * tw * 0.5);
+          ctx.quadraticCurveTo(
+            bx + fpT.px * dirSign * tlen * 0.45 - fpT.py * tw * 0.7,
+            by + fpT.py * dirSign * tlen * 0.45 + fpT.px * tw * 0.7,
+            tipx, tipy
+          );
+          ctx.quadraticCurveTo(
+            bx + fpT.px * dirSign * tlen * 0.45 + fpT.py * tw * 0.7,
+            by + fpT.py * dirSign * tlen * 0.45 - fpT.px * tw * 0.7,
+            bx + fpT.py * tw * 0.5, by - fpT.px * tw * 0.5
+          );
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
 
       ctx.restore();
 
-      // ----- 9c. BRASAS Y HUMO (particulas) -----
+      // 9d. BRASAS Y HUMO (particulas)
       // Brasas: chispas calientes que ascienden y se enfrian.
       // Humo: particulas grises mas lentas y oscuras al final del rastro.
       if (speed > 1) {
@@ -3307,7 +3483,6 @@ const G = {
           // Brasas (mas frecuentes en puntos recientes/calientes)
           if (Math.random() < 0.30 * tr.life) {
             var emberHue = Math.random();
-            // Mezcla amarillo/naranja/rojo
             var emberCol;
             if (emberHue > 0.7)      emberCol = 'rgba(255,250,210,';
             else if (emberHue > 0.35) emberCol = 'rgba(255,170,40,';
@@ -3316,7 +3491,7 @@ const G = {
               x: tr.x + (Math.random() - 0.5) * baseR * 0.7,
               y: tr.y + (Math.random() - 0.5) * baseR * 0.7,
               vx: (Math.random() - 0.5) * 2.2,
-              vy: (Math.random() - 0.8) * 2.4, // tendencia a subir
+              vy: (Math.random() - 0.8) * 2.4,
               life: 0.6 + Math.random() * 0.4,
               color: emberCol + (0.85 + Math.random() * 0.15) + ')',
               size: Math.random() * 2.4 + 1.0,
@@ -4089,6 +4264,10 @@ const G = {
     this.orb.vy = ny * power;
     this.orb.launched = true;
     this.orb.grounded = false;
+    // Para el cooldown anticipado: guardamos la velocidad de pico y un flag
+    // para asegurar que el cooldown se arma una sola vez por lanzamiento.
+    this.orb.peakSpeed = power;
+    this.orb.cooldownArmed = false;
     this.shots++;
     
     var skin = this.getSkin();
@@ -4208,7 +4387,13 @@ const G = {
         if (this.relaunchCooldown <= 0) {
           this.relaunchCooldown = 0;
           this.relaunchReadyFlash = 1.0;
-          if (this.orb && this.orb.alive) this.orb.grounded = true;
+          // OJO: con el cooldown anticipado puede acabar mientras la pelota
+          // todavia se mueve. Solo marcamos grounded si la pelota ya esta
+          // detenida (launched=false), si no, el bucle de fisica lo hara
+          // cuando speed < 0.14.
+          if (this.orb && this.orb.alive && !this.orb.launched) {
+            this.orb.grounded = true;
+          }
           // Tone "listo" mas alto
           if (this.audioCtx && this.audioMaster) {
             try {
