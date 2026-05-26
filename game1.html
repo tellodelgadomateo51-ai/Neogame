@@ -36,7 +36,12 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .skin-card.owned{border-color:rgba(125,249,255,0.3)}
 .skin-card.equipped{border-color:#39ff88;box-shadow:0 0 20px rgba(57,255,136,0.2);background:rgba(10,30,20,0.35)}
 .skin-card.locked{opacity:0.6}
-.skin-preview{width:64px;height:64px;border-radius:50%;--glow-color:#7df9ff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative}
+.skin-preview{width:78px;height:78px;border-radius:50%;--glow-color:#7df9ff;--accent-color:#ffffff;animation:pulseGlow 2.5s ease-in-out infinite;position:relative;overflow:visible}
+.skin-preview::before,.skin-preview::after{content:'';position:absolute;border-radius:50%;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+.skin-preview::before{width:118%;height:118%;border:1.5px solid var(--accent-color);opacity:0.45;animation:spinSlow 8s linear infinite}
+.skin-preview::after{width:142%;height:142%;border:1px dashed var(--glow-color);opacity:0.35;animation:spinSlowRev 12s linear infinite}
+@keyframes spinSlow{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinSlowRev{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
 .skin-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);font-weight:700;text-align:center}
 .skin-price{font-size:11px;color:#ffd84d;letter-spacing:1px;font-weight:600}
 .skin-status{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
@@ -58,14 +63,37 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   <div style="font-size:clamp(10px,2vw,14px);letter-spacing:8px;color:rgba(255,255,255,0.45);margin-bottom:50px;text-transform:uppercase">PRECISIÓN ORBITAL</div>
   <button class="btn btn-cyan btn-large" onclick="G.showLevelSelect()">JUGAR</button>
   <button class="btn btn-pink" onclick="G.setState('SHOP')">BÓVEDA DE SKINS</button>
+  <button class="btn btn-gold" onclick="G.replayTutorial()" style="min-width:170px;font-size:13px;letter-spacing:2px">TUTORIAL</button>
   <div style="position:absolute;bottom:24px;color:rgba(255,255,255,0.25);font-size:11px;letter-spacing:2px;text-transform:uppercase">ARRASTRA PARA LANZAR - RECOLECTA LAS ESTRELLAS</div>
+</div>
+
+<!-- TUTORIAL ONBOARDING OVERLAY (paso a paso, no bloquea gameplay) -->
+<div id="tutorialOverlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:60;display:none">
+  <div id="tutorialBubble" style="position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(5,8,20,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:2px solid rgba(125,249,255,0.55);border-radius:14px;padding:18px 26px;max-width:88%;width:520px;box-shadow:0 0 30px rgba(125,249,255,0.25);text-align:center;pointer-events:none;opacity:0;transition:opacity 0.35s cubic-bezier(0.25,1,0.5,1)">
+    <div id="tutorialStepLabel" style="font-size:10px;letter-spacing:3px;color:rgba(125,249,255,0.7);text-transform:uppercase;font-weight:800;margin-bottom:8px">PASO 1 DE 4</div>
+    <div id="tutorialTitle" style="font-size:18px;color:#7df9ff;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">APUNTA</div>
+    <div id="tutorialBody" style="font-size:14px;color:rgba(255,255,255,0.85);line-height:1.55;letter-spacing:0.5px"></div>
+  </div>
+  <button id="tutorialSkipBtn" style="position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(5,8,20,0.85);border:1.5px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.7);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:7px 16px;border-radius:6px;cursor:pointer;pointer-events:all;transition:all 0.2s;display:none">OMITIR TUTORIAL</button>
+</div>
+
+<!-- TUTORIAL: PANEL BIENVENIDA (mostrado antes del nivel 1 si nunca se completo) -->
+<div id="tutorialWelcomePanel" class="panel">
+  <div class="panel-title cyan" style="font-size:clamp(28px,6vw,48px);margin-bottom:10px">BIENVENIDO</div>
+  <div style="font-size:13px;letter-spacing:6px;color:rgba(125,249,255,0.7);margin-bottom:30px;text-transform:uppercase">PRECISION ORBITAL</div>
+  <div style="max-width:520px;width:90%;font-size:15px;color:rgba(255,255,255,0.8);line-height:1.7;text-align:center;margin-bottom:36px;letter-spacing:0.5px">
+    Tu mision: lanzar el orbe, recolectar estrellas y llegar al portal.<br><br>
+    Te ensenaremos a manejarlo en <strong style="color:#7df9ff">4 pasos rapidos</strong>.
+  </div>
+  <button class="btn btn-cyan btn-large" onclick="Tutorial.beginFromWelcome()">EMPEZAR</button>
+  <button class="btn btn-red" onclick="Tutorial.skipAll()" style="min-width:160px;font-size:13px">OMITIR</button>
 </div>
 
 <!-- PANEL SELECCIÓN DE NIVELES -->
 <div id="levelPanel" class="panel">
   <button class="btn btn-cyan back-btn" onclick="G.setState('MENU')">&lt; VOLVER</button>
   <div class="panel-title cyan" style="margin-top:60px">SELECCIONAR MISIÓN</div>
-  <div id="levelGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;max-width:800px;width:90%;margin-top:20px;max-height:60vh;overflow-y:auto;padding:10px"></div>
+  <div id="levelGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;max-width:900px;width:92%;margin-top:16px;max-height:72vh;overflow-y:auto;padding:10px"></div>
 </div>
 
 <!-- PANEL TIENDA DE SKINS -->
@@ -75,6 +103,41 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   <div class="panel-title pink" style="margin-top:70px">BÓVEDA DE SKINS</div>
   <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px;max-width:800px;width:95%;margin-top:20px;max-height:56vh;overflow-y:auto;padding:10px"></div>
 </div>
+
+<!-- PANEL DE CUENTA REGRESIVA PRE-NIVEL (4 SEGUNDOS) -->
+<!-- Diseno minimalista: anillo fino, tipografia ligera, ritmo controlado por rAF
+     para sincronizacion perfecta entre numero y barra circular. -->
+<div id="countdownPanel" class="panel" style="background:radial-gradient(ellipse at center, rgba(8,12,28,0.55) 0%, rgba(2,2,8,0.94) 100%)">
+  <div id="countdownRingWrap" style="position:relative;width:min(48vmin,300px);height:min(48vmin,300px);display:flex;align-items:center;justify-content:center">
+    <svg id="countdownRing" viewBox="0 0 200 200" style="position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 12px rgba(125,249,255,0.45))">
+      <!-- Pista de fondo muy sutil -->
+      <circle cx="100" cy="100" r="92" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" fill="none"/>
+      <!-- Anillo de progreso principal (lo controla rAF en JS, sin transition CSS para perfecta sincronia) -->
+      <circle id="countdownRingFg" cx="100" cy="100" r="92" stroke="#7df9ff" stroke-width="2.5" fill="none"
+              stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"/>
+    </svg>
+    <!-- Numero/texto central, tipografia fina y luminosa -->
+    <div id="countdownNum" style="font-size:clamp(78px,17vw,160px);font-weight:200;color:#7df9ff;text-shadow:0 0 22px rgba(125,249,255,0.55);letter-spacing:1px;line-height:1;font-family:'Inter','SF Pro Display',sans-serif;position:relative;z-index:2;will-change:transform,opacity">4</div>
+  </div>
+  <div id="countdownLabel" style="font-size:clamp(10px,2vw,12px);letter-spacing:8px;color:rgba(125,249,255,0.55);margin-top:18px;text-transform:uppercase;font-weight:500">PREPÁRATE</div>
+</div>
+
+<!-- Estilos especificos del countdown (pop suave) -->
+<style>
+  @keyframes cdPop {
+    0%   { transform: scale(0.78); opacity: 0; filter: blur(2px); }
+    35%  { transform: scale(1.06); opacity: 1; filter: blur(0); }
+    100% { transform: scale(1.00); opacity: 1; }
+  }
+  @keyframes cdFinal {
+    0%   { transform: scale(0.62); opacity: 0; letter-spacing: -2px; filter: blur(3px); }
+    35%  { transform: scale(1.10); opacity: 1; letter-spacing: 4px; filter: blur(0); }
+    65%  { transform: scale(1.04); opacity: 1; letter-spacing: 6px; }
+    100% { transform: scale(1.00); opacity: 1; letter-spacing: 4px; }
+  }
+  .cd-pop       { animation: cdPop   0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .cd-pop-final { animation: cdFinal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+</style>
 
 <!-- PANEL DE PAUSA -->
 <div id="pausePanel" class="panel">
@@ -150,10 +213,13 @@ const G = {
   shots: 0,
   starsCollected: 0,
   stardust: 0,
-  unlockedLevels: [true, false, false, false, false, false, false, false, false, false],
-  bestScores: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  // 30 niveles divididos en 5 mundos (6 niveles cada uno)
+  unlockedLevels: [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+  bestScores: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  TOTAL_LEVELS: 30,
   unlockedSkins: ['default'],
   equippedSkin: 'default',
+  tutorialCompleted: false,
 
   orb: null,
   trail: [],
@@ -164,6 +230,7 @@ const G = {
   bumpers: [],
   blackHoles: [],
   killZones: [],
+  spikes: [],
   stars: [],
   goal: null,
 
@@ -174,6 +241,17 @@ const G = {
   aimStart: { x: 0, y: 0 },
   aimEnd: { x: 0, y: 0 },
 
+  // ============ COOLDOWN DE RELANZAMIENTO ============
+  // Tras lanzar el orbe y que este pierda velocidad, NO se puede relanzar
+  // de inmediato. Se inicia un contador bonito de 3 segundos durante el
+  // cual la entrada de tiro queda bloqueada y se muestra un anillo
+  // animado + numero (3,2,1) en el canvas. Al llegar a 0 el orbe queda
+  // grounded otra vez y aparece un breve flash "LISTO".
+  relaunchCooldown: 0,             // tiempo restante en segundos
+  relaunchCooldownStart: 3.0,      // duracion total
+  relaunchReadyFlash: 0,           // 1.0 cuando termina; decae a 0
+  relaunchPrevSec: -1,             // ultimo segundo emitido para sfx tick
+
   // Controladores del bucle asíncrono determinista de 60Hz fijos
   lastTime: 0,
   accumulator: 0,
@@ -182,6 +260,11 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+
+  // FPS CAP (120Hz) - mantiene una experiencia premium estable y eficiente
+  // en bateria. La fisica corre a paso fijo de 60Hz (this.dt) por separado.
+  targetFrameMs: 1000 / 120,
+  _lastFrameDraw: 0,
 
   audioCtx: null,
 
@@ -348,14 +431,14 @@ const G = {
   },
 
   skins: [
-    { id: 'default', name: 'Cian Estándar', price: 0, colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,' },
-    { id: 'neon-lime', name: 'Verde Matriz', price: 30, colorCore: '#39ff14', colorGlow: 'rgba(57,255,20,0.22)', colorTrail: 'rgba(57,255,20,' },
-    { id: 'hot-pink', name: 'Rosa Sakura', price: 60, colorCore: '#ff1493', colorGlow: 'rgba(255,20,147,0.22)', colorTrail: 'rgba(255,20,147,' },
-    { id: 'electric-blue', name: 'Rayo Eléctrico', price: 100, colorCore: '#0066ff', colorGlow: 'rgba(0,102,255,0.22)', colorTrail: 'rgba(0,102,255,' },
-    { id: 'vortex-edge', name: 'Vórtice Púrpura', price: 160, colorCore: '#9b59ff', colorGlow: 'rgba(155,89,255,0.22)', colorTrail: 'rgba(155,89,255,' },
-    { id: 'solar-flare', name: 'Fuego Solar', price: 250, colorCore: '#ffd700', colorGlow: 'rgba(255,215,0,0.22)', colorTrail: 'rgba(255,215,0,' },
-    { id: 'singularity', name: 'Singularidad Roja', price: 420, colorCore: '#ff0044', colorGlow: 'rgba(255,0,68,0.22)', colorTrail: 'rgba(255,0,68,' },
-    { id: 'aurora', name: 'Aurora Celestial', price: 650, colorCore: '#00ffaa', colorGlow: 'rgba(0,255,170,0.22)', colorTrail: 'rgba(0,255,170,' }
+    { id: 'default',       name: 'Cian Estándar',     price: 0,   colorCore: '#7df9ff', colorGlow: 'rgba(125,249,255,0.22)', colorTrail: 'rgba(125,249,255,', colorAccent: '#bff8ff', accent2: '#ffffff' },
+    { id: 'neon-lime',     name: 'Verde Matriz',      price: 30,  colorCore: '#52ff5c', colorGlow: 'rgba(82,255,92,0.22)',   colorTrail: 'rgba(82,255,92,',   colorAccent: '#a3ffae', accent2: '#0a3a10' },
+    { id: 'hot-pink',      name: 'Rosa Sakura',       price: 60,  colorCore: '#ff5dbb', colorGlow: 'rgba(255,93,187,0.22)',  colorTrail: 'rgba(255,93,187,',  colorAccent: '#ffb8df', accent2: '#ffd1e9' },
+    { id: 'electric-blue', name: 'Rayo Eléctrico',    price: 100, colorCore: '#3aa0ff', colorGlow: 'rgba(58,160,255,0.22)',  colorTrail: 'rgba(58,160,255,',  colorAccent: '#a8d8ff', accent2: '#ffffff' },
+    { id: 'vortex-edge',   name: 'Vórtice Púrpura',   price: 160, colorCore: '#a872ff', colorGlow: 'rgba(168,114,255,0.22)', colorTrail: 'rgba(168,114,255,', colorAccent: '#d8b8ff', accent2: '#5e2bff' },
+    { id: 'solar-flare',   name: 'Fuego Solar',       price: 250, colorCore: '#ffc73a', colorGlow: 'rgba(255,199,58,0.22)',  colorTrail: 'rgba(255,199,58,',  colorAccent: '#ffefa3', accent2: '#ff7a00' },
+    { id: 'singularity',   name: 'Singularidad Roja', price: 420, colorCore: '#ff2d55', colorGlow: 'rgba(255,45,85,0.22)',   colorTrail: 'rgba(255,45,85,',   colorAccent: '#ff8aa4', accent2: '#ffffff' },
+    { id: 'aurora',        name: 'Aurora Celestial',  price: 650, colorCore: '#3affc7', colorGlow: 'rgba(58,255,199,0.22)',  colorTrail: 'rgba(58,255,199,',  colorAccent: '#a3ffe0', accent2: '#9d6cff' }
   ],
 
   getSkin: function() {
@@ -363,362 +446,1118 @@ const G = {
   },
 
   levels: [
+    // ============================================================
+    // MUNDO 1 - INICIACION (1-6): Sin agujeros negros. Aprende paredes,
+    // bumpers y zonas mortales con layouts geometricos distintos cada nivel.
+    // ============================================================
     {
+      // 1. Tiro libre y abierto (introduccion suave)
       name: 'Primer Destello',
-      par: 3,
-      spawn: { x: 0.12, y: 0.78 },
-      goal: { x: 0.88, y: 0.22, r: 0.035 },
-      stars: [{ x: 0.35, y: 0.55 }, { x: 0.55, y: 0.4 }, { x: 0.72, y: 0.3 }],
+      par: 2,
+      spawn: { x: 0.10, y: 0.85 },
+      goal: { x: 0.90, y: 0.15, r: 0.035 },
+      stars: [{ x: 0.30, y: 0.65 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.35 }, { x: 0.18, y: 0.30 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.3, y: 0.35, w: 0.03, h: 0.35 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
       ],
-      bumpers: [{ x: 0.5, y: 0.55, r: 0.035 }],
+      bumpers: [],
       blackHoles: [],
-      killZones: [{ x: 0.45, y: 0.85, w: 0.2, h: 0.03 }]
+      killZones: []
     },
     {
+      // 2. Pinball: 5 bumpers en X + dos plataformas
       name: 'Bulevar del Rebote',
       par: 4,
-      spawn: { x: 0.1, y: 0.85 },
-      goal: { x: 0.9, y: 0.15, r: 0.033 },
-      stars: [{ x: 0.35, y: 0.65 }, { x: 0.5, y: 0.48 }, { x: 0.65, y: 0.3 }],
+      spawn: { x: 0.50, y: 0.90 },
+      goal: { x: 0.50, y: 0.10, r: 0.032 },
+      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.55 }, { x: 0.30, y: 0.30 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.22, y: 0.58, w: 0.25, h: 0.03 },
-        { x: 0.52, y: 0.38, w: 0.25, h: 0.03 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.05, y: 0.30, w: 0.25, h: 0.025 },
+        { x: 0.70, y: 0.30, w: 0.25, h: 0.025 }
       ],
       bumpers: [
-        { x: 0.32, y: 0.78, r: 0.03 },
-        { x: 0.5, y: 0.28, r: 0.03 },
-        { x: 0.72, y: 0.52, r: 0.03 }
+        { x: 0.30, y: 0.70, r: 0.030 },
+        { x: 0.70, y: 0.70, r: 0.030 },
+        { x: 0.30, y: 0.40, r: 0.027 },
+        { x: 0.70, y: 0.40, r: 0.027 },
+        { x: 0.50, y: 0.20, r: 0.030 }
       ],
       blackHoles: [],
       killZones: [
-        { x: 0.22, y: 0.9, w: 0.12, h: 0.03 },
-        { x: 0.65, y: 0.05, w: 0.12, h: 0.03 }
+        { x: 0.04, y: 0.85, w: 0.20, h: 0.04 },
+        { x: 0.76, y: 0.85, w: 0.20, h: 0.04 }
       ]
     },
     {
-      name: 'Trinchera Gravitatoria',
+      // 3. Tunel vertical estrecho (chimenea) con dos paredes largas
+      name: 'Canon Estelar',
+      par: 3,
+      spawn: { x: 0.50, y: 0.92 },
+      goal: { x: 0.50, y: 0.08, r: 0.032 },
+      stars: [{ x: 0.50, y: 0.78 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.22 }, { x: 0.30, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.30, y: 0.15, w: 0.025, h: 0.55 },
+        { x: 0.675, y: 0.30, w: 0.025, h: 0.55 }
+      ],
+      bumpers: [],
+      blackHoles: [],
+      killZones: [
+        { x: 0.06, y: 0.05, w: 0.22, h: 0.04 },
+        { x: 0.72, y: 0.91, w: 0.22, h: 0.04 }
+      ]
+    },
+    {
+      // 4. Zigzag: dos plataformas largas que cortan el mapa en S
+      name: 'Zigzag Cuantico',
       par: 5,
-      spawn: { x: 0.1, y: 0.5 },
-      goal: { x: 0.9, y: 0.5, r: 0.03 },
-      stars: [{ x: 0.32, y: 0.25 }, { x: 0.5, y: 0.72 }, { x: 0.68, y: 0.25 }],
+      spawn: { x: 0.10, y: 0.10 },
+      goal: { x: 0.90, y: 0.90, r: 0.030 },
+      stars: [{ x: 0.85, y: 0.30 }, { x: 0.15, y: 0.55 }, { x: 0.85, y: 0.78 }, { x: 0.50, y: 0.50 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.28, y: 0.15, w: 0.03, h: 0.4 },
-        { x: 0.48, y: 0.45, w: 0.03, h: 0.4 },
-        { x: 0.68, y: 0.15, w: 0.03, h: 0.4 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.025, y: 0.40, w: 0.65, h: 0.025 },
+        { x: 0.32, y: 0.65, w: 0.65, h: 0.025 }
       ],
       bumpers: [
-        { x: 0.38, y: 0.65, r: 0.028 },
-        { x: 0.58, y: 0.35, r: 0.028 }
+        { x: 0.50, y: 0.20, r: 0.025 },
+        { x: 0.50, y: 0.80, r: 0.025 }
       ],
-      blackHoles: [{ x: 0.5, y: 0.5, r: 0.045, strength: 0.42 }],
-      killZones: [
-        { x: 0.42, y: 0.9, w: 0.16, h: 0.03 },
-        { x: 0.15, y: 0.05, w: 0.1, h: 0.03 }
-      ]
+      blackHoles: [],
+      killZones: []
     },
     {
-      name: 'Órbita Hundida',
-      par: 4,
-      spawn: { x: 0.1, y: 0.9 },
-      goal: { x: 0.9, y: 0.1, r: 0.03 },
-      stars: [{ x: 0.48, y: 0.6 }, { x: 0.25, y: 0.3 }, { x: 0.8, y: 0.5 }],
+      // 5. Salon de espejos: 4 bumpers en cuadrado + 2 estrellas centrales
+      name: 'Salon de los Espejos',
+      par: 5,
+      spawn: { x: 0.10, y: 0.50 },
+      goal: { x: 0.90, y: 0.50, r: 0.030 },
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.50 }, { x: 0.50, y: 0.82 }, { x: 0.30, y: 0.50 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.25, y: 0.65, w: 0.5, h: 0.035 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
       ],
       bumpers: [
-        { x: 0.2, y: 0.45, r: 0.03 },
-        { x: 0.8, y: 0.7, r: 0.03 }
+        { x: 0.30, y: 0.30, r: 0.030 },
+        { x: 0.70, y: 0.30, r: 0.030 },
+        { x: 0.30, y: 0.70, r: 0.030 },
+        { x: 0.70, y: 0.70, r: 0.030 },
+        { x: 0.50, y: 0.40, r: 0.022 },
+        { x: 0.50, y: 0.60, r: 0.022 }
       ],
-      blackHoles: [
-        { x: 0.5, y: 0.38, r: 0.065, strength: 0.6 },
-        { x: 0.75, y: 0.24, r: 0.045, strength: 0.45 }
-      ],
-      killZones: [
-        { x: 0.02, y: 0.45, w: 0.12, h: 0.03 },
-        { x: 0.86, y: 0.85, w: 0.1, h: 0.03 }
-      ]
+      blackHoles: [],
+      killZones: []
     },
     {
-      name: 'Laberinto de Neón',
-      par: 6,
+      // 6. Escalera ascendente: 3 plataformas escalonadas tipo escalera
+      name: 'Escalera Cuantica',
+      par: 5,
       spawn: { x: 0.08, y: 0.92 },
       goal: { x: 0.92, y: 0.08, r: 0.028 },
-      stars: [{ x: 0.22, y: 0.72 }, { x: 0.5, y: 0.5 }, { x: 0.78, y: 0.28 }],
+      stars: [{ x: 0.30, y: 0.72 }, { x: 0.55, y: 0.50 }, { x: 0.80, y: 0.28 }, { x: 0.55, y: 0.65 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.18, y: 0.3, w: 0.02, h: 0.52 },
-        { x: 0.36, y: 0.18, w: 0.02, h: 0.52 },
-        { x: 0.54, y: 0.3, w: 0.02, h: 0.52 },
-        { x: 0.72, y: 0.18, w: 0.02, h: 0.52 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.18, y: 0.78, w: 0.20, h: 0.025 },
+        { x: 0.40, y: 0.60, w: 0.20, h: 0.025 },
+        { x: 0.62, y: 0.42, w: 0.20, h: 0.025 },
+        { x: 0.18, y: 0.78, w: 0.025, h: 0.20 },
+        { x: 0.60, y: 0.42, w: 0.025, h: 0.20 }
       ],
       bumpers: [
-        { x: 0.27, y: 0.24, r: 0.025 },
-        { x: 0.45, y: 0.76, r: 0.025 },
-        { x: 0.63, y: 0.24, r: 0.025 }
+        { x: 0.85, y: 0.55, r: 0.026 }
       ],
-      blackHoles: [{ x: 0.45, y: 0.48, r: 0.04, strength: 0.35 }],
+      blackHoles: [],
       killZones: [
-        { x: 0.24, y: 0.88, w: 0.1, h: 0.03 },
-        { x: 0.6, y: 0.88, w: 0.1, h: 0.03 }
+        { x: 0.04, y: 0.05, w: 0.18, h: 0.04 }
+      ]
+    },
+    // ============================================================
+    // MUNDO 2 - GRAVEDAD (7-12): Introduce agujeros negros.
+    // Cada nivel propone una mecanica gravitatoria distinta.
+    // ============================================================
+    {
+      // 7. Trinchera: BH central + paredes laterales como deflectores
+      name: 'Trinchera Gravitatoria',
+      par: 4,
+      spawn: { x: 0.10, y: 0.20 },
+      goal: { x: 0.90, y: 0.80, r: 0.030 },
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.85 }, { x: 0.50, y: 0.20 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.20, y: 0.35, w: 0.025, h: 0.30 },
+        { x: 0.755, y: 0.35, w: 0.025, h: 0.30 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.060, strength: 0.50 }
+      ],
+      killZones: []
+    },
+    {
+      // 8. Slingshot: BH gigante central, hay que rodearlo para llegar al goal
+      name: 'Slingshot Solar',
+      par: 4,
+      spawn: { x: 0.10, y: 0.50 },
+      goal: { x: 0.90, y: 0.50, r: 0.028 },
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.78, y: 0.30 }, { x: 0.30, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.075, strength: 0.85 }
+      ],
+      killZones: [
+        { x: 0.04, y: 0.05, w: 0.10, h: 0.05 },
+        { x: 0.86, y: 0.91, w: 0.10, h: 0.05 }
       ]
     },
     {
-      name: 'Materia Oscura',
+      // 9. Asistencia gravitatoria: BH descentrado abajo, plataformas a los lados
+      name: 'Asistencia Gravitatoria',
+      par: 4,
+      spawn: { x: 0.10, y: 0.85 },
+      goal: { x: 0.90, y: 0.15, r: 0.030 },
+      stars: [{ x: 0.32, y: 0.30 }, { x: 0.55, y: 0.55 }, { x: 0.80, y: 0.45 }, { x: 0.50, y: 0.30 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.025, y: 0.50, w: 0.20, h: 0.025 },
+        { x: 0.78, y: 0.50, w: 0.195, h: 0.025 }
+      ],
+      bumpers: [
+        { x: 0.18, y: 0.30, r: 0.025 }
+      ],
+      blackHoles: [
+        { x: 0.55, y: 0.78, r: 0.060, strength: 0.65 }
+      ],
+      killZones: []
+    },
+    {
+      // 10. Sistema binario: 2 BH a izquierda y derecha + 2 bumpers eje vertical
+      name: 'Sistema Binario',
       par: 5,
-      spawn: { x: 0.5, y: 0.92 },
-      goal: { x: 0.5, y: 0.08, r: 0.028 },
-      stars: [{ x: 0.22, y: 0.48 }, { x: 0.78, y: 0.48 }, { x: 0.5, y: 0.32 }],
+      spawn: { x: 0.50, y: 0.92 },
+      goal: { x: 0.50, y: 0.08, r: 0.026 },
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.20 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.18, y: 0.68, w: 0.28, h: 0.03 },
-        { x: 0.54, y: 0.68, w: 0.28, h: 0.03 },
-        { x: 0.32, y: 0.38, w: 0.36, h: 0.03 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
       ],
       bumpers: [
-        { x: 0.5, y: 0.8, r: 0.032 },
-        { x: 0.12, y: 0.42, r: 0.028 },
-        { x: 0.88, y: 0.42, r: 0.028 }
+        { x: 0.50, y: 0.78, r: 0.024 },
+        { x: 0.50, y: 0.22, r: 0.024 }
       ],
       blackHoles: [
-        { x: 0.28, y: 0.52, r: 0.05, strength: 0.52 },
-        { x: 0.72, y: 0.52, r: 0.05, strength: 0.52 }
+        { x: 0.30, y: 0.50, r: 0.055, strength: 0.55 },
+        { x: 0.70, y: 0.50, r: 0.055, strength: 0.55 }
       ],
-      killZones: [
-        { x: 0.4, y: 0.52, w: 0.2, h: 0.03 },
-        { x: 0.02, y: 0.82, w: 0.12, h: 0.03 },
-        { x: 0.86, y: 0.82, w: 0.12, h: 0.03 }
-      ]
+      killZones: []
     },
     {
-      name: 'Horizonte Caótico',
-      par: 7,
-      spawn: { x: 0.08, y: 0.08 },
-      goal: { x: 0.92, y: 0.92, r: 0.025 },
-      stars: [{ x: 0.5, y: 0.2 }, { x: 0.18, y: 0.7 }, { x: 0.82, y: 0.45 }],
-      walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.2, y: 0.25, w: 0.2, h: 0.035 },
-        { x: 0.6, y: 0.25, w: 0.2, h: 0.035 },
-        { x: 0.2, y: 0.75, w: 0.2, h: 0.035 },
-        { x: 0.6, y: 0.75, w: 0.2, h: 0.035 },
-        { x: 0.38, y: 0.38, w: 0.24, h: 0.03 },
-        { x: 0.38, y: 0.58, w: 0.24, h: 0.03 },
-        { x: 0.38, y: 0.38, w: 0.03, h: 0.23 },
-        { x: 0.59, y: 0.38, w: 0.03, h: 0.23 }
-      ],
-      bumpers: [
-        { x: 0.15, y: 0.48, r: 0.028 },
-        { x: 0.85, y: 0.48, r: 0.028 },
-        { x: 0.5, y: 0.86, r: 0.032 }
-      ],
-      blackHoles: [
-        { x: 0.5, y: 0.48, r: 0.065, strength: 0.72 },
-        { x: 0.26, y: 0.32, r: 0.035, strength: 0.32 },
-        { x: 0.74, y: 0.65, r: 0.035, strength: 0.32 }
-      ],
-      killZones: [
-        { x: 0.35, y: 0.28, w: 0.3, h: 0.03 },
-        { x: 0.35, y: 0.68, w: 0.3, h: 0.03 },
-        { x: 0.02, y: 0.45, w: 0.08, h: 0.05 },
-        { x: 0.9, y: 0.45, w: 0.08, h: 0.05 }
-      ]
-    },
-    {
-      name: 'Abismo de los Suspiros',
+      // 11. Ruta serpenteante: 4 BH alternados forzando S-curve
+      name: 'Ruta Serpenteante',
       par: 6,
-      spawn: { x: 0.08, y: 0.12 },
-      goal: { x: 0.9, y: 0.88, r: 0.025 },
-      stars: [{ x: 0.5, y: 0.5 }, { x: 0.12, y: 0.76 }, { x: 0.88, y: 0.22 }],
+      spawn: { x: 0.08, y: 0.50 },
+      goal: { x: 0.92, y: 0.50, r: 0.026 },
+      stars: [{ x: 0.30, y: 0.35 }, { x: 0.50, y: 0.65 }, { x: 0.70, y: 0.35 }, { x: 0.50, y: 0.50 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.25, y: 0.0, w: 0.025, h: 0.48 },
-        { x: 0.48, y: 0.52, w: 0.025, h: 0.48 },
-        { x: 0.72, y: 0.0, w: 0.025, h: 0.48 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
       ],
-      bumpers: [
-        { x: 0.36, y: 0.24, r: 0.026 },
-        { x: 0.62, y: 0.76, r: 0.026 }
-      ],
+      bumpers: [],
       blackHoles: [
-        { x: 0.36, y: 0.68, r: 0.055, strength: 0.62 },
-        { x: 0.62, y: 0.32, r: 0.055, strength: 0.62 }
+        { x: 0.22, y: 0.20, r: 0.045, strength: 0.45 },
+        { x: 0.42, y: 0.80, r: 0.045, strength: 0.45 },
+        { x: 0.62, y: 0.20, r: 0.045, strength: 0.45 },
+        { x: 0.82, y: 0.80, r: 0.045, strength: 0.45 }
       ],
       killZones: [
-        { x: 0.275, y: 0.42, w: 0.205, h: 0.03 },
-        { x: 0.505, y: 0.55, w: 0.211, h: 0.03 }
+        { x: 0.04, y: 0.05, w: 0.10, h: 0.04 },
+        { x: 0.86, y: 0.91, w: 0.10, h: 0.04 }
       ]
     },
     {
-      name: 'Vórtice Inverso',
+      // 12. Escape estelar: BH gigante + corredor estrecho a su izquierda
+      name: 'Escape de la Estrella',
+      par: 6,
+      spawn: { x: 0.10, y: 0.50 },
+      goal: { x: 0.90, y: 0.50, r: 0.024 },
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.70, y: 0.50 }, { x: 0.30, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.30, y: 0, w: 0.025, h: 0.30 },
+        { x: 0.30, y: 0.70, w: 0.025, h: 0.30 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.095, strength: 1.00 }
+      ],
+      killZones: []
+    },
+    // ============================================================
+    // MUNDO 3 - LABERINTO (13-18): Paredes complejas y geometrias variadas.
+    // ============================================================
+    {
+      // 13. Laberinto en peine vertical (4 dientes alternados)
+      name: 'Laberinto de Neon',
+      par: 6,
+      spawn: { x: 0.08, y: 0.92 },
+      goal: { x: 0.92, y: 0.08, r: 0.026 },
+      stars: [{ x: 0.18, y: 0.20 }, { x: 0.55, y: 0.85 }, { x: 0.82, y: 0.85 }, { x: 0.45, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.25, y: 0, w: 0.022, h: 0.65 },
+        { x: 0.45, y: 0.35, w: 0.022, h: 0.65 },
+        { x: 0.65, y: 0, w: 0.022, h: 0.65 },
+        { x: 0.85, y: 0.35, w: 0.022, h: 0.40 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.55, y: 0.20, r: 0.038, strength: 0.40 }
+      ],
+      killZones: []
+    },
+    {
+      // 14. Caja en caja: cuadrado interno con huecos asimetricos
+      name: 'Materia Oscura',
+      par: 6,
+      spawn: { x: 0.10, y: 0.10 },
+      goal: { x: 0.50, y: 0.50, r: 0.022 },
+      stars: [{ x: 0.20, y: 0.85 }, { x: 0.85, y: 0.85 }, { x: 0.85, y: 0.20 }, { x: 0.50, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.30, y: 0.30, w: 0.40, h: 0.025 },
+        { x: 0.30, y: 0.30, w: 0.025, h: 0.18 },
+        { x: 0.30, y: 0.55, w: 0.025, h: 0.13 },
+        { x: 0.675, y: 0.30, w: 0.025, h: 0.40 },
+        { x: 0.30, y: 0.675, w: 0.20, h: 0.025 },
+        { x: 0.55, y: 0.675, w: 0.15, h: 0.025 }
+      ],
+      bumpers: [],
+      blackHoles: [],
+      killZones: []
+    },
+    {
+      // 15. Sala dividida: pared central con hueco arriba + bumpers
+      name: 'Cuarto de Espejos',
+      par: 5,
+      spawn: { x: 0.15, y: 0.85 },
+      goal: { x: 0.85, y: 0.85, r: 0.026 },
+      stars: [{ x: 0.20, y: 0.30 }, { x: 0.50, y: 0.18 }, { x: 0.80, y: 0.30 }, { x: 0.50, y: 0.55 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.485, y: 0.35, w: 0.030, h: 0.65 }
+      ],
+      bumpers: [
+        { x: 0.30, y: 0.55, r: 0.025 },
+        { x: 0.70, y: 0.55, r: 0.025 }
+      ],
+      blackHoles: [],
+      killZones: []
+    },
+    {
+      // 16. Pasillo de la singularidad: corredor horizontal estrecho + 2 BH externos
+      name: 'Pasillo de la Singularidad',
+      par: 6,
+      spawn: { x: 0.10, y: 0.50 },
+      goal: { x: 0.90, y: 0.50, r: 0.024 },
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.50 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.30 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.20, y: 0.40, w: 0.60, h: 0.025 },
+        { x: 0.20, y: 0.575, w: 0.60, h: 0.025 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.35, y: 0.20, r: 0.045, strength: 0.50 },
+        { x: 0.65, y: 0.80, r: 0.045, strength: 0.50 }
+      ],
+      killZones: []
+    },
+    {
+      // 17. Anillo Saturniano: rectangulo interior con 4 huecos + bumpers laterales
+      name: 'Anillo Saturniano',
       par: 7,
-      spawn: { x: 0.5, y: 0.9 },
-      goal: { x: 0.5, y: 0.1, r: 0.022 },
-      stars: [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.44 }],
+      spawn: { x: 0.50, y: 0.92 },
+      goal: { x: 0.50, y: 0.08, r: 0.024 },
+      stars: [{ x: 0.18, y: 0.18 }, { x: 0.82, y: 0.18 }, { x: 0.50, y: 0.50 }, { x: 0.30, y: 0.80 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.32, y: 0.3, w: 0.36, h: 0.03 },
-        { x: 0.18, y: 0.54, w: 0.18, h: 0.03 },
-        { x: 0.64, y: 0.54, w: 0.18, h: 0.03 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.32, y: 0.32, w: 0.36, h: 0.025 },
+        { x: 0.32, y: 0.645, w: 0.36, h: 0.025 },
+        { x: 0.32, y: 0.32, w: 0.025, h: 0.16 },
+        { x: 0.32, y: 0.51, w: 0.025, h: 0.16 },
+        { x: 0.655, y: 0.32, w: 0.025, h: 0.16 },
+        { x: 0.655, y: 0.51, w: 0.025, h: 0.16 }
       ],
       bumpers: [
-        { x: 0.15, y: 0.32, r: 0.032 },
-        { x: 0.85, y: 0.32, r: 0.032 },
-        { x: 0.5, y: 0.72, r: 0.03 }
+        { x: 0.18, y: 0.50, r: 0.026 },
+        { x: 0.82, y: 0.50, r: 0.026 }
       ],
+      blackHoles: [],
+      killZones: []
+    },
+    {
+      // 18. Forge: 3 BH en triangulo (el central mas debil), paredes oblicuas decorativas
+      name: 'Forge Cosmico',
+      par: 7,
+      spawn: { x: 0.10, y: 0.92 },
+      goal: { x: 0.90, y: 0.08, r: 0.024 },
+      stars: [{ x: 0.30, y: 0.55 }, { x: 0.70, y: 0.45 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.80 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.025, y: 0.50, w: 0.18, h: 0.025 },
+        { x: 0.795, y: 0.50, w: 0.18, h: 0.025 }
+      ],
+      bumpers: [],
       blackHoles: [
-        { x: 0.3, y: 0.26, r: 0.06, strength: 0.65 },
-        { x: 0.7, y: 0.26, r: 0.06, strength: 0.65 },
-        { x: 0.5, y: 0.54, r: 0.065, strength: 0.72 }
+        { x: 0.30, y: 0.30, r: 0.050, strength: 0.55 },
+        { x: 0.70, y: 0.70, r: 0.050, strength: 0.55 },
+        { x: 0.50, y: 0.50, r: 0.045, strength: 0.50 }
+      ],
+      killZones: []
+    },
+    // ============================================================
+    // MUNDO 4 - VORTICES (19-24): Multiples agujeros negros entrelazados.
+    // ============================================================
+    {
+      // 19. Caos en cuadrantes: 4 BH en esquinas + cruz de paredes en el centro
+      name: 'Horizonte Caotico',
+      par: 7,
+      spawn: { x: 0.10, y: 0.10 },
+      goal: { x: 0.90, y: 0.90, r: 0.022 },
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.18 }, { x: 0.50, y: 0.80 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.30, y: 0.485, w: 0.18, h: 0.030 },
+        { x: 0.52, y: 0.485, w: 0.18, h: 0.030 },
+        { x: 0.485, y: 0.30, w: 0.030, h: 0.18 },
+        { x: 0.485, y: 0.52, w: 0.030, h: 0.18 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.20, y: 0.20, r: 0.045, strength: 0.55 },
+        { x: 0.80, y: 0.20, r: 0.045, strength: 0.55 },
+        { x: 0.20, y: 0.80, r: 0.045, strength: 0.55 },
+        { x: 0.80, y: 0.80, r: 0.045, strength: 0.55 }
+      ],
+      killZones: []
+    },
+    {
+      // 20. Abismo: 3 BH en trianglo + zonas mortales arriba y abajo
+      name: 'Abismo de los Suspiros',
+      par: 7,
+      spawn: { x: 0.08, y: 0.50 },
+      goal: { x: 0.92, y: 0.50, r: 0.022 },
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.50, y: 0.50 }, { x: 0.20, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [],
+      blackHoles: [
+        { x: 0.25, y: 0.30, r: 0.050, strength: 0.55 },
+        { x: 0.50, y: 0.65, r: 0.050, strength: 0.55 },
+        { x: 0.75, y: 0.30, r: 0.050, strength: 0.55 }
       ],
       killZones: [
-        { x: 0.02, y: 0.65, w: 0.34, h: 0.03 },
-        { x: 0.64, y: 0.65, w: 0.34, h: 0.03 },
-        { x: 0.32, y: 0.18, w: 0.36, h: 0.03 }
+        { x: 0.04, y: 0.05, w: 0.92, h: 0.04 },
+        { x: 0.04, y: 0.91, w: 0.92, h: 0.04 }
       ]
     },
     {
-      name: 'Singularidad Omega',
+      // 21. Rio de vortices: 5 BH equiespaciados horizontalmente
+      name: 'Rio de Vortices',
       par: 8,
-      spawn: { x: 0.1, y: 0.9 },
-      goal: { x: 0.9, y: 0.1, r: 0.02 },
-      stars: [{ x: 0.5, y: 0.5 }, { x: 0.26, y: 0.4 }, { x: 0.74, y: 0.6 }],
+      spawn: { x: 0.50, y: 0.92 },
+      goal: { x: 0.50, y: 0.08, r: 0.020 },
+      stars: [{ x: 0.18, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.82, y: 0.50 }, { x: 0.50, y: 0.65 }],
       walls: [
-        { x: 0.0, y: 0.0, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.975, w: 1.0, h: 0.025 },
-        { x: 0.0, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.975, y: 0.0, w: 0.025, h: 1.0 },
-        { x: 0.24, y: 0.1, w: 0.025, h: 0.48 },
-        { x: 0.74, y: 0.42, w: 0.025, h: 0.48 },
-        { x: 0.36, y: 0.28, w: 0.28, h: 0.035 },
-        { x: 0.36, y: 0.72, w: 0.28, h: 0.035 }
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
       ],
       bumpers: [
-        { x: 0.18, y: 0.65, r: 0.024 },
-        { x: 0.82, y: 0.35, r: 0.024 },
-        { x: 0.5, y: 0.15, r: 0.026 },
-        { x: 0.5, y: 0.85, r: 0.026 }
+        { x: 0.50, y: 0.78, r: 0.024 },
+        { x: 0.50, y: 0.22, r: 0.024 }
       ],
       blackHoles: [
-        { x: 0.5, y: 0.5, r: 0.08, strength: 0.95 },
-        { x: 0.18, y: 0.22, r: 0.048, strength: 0.48 },
-        { x: 0.82, y: 0.78, r: 0.048, strength: 0.48 }
+        { x: 0.13, y: 0.50, r: 0.038, strength: 0.40 },
+        { x: 0.315, y: 0.50, r: 0.038, strength: 0.40 },
+        { x: 0.50, y: 0.50, r: 0.045, strength: 0.50 },
+        { x: 0.685, y: 0.50, r: 0.038, strength: 0.40 },
+        { x: 0.87, y: 0.50, r: 0.038, strength: 0.40 }
+      ],
+      killZones: []
+    },
+    {
+      // 22. Tormenta magnetica: 4 BH cuadrado + 4 bumpers en cruz interna
+      name: 'Tormenta Magnetica',
+      par: 8,
+      spawn: { x: 0.10, y: 0.10 },
+      goal: { x: 0.90, y: 0.90, r: 0.022 },
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.50, y: 0.50 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.30 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.30, r: 0.024 },
+        { x: 0.50, y: 0.70, r: 0.024 },
+        { x: 0.30, y: 0.50, r: 0.024 },
+        { x: 0.70, y: 0.50, r: 0.024 }
+      ],
+      blackHoles: [
+        { x: 0.30, y: 0.30, r: 0.045, strength: 0.45 },
+        { x: 0.70, y: 0.30, r: 0.045, strength: 0.45 },
+        { x: 0.30, y: 0.70, r: 0.045, strength: 0.45 },
+        { x: 0.70, y: 0.70, r: 0.045, strength: 0.45 }
+      ],
+      killZones: []
+    },
+    {
+      // 23. Cinturon de asteroides: 8 bumpers en circulo + BH central
+      name: 'Cinturon de Asteroides',
+      par: 8,
+      spawn: { x: 0.50, y: 0.92 },
+      goal: { x: 0.50, y: 0.08, r: 0.020 },
+      stars: [{ x: 0.15, y: 0.50 }, { x: 0.85, y: 0.50 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.80 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.30, r: 0.022 },
+        { x: 0.64, y: 0.36, r: 0.022 },
+        { x: 0.70, y: 0.50, r: 0.022 },
+        { x: 0.64, y: 0.64, r: 0.022 },
+        { x: 0.50, y: 0.70, r: 0.022 },
+        { x: 0.36, y: 0.64, r: 0.022 },
+        { x: 0.30, y: 0.50, r: 0.022 },
+        { x: 0.36, y: 0.36, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.055, strength: 0.65 }
+      ],
+      killZones: []
+    },
+    {
+      // 24. Eclipse total: BH masivo + hexagono de bumpers + 2 BH satelites
+      name: 'Eclipse Total',
+      par: 8,
+      spawn: { x: 0.08, y: 0.50 },
+      goal: { x: 0.92, y: 0.50, r: 0.020 },
+      stars: [{ x: 0.50, y: 0.18 }, { x: 0.50, y: 0.82 }, { x: 0.30, y: 0.50 }, { x: 0.70, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.27, r: 0.022 },
+        { x: 0.71, y: 0.36, r: 0.022 },
+        { x: 0.71, y: 0.64, r: 0.022 },
+        { x: 0.50, y: 0.73, r: 0.022 },
+        { x: 0.29, y: 0.64, r: 0.022 },
+        { x: 0.29, y: 0.36, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.075, strength: 0.85 },
+        { x: 0.18, y: 0.18, r: 0.038, strength: 0.40 },
+        { x: 0.82, y: 0.82, r: 0.038, strength: 0.40 }
+      ],
+      killZones: []
+    },
+    // ============================================================
+    // MUNDO 5 - EXTREMO (25-30): Combinacion de todo, jefe final.
+    // ============================================================
+    {
+      // 25. Vortice inverso: estructura en H + 2 BH alternados
+      name: 'Vortice Inverso',
+      par: 8,
+      spawn: { x: 0.10, y: 0.92 },
+      goal: { x: 0.90, y: 0.08, r: 0.020 },
+      stars: [{ x: 0.30, y: 0.30 }, { x: 0.70, y: 0.70 }, { x: 0.50, y: 0.30 }, { x: 0.30, y: 0.70 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.20, y: 0.20, w: 0.025, h: 0.30 },
+        { x: 0.20, y: 0.55, w: 0.025, h: 0.30 },
+        { x: 0.78, y: 0.20, w: 0.025, h: 0.30 },
+        { x: 0.78, y: 0.55, w: 0.025, h: 0.30 },
+        { x: 0.20, y: 0.485, w: 0.605, h: 0.025 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.20, r: 0.022 },
+        { x: 0.50, y: 0.80, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.35, y: 0.30, r: 0.040, strength: 0.50 },
+        { x: 0.65, y: 0.70, r: 0.040, strength: 0.50 }
+      ],
+      killZones: []
+    },
+    {
+      // 26. Singularidad Omega: BH masivo central + 4 satelites + 2 plataformas
+      name: 'Singularidad Omega',
+      par: 9,
+      spawn: { x: 0.10, y: 0.10 },
+      goal: { x: 0.90, y: 0.90, r: 0.020 },
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.20 }, { x: 0.50, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.025, y: 0.50, w: 0.16, h: 0.025 },
+        { x: 0.815, y: 0.50, w: 0.16, h: 0.025 }
+      ],
+      bumpers: [
+        { x: 0.30, y: 0.50, r: 0.022 },
+        { x: 0.70, y: 0.50, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.080, strength: 0.95 },
+        { x: 0.20, y: 0.20, r: 0.040, strength: 0.45 },
+        { x: 0.80, y: 0.20, r: 0.040, strength: 0.45 },
+        { x: 0.20, y: 0.80, r: 0.040, strength: 0.45 },
+        { x: 0.80, y: 0.80, r: 0.040, strength: 0.45 }
+      ],
+      killZones: []
+    },
+    {
+      // 27. Plano de fase: 3 plataformas escalonadas + 3 BH (uno por nivel)
+      name: 'Plano de Fase',
+      par: 9,
+      spawn: { x: 0.08, y: 0.92 },
+      goal: { x: 0.92, y: 0.08, r: 0.020 },
+      stars: [{ x: 0.18, y: 0.55 }, { x: 0.50, y: 0.40 }, { x: 0.82, y: 0.55 }, { x: 0.50, y: 0.20 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.025, y: 0.70, w: 0.40, h: 0.025 },
+        { x: 0.575, y: 0.70, w: 0.40, h: 0.025 },
+        { x: 0.20, y: 0.45, w: 0.60, h: 0.025 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.85, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.30, y: 0.20, r: 0.045, strength: 0.50 },
+        { x: 0.70, y: 0.20, r: 0.045, strength: 0.50 },
+        { x: 0.45, y: 0.60, r: 0.040, strength: 0.45 }
       ],
       killZones: [
-        { x: 0.265, y: 0.45, w: 0.47, h: 0.03 },
-        { x: 0.265, y: 0.55, w: 0.47, h: 0.03 },
-        { x: 0.02, y: 0.32, w: 0.14, h: 0.03 },
-        { x: 0.84, y: 0.68, w: 0.14, h: 0.03 }
+        { x: 0.025, y: 0.83, w: 0.10, h: 0.05 },
+        { x: 0.875, y: 0.83, w: 0.10, h: 0.05 }
       ]
+    },
+    {
+      // 28. Encrucijada del Cuasar: cruz central + 4 BH en cuadrantes
+      name: 'Encrucijada del Cuasar',
+      par: 10,
+      spawn: { x: 0.15, y: 0.15 },
+      goal: { x: 0.85, y: 0.85, r: 0.020 },
+      stars: [{ x: 0.85, y: 0.15 }, { x: 0.15, y: 0.85 }, { x: 0.50, y: 0.50 }, { x: 0.30, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.485, y: 0.025, w: 0.030, h: 0.30 },
+        { x: 0.485, y: 0.675, w: 0.030, h: 0.30 },
+        { x: 0.025, y: 0.485, w: 0.30, h: 0.030 },
+        { x: 0.675, y: 0.485, w: 0.30, h: 0.030 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.50, r: 0.024 }
+      ],
+      blackHoles: [
+        { x: 0.25, y: 0.30, r: 0.040, strength: 0.50 },
+        { x: 0.75, y: 0.30, r: 0.040, strength: 0.50 },
+        { x: 0.25, y: 0.70, r: 0.040, strength: 0.50 },
+        { x: 0.75, y: 0.70, r: 0.040, strength: 0.50 }
+      ],
+      killZones: []
+    },
+    {
+      // 29. Punto de no retorno: 4 BH en esquinas + 2 bumpers eje vertical + 4 zonas mortales
+      name: 'Punto de No Retorno',
+      par: 10,
+      spawn: { x: 0.10, y: 0.50 },
+      goal: { x: 0.90, y: 0.50, r: 0.018 },
+      stars: [{ x: 0.30, y: 0.50 }, { x: 0.50, y: 0.30 }, { x: 0.70, y: 0.50 }, { x: 0.50, y: 0.70 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 }
+      ],
+      bumpers: [
+        { x: 0.50, y: 0.20, r: 0.022 },
+        { x: 0.50, y: 0.80, r: 0.022 }
+      ],
+      blackHoles: [
+        { x: 0.30, y: 0.20, r: 0.060, strength: 0.75 },
+        { x: 0.70, y: 0.80, r: 0.060, strength: 0.75 },
+        { x: 0.30, y: 0.80, r: 0.045, strength: 0.50 },
+        { x: 0.70, y: 0.20, r: 0.045, strength: 0.50 }
+      ],
+      killZones: [
+        { x: 0.04, y: 0.05, w: 0.20, h: 0.04 },
+        { x: 0.04, y: 0.91, w: 0.20, h: 0.04 },
+        { x: 0.76, y: 0.05, w: 0.20, h: 0.04 },
+        { x: 0.76, y: 0.91, w: 0.20, h: 0.04 }
+      ]
+    },
+    {
+      // 30. Big Bang (jefe final): 5 BH + 6 bumpers + 2 paredes verticales
+      name: 'Big Bang',
+      par: 12,
+      spawn: { x: 0.10, y: 0.92 },
+      goal: { x: 0.90, y: 0.08, r: 0.018 },
+      stars: [{ x: 0.50, y: 0.20 }, { x: 0.50, y: 0.40 }, { x: 0.50, y: 0.80 }, { x: 0.30, y: 0.50 }],
+      walls: [
+        { x: 0, y: 0, w: 1, h: 0.025 },
+        { x: 0, y: 0.975, w: 1, h: 0.025 },
+        { x: 0, y: 0, w: 0.025, h: 1 },
+        { x: 0.975, y: 0, w: 0.025, h: 1 },
+        { x: 0.30, y: 0.30, w: 0.025, h: 0.40 },
+        { x: 0.675, y: 0.30, w: 0.025, h: 0.40 }
+      ],
+      bumpers: [
+        { x: 0.18, y: 0.30, r: 0.022 },
+        { x: 0.18, y: 0.70, r: 0.022 },
+        { x: 0.82, y: 0.30, r: 0.022 },
+        { x: 0.82, y: 0.70, r: 0.022 },
+        { x: 0.50, y: 0.30, r: 0.020 },
+        { x: 0.50, y: 0.70, r: 0.020 }
+      ],
+      blackHoles: [
+        { x: 0.50, y: 0.50, r: 0.075, strength: 0.95 },
+        { x: 0.20, y: 0.20, r: 0.045, strength: 0.55 },
+        { x: 0.80, y: 0.20, r: 0.045, strength: 0.55 },
+        { x: 0.20, y: 0.80, r: 0.045, strength: 0.55 },
+        { x: 0.80, y: 0.80, r: 0.045, strength: 0.55 }
+      ],
+      killZones: []
     }
   ],
 
   // =========================================================================
-  // SISTEMA DE SINTETIZADOR DE AUDIO DIGITAL (BALANCING PREMIUM)
+  // SISTEMA DE AUDIO CINEMATOGRAFICO (CADENA MAESTRA + 2 CAPAS MUSICALES)
+  // - CAPA 1 (pad ambiental cosmico): drone armonico A2/E3/A3 con LFO lento
+  // - CAPA 2 (contramelodia complementaria): arpegio en La menor pentatonica
+  //   que entrelaza una segunda voz sobre el pad para enriquecer la melodia.
+  // - SFX rediseñadas (sin chip-tune): whooshes, campanillas y golpes calidos.
   // =========================================================================
+  audioMaster: null,
+  audioFilter: null,
+  ambientStarted: false,
+  musicStarted: false,
+  musicTimer: null,
+  // Nodos vivos de la musica para poder detenerlos al cambiar de nivel/menu
+  _musicNodes: null,
+
+  // Crea el contexto de audio (lo necesita la primera interaccion del usuario por
+  // las politicas de autoplay), pero NO arranca todavia las dos capas musicales.
+  // La musica se arranca explicitamente con startMusic() despues de la cuenta regresiva.
   initAudio: function() {
     if (!this.audioCtx) {
       try {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        var ctx = this.audioCtx;
+        this.audioMaster = ctx.createGain();
+        this.audioMaster.gain.value = 0.6;
+        this.audioFilter = ctx.createBiquadFilter();
+        this.audioFilter.type = 'lowpass';
+        this.audioFilter.frequency.value = 4500;
+        this.audioFilter.Q.value = 0.7;
+        this.audioMaster.connect(this.audioFilter);
+        this.audioFilter.connect(ctx.destination);
       } catch (e) { /* silent */ }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      try {
-        this.audioCtx.resume();
-      } catch (e) { /* silent */ }
+      try { this.audioCtx.resume(); } catch (e) { /* silent */ }
     }
   },
 
-  playTone: function(freq, duration, type, gain, delay) {
+  // Detiene todas las capas musicales activas y limpia los nodos para que
+  // un nuevo startMusic() las recree desde cero (fade-in incluido).
+  stopMusic: function() {
+    // Cancelar el scheduler de la melodia
+    if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
+    // Detener todos los osciladores/fuentes de audio que tengamos vivos
+    if (this._musicNodes && this.audioCtx) {
+      var t = this.audioCtx.currentTime;
+      // Fade-out rapido del bus para evitar clicks audibles
+      try {
+        if (this._musicNodes.padBus) {
+          this._musicNodes.padBus.gain.cancelScheduledValues(t);
+          this._musicNodes.padBus.gain.setValueAtTime(this._musicNodes.padBus.gain.value, t);
+          this._musicNodes.padBus.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+        }
+        if (this._musicNodes.melBus) {
+          this._musicNodes.melBus.gain.cancelScheduledValues(t);
+          this._musicNodes.melBus.gain.setValueAtTime(this._musicNodes.melBus.gain.value, t);
+          this._musicNodes.melBus.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+        }
+      } catch (e) { /* silent */ }
+      var nodesToStop = (this._musicNodes.sources || []);
+      for (var i = 0; i < nodesToStop.length; i++) {
+        try { nodesToStop[i].stop(t + 0.30); } catch (e) { /* silent */ }
+      }
+      var disc = this._musicNodes.disconnectAt0p35 || [];
+      for (var j = 0; j < disc.length; j++) {
+        try { disc[j].disconnect(); } catch (e) { /* silent */ }
+      }
+    }
+    this._musicNodes = null;
+    this.ambientStarted = false;
+    this.musicStarted = false;
+  },
+
+  // Arranca las dos capas musicales (pad ambiental + contramelodia).
+  // Llamado al terminar la cuenta regresiva 4-3-2-1.
+  startMusic: function() {
     if (!this.audioCtx) return;
+    this.startAmbient();
+    this.startMelody();
+  },
+
+  // CAPA 1 - Pad ambiental cosmico
+  startAmbient: function() {
+    if (!this.audioCtx || this.ambientStarted) return;
+    this.ambientStarted = true;
+    if (!this._musicNodes) this._musicNodes = { sources: [], disconnectAt0p35: [] };
+    var ctx = this.audioCtx;
+    var dest = this.audioMaster;
+    var t = ctx.currentTime;
+    var padBus = ctx.createGain();
+    padBus.gain.value = 0.0;
+    padBus.gain.linearRampToValueAtTime(0.16, t + 4.5);
+    padBus.connect(dest);
+    this._musicNodes.padBus = padBus;
+    this._musicNodes.disconnectAt0p35.push(padBus);
+    var padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 720;
+    padFilter.Q.value = 1.1;
+    padFilter.connect(padBus);
+    this._musicNodes.disconnectAt0p35.push(padFilter);
+    var lfo = ctx.createOscillator();
+    var lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.04;
+    lfoGain.gain.value = 280;
+    lfo.connect(lfoGain);
+    lfoGain.connect(padFilter.frequency);
+    lfo.start();
+    this._musicNodes.sources.push(lfo);
+    var voices = [
+      { f: 110.00, d: -7 },
+      { f: 164.81, d: +5 },
+      { f: 220.00, d: -3 }
+    ];
+    for (var i = 0; i < voices.length; i++) {
+      var osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = voices[i].f;
+      osc.detune.value = voices[i].d;
+      osc.connect(padFilter);
+      osc.start();
+      this._musicNodes.sources.push(osc);
+    }
+    try {
+      var bufferSize = 2 * ctx.sampleRate;
+      var noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = noiseBuffer.getChannelData(0);
+      for (var n = 0; n < bufferSize; n++) data[n] = (Math.random() * 2 - 1) * 0.4;
+      var noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      var noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 900;
+      noiseFilter.Q.value = 1.5;
+      var noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.022;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(dest);
+      noise.start();
+      this._musicNodes.sources.push(noise);
+      this._musicNodes.disconnectAt0p35.push(noiseFilter);
+      this._musicNodes.disconnectAt0p35.push(noiseGain);
+    } catch (e) { /* silent */ }
+  },
+
+  // CAPA 2 - Contramelodia complementaria (segunda voz sobre el pad)
+  startMelody: function() {
+    if (!this.audioCtx || this.musicStarted) return;
+    this.musicStarted = true;
+    if (!this._musicNodes) this._musicNodes = { sources: [], disconnectAt0p35: [] };
+    var self = this;
+    var ctx = this.audioCtx;
+    var melBus = ctx.createGain();
+    melBus.gain.setValueAtTime(0, ctx.currentTime);
+    melBus.gain.linearRampToValueAtTime(0.13, ctx.currentTime + 9.0);
+    melBus.connect(this.audioMaster);
+    this._musicNodes.melBus = melBus;
+    this._musicNodes.disconnectAt0p35.push(melBus);
+    var melFilter = ctx.createBiquadFilter();
+    melFilter.type = 'lowpass';
+    melFilter.frequency.value = 2400;
+    melFilter.Q.value = 0.6;
+    melFilter.connect(melBus);
+    this._musicNodes.disconnectAt0p35.push(melFilter);
+    var melLfo = ctx.createOscillator();
+    var melLfoGain = ctx.createGain();
+    melLfo.frequency.value = 0.07;
+    melLfoGain.gain.value = 600;
+    melLfo.connect(melLfoGain);
+    melLfoGain.connect(melFilter.frequency);
+    melLfo.start();
+    this._musicNodes.sources.push(melLfo);
+    // Frase pentatonica La menor (A4-C5-D5-E5-G5-A5) + B4 puntual de tension
+    var phrase = [
+      { f: 440.00, d: 1.5 },
+      { f: 659.25, d: 1.0 },
+      { f: 587.33, d: 0.75 },
+      { f: 523.25, d: 1.25 },
+      { f: 783.99, d: 1.5 },
+      { f: 659.25, d: 0.75 },
+      { f: 587.33, d: 0.75 },
+      { f: 440.00, d: 2.0 },
+      { f: 0,      d: 1.5 },
+      { f: 880.00, d: 1.0 },
+      { f: 783.99, d: 0.75 },
+      { f: 659.25, d: 1.25 },
+      { f: 523.25, d: 0.75 },
+      { f: 587.33, d: 1.0 },
+      { f: 493.88, d: 1.0 },
+      { f: 440.00, d: 2.5 },
+      { f: 0,      d: 2.0 }
+    ];
+    var noteAt = function(time, freq, dur) {
+      if (freq <= 0) return;
+      var osc = ctx.createOscillator();
+      var gn = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      var attack = Math.min(0.35, dur * 0.35);
+      var release = Math.min(0.6, dur * 0.45);
+      gn.gain.setValueAtTime(0, time);
+      gn.gain.linearRampToValueAtTime(0.32, time + attack);
+      gn.gain.setValueAtTime(0.32, time + Math.max(attack, dur - release));
+      gn.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc.connect(gn);
+      gn.connect(melFilter);
+      osc.start(time);
+      osc.stop(time + dur + 0.05);
+      var osc2 = ctx.createOscillator();
+      var gn2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq / 2;
+      gn2.gain.setValueAtTime(0, time);
+      gn2.gain.linearRampToValueAtTime(0.10, time + attack);
+      gn2.gain.setValueAtTime(0.10, time + Math.max(attack, dur - release));
+      gn2.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc2.connect(gn2);
+      gn2.connect(melFilter);
+      osc2.start(time);
+      osc2.stop(time + dur + 0.05);
+    };
+    var scheduleLoop = function() {
+      if (!self.audioCtx || !self.musicStarted) return;
+      var t0 = self.audioCtx.currentTime + 0.05;
+      var cursor = t0;
+      for (var i = 0; i < phrase.length; i++) {
+        noteAt(cursor, phrase[i].f, phrase[i].d);
+        cursor += phrase[i].d;
+      }
+      var totalDur = cursor - t0;
+      self.musicTimer = setTimeout(scheduleLoop, Math.max(100, (totalDur - 0.2) * 1000));
+    };
+    scheduleLoop();
+  },
+
+  playSoft: function(freq, duration, gain, type, attack) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    var a = attack || 0.005;
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + a);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gn);
+    gn.connect(this.audioMaster);
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  },
+
+  playSweep: function(freqStart, freqEnd, duration, gain, type) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(0.01, freqEnd), t + duration);
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + 0.008);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gn);
+    gn.connect(this.audioMaster);
+    osc.start(t);
+    osc.stop(t + duration + 0.05);
+  },
+
+  playNoise: function(duration, freq, q, gain) {
+    if (!this.audioCtx || !this.audioMaster) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime;
+    var size = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    var buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1);
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq || 1200;
+    bp.Q.value = q || 1.4;
+    var gn = ctx.createGain();
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.3, t + 0.005);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(bp);
+    bp.connect(gn);
+    gn.connect(this.audioMaster);
+    src.start(t);
+    src.stop(t + duration + 0.05);
+  },
+
+  playTone: function(freq, duration, type, gain, delay) {
+    if (!this.audioCtx || !this.audioMaster) return;
     var ctx = this.audioCtx;
     var t = ctx.currentTime + (delay || 0);
     var osc = ctx.createOscillator();
     var gn = ctx.createGain();
-    
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, t);
-    
-    // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
-    gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
-    gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(gain || 0.35, t + 0.005);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gn);
-    gn.connect(ctx.destination);
+    gn.connect(this.audioMaster);
     osc.start(t);
-    osc.stop(t + duration);
+    osc.stop(t + duration + 0.05);
   },
 
   sfx: {
     launch: function() {
-      G.playTone(160, 0.15, 'sawtooth', 0.6, 0);
-      G.playTone(320, 0.18, 'sine', 0.65, 0.02);
-      G.playTone(640, 0.12, 'sine', 0.45, 0.04);
+      G.playNoise(0.22, 1500, 1.4, 0.32);
+      G.playSweep(380, 90, 0.30, 0.30, 'sine');
     },
     bounce: function() {
-      G.playTone(740, 0.05, 'triangle', 0.55);
-      G.playTone(1150, 0.04, 'sine', 0.4, 0.01);
+      G.playSoft(620, 0.07, 0.20, 'sine', 0.002);
     },
     star: function() {
-      G.playTone(523.25, 0.08, 'sine', 0.55);
-      G.playTone(659.25, 0.08, 'sine', 0.55, 0.05);
-      G.playTone(783.99, 0.08, 'sine', 0.55, 0.10);
-      G.playTone(1046.50, 0.16, 'sine', 0.65, 0.15);
+      G.playSoft(880, 0.45, 0.30, 'sine', 0.003);
+      G.playSoft(1318.51, 0.45, 0.20, 'sine', 0.003);
+      G.playSoft(1760, 0.55, 0.14, 'triangle', 0.005);
     },
     victory: function() {
-      G.playTone(523, 0.12, 'sine', 0.55);
-      G.playTone(659, 0.12, 'sine', 0.55, 0.08);
-      G.playTone(784, 0.12, 'sine', 0.55, 0.16);
-      G.playTone(1047, 0.28, 'triangle', 0.6, 0.24);
+      G.playSoft(261.63, 1.20, 0.28, 'sine',     0.05);
+      G.playSoft(392.00, 1.20, 0.24, 'sine',     0.06);
+      G.playSoft(523.25, 1.30, 0.26, 'sine',     0.07);
+      G.playSoft(783.99, 1.40, 0.18, 'triangle', 0.10);
     },
     death: function() {
-      G.playTone(250, 0.22, 'sawtooth', 0.6);
-      G.playTone(170, 0.22, 'sawtooth', 0.5, 0.1);
-      G.playTone(85, 0.32, 'square', 0.55, 0.2);
+      G.playSweep(220, 50, 0.85, 0.40, 'sine');
+      G.playNoise(0.65, 220, 1.0, 0.18);
     },
     bumper: function() {
-      G.playTone(440, 0.07, 'square', 0.65);
-      G.playTone(660, 0.06, 'sawtooth', 0.45, 0.02);
+      G.playSweep(280, 90, 0.18, 0.38, 'sine');
+      G.playSoft(740, 0.10, 0.16, 'triangle', 0.002);
     },
     buy: function() {
-      // Arpegio retro-futurista ascendente nítido y altamente satisfactorio
-      G.playTone(523.25, 0.08, 'sine', 0.75, 0);     // C5
-      G.playTone(659.25, 0.08, 'sine', 0.75, 0.04);  // E5
-      G.playTone(783.99, 0.08, 'sine', 0.75, 0.08);  // G5
-      G.playTone(1046.50, 0.12, 'sine', 0.8, 0.12);   // C6
-      G.playTone(1318.51, 0.3, 'triangle', 0.7, 0.16); // E6
+      G.playSoft(523.25, 1.0, 0.26, 'sine',     0.03);
+      G.playSoft(659.25, 1.0, 0.24, 'sine',     0.05);
+      G.playSoft(783.99, 1.1, 0.22, 'sine',     0.07);
+      G.playSoft(1046.50, 1.2, 0.18, 'triangle', 0.10);
     }
   },
 
@@ -728,7 +1567,8 @@ const G = {
       unlockedLevels: this.unlockedLevels,
       bestScores: this.bestScores,
       unlockedSkins: this.unlockedSkins,
-      equippedSkin: this.equippedSkin
+      equippedSkin: this.equippedSkin,
+      tutorialCompleted: this.tutorialCompleted
     };
     try { localStorage.setItem('neogravity_premium_ultimate_save', JSON.stringify(data)); } catch (e) { /* silent */ }
     
@@ -765,8 +1605,9 @@ const G = {
       if (data.bestScores) this.bestScores = data.bestScores;
       if (data.unlockedSkins) this.unlockedSkins = data.unlockedSkins;
       if (data.equippedSkin) this.equippedSkin = data.equippedSkin;
-      while (this.unlockedLevels.length < 10) this.unlockedLevels.push(false);
-      while (this.bestScores.length < 10) this.bestScores.push(0);
+      if (data.tutorialCompleted) this.tutorialCompleted = true;
+      while (this.unlockedLevels.length < this.TOTAL_LEVELS) this.unlockedLevels.push(false);
+      while (this.bestScores.length < this.TOTAL_LEVELS) this.bestScores.push(0);
     } catch (e) { /* silent */ }
   },
 
@@ -776,11 +1617,21 @@ const G = {
     document.getElementById('menuPanel').classList.toggle('active', s === 'MENU');
     document.getElementById('levelPanel').classList.toggle('active', s === 'LEVEL_SELECT');
     document.getElementById('shopPanel').classList.toggle('active', s === 'SHOP');
+    document.getElementById('countdownPanel').classList.toggle('active', s === 'COUNTDOWN');
     document.getElementById('pausePanel').classList.toggle('active', s === 'PAUSED');
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
-    document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
-    
+    var twp = document.getElementById('tutorialWelcomePanel');
+    if (twp) twp.classList.toggle('active', s === 'TUTORIAL_WELCOME');
+    document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED' || s === 'COUNTDOWN') ? 'block' : 'none';
+
+    // Detener la musica al salir de un estado de juego (menu, tienda, seleccion, victoria...).
+    // Asi el lobby/menu queda silencioso y la musica vuelve a empezar limpia en cada nivel.
+    if (s === 'MENU' || s === 'LEVEL_SELECT' || s === 'SHOP' ||
+        s === 'VICTORY' || s === 'GAME_OVER' || s === 'TUTORIAL_WELCOME') {
+      this.stopMusic();
+    }
+
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
     if (s === 'LEVEL_SELECT') this.updateLevelSelectUI();
@@ -788,6 +1639,66 @@ const G = {
 
   showLevelSelect: function() {
     this.setState('LEVEL_SELECT');
+  },
+
+  // ===========================================================================
+  // TEMATICA POR DIMENSION (3 DIMENSIONES TOTALMENTE DISTINTAS DE 10 NIVELES)
+  // - DIMENSION 1 - NEXUS  (1-10): Cyber neon, geometrico, frio, cuadricula
+  //   limpia, paredes tipo "tech", cian/blanco. Mundo introductorio, ordenado.
+  // - DIMENSION 2 - VOID   (11-20): Cosmico organico, sin cuadricula, ondas
+  //   curvas y nebulosas purpura/magenta, paredes con bordes vibrantes,
+  //   particulas que flotan suavemente. Mundo misterioso y fluido.
+  // - DIMENSION 3 - INFERNO(21-30): Volcanico, grietas de lava naranja/rojas,
+  //   fondo casi negro con destellos de brasa, paredes incandescentes,
+  //   chispas que ascienden. Mundo intenso y peligroso.
+  // Cada dimension consume estilos distintos en render(): grid, paredes,
+  // particulas ambientales y nebulosas se eligen segun worldId.
+  // ===========================================================================
+  getWorldTheme: function(idx) {
+    if (idx == null) idx = this.currentLevel || 0;
+    var themes = [
+      // DIMENSION 1 - NEXUS: Cyber clasico, cian frio, cuadricula geometrica
+      { worldId: 1, name: 'NEXUS',
+        bgTop: '#03060f', bgBot: '#020308',
+        gridColor: 'rgba(125,249,255,0.022)', gridSize: 45,
+        gridStyle: 'classic',
+        nebulaIds: ['cyan'],
+        accent: 'rgba(125,249,255,0.45)',
+        wallStyle: 'tech',
+        ambientColor: 'rgba(125,249,255,0.55)',
+        ambientStyle: 'star' },
+      // DIMENSION 2 - VOID: Cosmico organico, purpura/magenta, ondas curvas
+      { worldId: 2, name: 'VOID',
+        bgTop: '#0c0420', bgBot: '#03010c',
+        gridColor: 'rgba(180,100,255,0.020)', gridSize: 70,
+        gridStyle: 'wave',
+        nebulaIds: ['purple', 'pink'],
+        accent: 'rgba(200,120,255,0.55)',
+        wallStyle: 'organic',
+        ambientColor: 'rgba(220,140,255,0.55)',
+        ambientStyle: 'orb' },
+      // DIMENSION 3 - INFERNO: Volcanico, grietas de lava, naranja/rojo
+      { worldId: 3, name: 'INFERNO',
+        bgTop: '#180404', bgBot: '#080000',
+        gridColor: 'rgba(255,90,40,0.025)', gridSize: 55,
+        gridStyle: 'cracks',
+        nebulaIds: ['pink'],
+        accent: 'rgba(255,110,40,0.65)',
+        wallStyle: 'lava',
+        ambientColor: 'rgba(255,140,60,0.7)',
+        ambientStyle: 'spark' }
+    ];
+    var w = Math.floor(idx / 10);
+    if (w < 0) w = 0;
+    if (w > 2) w = 2;
+    return themes[w];
+  },
+
+  // Reactiva el tutorial en el nivel 1 (boton del menu)
+  replayTutorial: function() {
+    if (typeof Tutorial !== 'undefined' && Tutorial && Tutorial.replay) {
+      Tutorial.replay();
+    }
   },
 
   updateMenuUI: function() {
@@ -804,7 +1715,7 @@ const G = {
       card.className = 'level-card' + (unlocked ? '' : ' locked');
       var best = this.bestScores[i];
       var starHtml = '';
-      for (var j = 0; j < 3; j++) {
+      for (var j = 0; j < 4; j++) {
         if (unlocked && j < best) {
           starHtml += '<span style="color:#ffd84d">&#9679;</span>';
         } else {
@@ -812,9 +1723,19 @@ const G = {
         }
       }
       
+      // Etiqueta de dimension (3 dimensiones de 10 niveles cada una)
       var difficultyBadge = '';
-      if (i >= 7 && unlocked) {
-        difficultyBadge = '<div style="font-size:8px;color:#ff3939;letter-spacing:1px;margin-top:4px;font-weight:900">EXTREMO</div>';
+      var worldBadges = [
+        { from: 0,  to: 9,  name: 'NEXUS',   color: '#7df9ff' },
+        { from: 10, to: 19, name: 'VOID',    color: '#c878ff' },
+        { from: 20, to: 29, name: 'INFERNO', color: '#ff6e2a' }
+      ];
+      for (var w = 0; w < worldBadges.length; w++) {
+        var wb = worldBadges[w];
+        if (i >= wb.from && i <= wb.to && unlocked) {
+          difficultyBadge = '<div style="font-size:8px;color:' + wb.color + ';letter-spacing:1px;margin-top:4px;font-weight:900">D' + (w + 1) + ' - ' + wb.name + '</div>';
+          break;
+        }
       }
 
       card.innerHTML = '<div class="lnum">' + (i + 1) + '</div><div class="lname">' + lv.name + '</div><div class="lstars">' + starHtml + '</div>' + difficultyBadge;
@@ -840,8 +1761,10 @@ const G = {
 
       var preview = document.createElement('div');
       preview.className = 'skin-preview';
-      preview.style.background = 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), ' + skin.colorCore + ' 50%, rgba(0,0,0,0.65))';
+      preview.style.background = 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.98) 0%, ' + (skin.colorAccent || '#ffffff') + ' 18%, ' + skin.colorCore + ' 55%, rgba(0,0,0,0.85) 100%)';
+      preview.style.boxShadow = '0 0 18px ' + skin.colorCore + ', inset -6px -6px 14px rgba(0,0,0,0.45), inset 4px 4px 10px ' + (skin.colorAccent || skin.colorCore);
       preview.style.setProperty('--glow-color', skin.colorCore);
+      preview.style.setProperty('--accent-color', skin.accent2 || skin.colorAccent || skin.colorCore);
       card.appendChild(preview);
 
       var name = document.createElement('div');
@@ -910,15 +1833,84 @@ const G = {
     }
   },
 
+  // ====================== GENERADOR DE PINCHOS ============================
+  // Recorre las paredes interiores (saltando los 4 bordes que abren la lista)
+  // y crea franjas de pinchos sobre el lado largo de cada pared. Devuelve un
+  // arreglo de objetos { x, y, w, h, side, count, toothW, toothH } donde
+  // x,y,w,h definen el rectangulo AABB de muerte y count/toothW/toothH se
+  // usan para dibujar los dientes triangulares. Nivel 1 (idx 0) no recibe
+  // pinchos para introducir la mecanica con suavidad.
+  generateSpikes: function(idx, minDim) {
+    var spikes = [];
+    if (idx < 1) return spikes;
+
+    var toothH = minDim * 0.018;          // alto del diente
+    var toothW = Math.max(10, minDim * 0.014); // ancho de cada diente
+    var BORDER_WALL_COUNT = 4;            // las primeras 4 paredes son los bordes
+
+    for (var wi = BORDER_WALL_COUNT; wi < this.walls.length; wi++) {
+      var wall = this.walls[wi];
+      var isHorizontal = wall.w >= wall.h * 1.6;
+      var isVertical   = wall.h >= wall.w * 1.6;
+
+      if (isHorizontal) {
+        // Pinchos en el lado superior cuando la pared esta en la mitad
+        // inferior del nivel; sino, pinchos en el lado inferior (siempre
+        // mirando hacia donde el orbe suele venir desde el centro).
+        var topSide = (wall.y + wall.h * 0.5) > this.vH * 0.5;
+        var n = Math.max(2, Math.floor(wall.w / toothW));
+        var stripW = n * (wall.w / n);
+        if (topSide) {
+          spikes.push({
+            x: wall.x, y: wall.y - toothH,
+            w: stripW, h: toothH,
+            side: 'top', count: n, toothW: wall.w / n, toothH: toothH
+          });
+        } else {
+          spikes.push({
+            x: wall.x, y: wall.y + wall.h,
+            w: stripW, h: toothH,
+            side: 'bottom', count: n, toothW: wall.w / n, toothH: toothH
+          });
+        }
+      } else if (isVertical) {
+        // Para paredes verticales, alternamos lado segun indice para variar
+        var leftSide = (wi % 2 === 0);
+        var n2 = Math.max(2, Math.floor(wall.h / toothW));
+        var stripH = n2 * (wall.h / n2);
+        if (leftSide) {
+          spikes.push({
+            x: wall.x - toothH, y: wall.y,
+            w: toothH, h: stripH,
+            side: 'left', count: n2, toothW: wall.h / n2, toothH: toothH
+          });
+        } else {
+          spikes.push({
+            x: wall.x + wall.w, y: wall.y,
+            w: toothH, h: stripH,
+            side: 'right', count: n2, toothW: wall.h / n2, toothH: toothH
+          });
+        }
+      }
+    }
+    return spikes;
+  },
+
   startLevel: function(idx) {
     this.initAudio();
+    // Asegura que la musica del nivel anterior queda detenida antes de
+    // arrancar la del nuevo nivel (con su fade-in propio).
+    this.stopMusic();
     this.currentLevel = idx;
     this.shots = 0;
     this.starsCollected = 0;
     this.trail = [];
     this.particles = [];
     this.confetti = [];
-    this.bursts = []; 
+    this.bursts = [];
+    this.relaunchCooldown = 0;
+    this.relaunchReadyFlash = 0;
+    this.relaunchPrevSec = -1;
 
     var lv = this.levels[idx];
     var minDim = Math.min(this.vW, this.vH);
@@ -928,11 +1920,14 @@ const G = {
       y: lv.spawn.y * this.vH,
       vx: 0,
       vy: 0,
-      r: minDim * 0.021, 
+      r: minDim * 0.026, // ~24% mas grande con nuevas texturas premium
       alive: true,
       launched: false,
       grounded: true,
-      shockwave: 0
+      shockwave: 0,
+      // Animacion de retroceso al disparar: 1.0 = comprimido, decae a 0
+      recoil: 0,
+      recoilAngle: 0
     };
 
     this.walls = lv.walls.map(function(w) {
@@ -957,9 +1952,206 @@ const G = {
       pulse: 0
     };
 
+    // ====================== PINCHOS (SPIKES) ========================
+    // A partir del nivel 2 (idx >= 1) generamos tiras de pinchos sobre
+    // las paredes interiores (no en los 4 bordes). Tocar la tira mata el
+    // orbe instantaneamente. Las primeras 4 paredes son siempre los bordes.
+    this.spikes = this.generateSpikes(idx, minDim);
+
     this.aiming = false;
     this.updateHUD();
-    this.setState('PLAYING');
+    this.startCountdown();
+  },
+
+  // Cuenta regresiva 4-3-2-1-VAMOS antes de jugar.
+  // Implementacion premium: rAF (60fps) controla la barra circular de forma
+  // continua y perfectamente sincronizada con el numero. VAMOS! se mantiene
+  // 900ms con un fade-out suave del label/anillo, asi nunca "desaparece"
+  // de golpe. Sonidos de campanilla por tick + acorde mayor en VAMOS!.
+  startCountdown: function() {
+    var self = this;
+    // Cancelar cualquier countdown anterior (rAF + timeouts)
+    if (this._countdownRAF) {
+      cancelAnimationFrame(this._countdownRAF);
+      this._countdownRAF = null;
+    }
+    if (this._countdownTimers) {
+      this._countdownTimers.forEach(function(t) { clearTimeout(t); });
+    }
+    this._countdownTimers = [];
+
+    this.setState('COUNTDOWN');
+    var numEl  = document.getElementById('countdownNum');
+    var ringEl = document.getElementById('countdownRingFg');
+    var labelEl= document.getElementById('countdownLabel');
+
+    // Estados del 4 al 1 (cada segundo). El "VAMOS!" se trata aparte.
+    var values = [
+      { txt: '4', color: '#7df9ff', label: 'PREPÁRATE'   },
+      { txt: '3', color: '#7df9ff', label: 'CONCÉNTRATE' },
+      { txt: '2', color: '#ffd84d', label: 'LISTO'       },
+      { txt: '1', color: '#ff9a4d', label: 'YA'          }
+    ];
+    var finalValue = { txt: 'VAMOS', color: '#39ff88', label: 'A POR ELLO' };
+
+    var COUNTDOWN_DUR = 4000;  // 4s para 4-3-2-1
+    var VAMOS_DUR     = 900;   // VAMOS! visible este tiempo antes de PLAYING
+    var TOTAL         = COUNTDOWN_DUR + VAMOS_DUR;
+    var CIRC          = 578.05;
+
+    // ---- Sonidos (campanillas calidas + acorde mayor para VAMOS) ----
+    var playTick = function(baseFreq) {
+      if (!self.audioCtx || !self.audioMaster) return;
+      var ctx = self.audioCtx;
+      var t = ctx.currentTime;
+      var o1 = ctx.createOscillator(); var g1 = ctx.createGain();
+      o1.type = 'triangle'; o1.frequency.setValueAtTime(baseFreq, t);
+      g1.gain.setValueAtTime(0, t);
+      g1.gain.linearRampToValueAtTime(0.16, t + 0.012);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o1.connect(g1); g1.connect(self.audioMaster);
+      o1.start(t); o1.stop(t + 0.6);
+      var o2 = ctx.createOscillator(); var g2 = ctx.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(baseFreq * 2, t);
+      g2.gain.setValueAtTime(0, t);
+      g2.gain.linearRampToValueAtTime(0.08, t + 0.008);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o2.connect(g2); g2.connect(self.audioMaster);
+      o2.start(t); o2.stop(t + 0.5);
+      var o3 = ctx.createOscillator(); var g3 = ctx.createGain();
+      o3.type = 'sine'; o3.frequency.setValueAtTime(baseFreq * 0.5, t);
+      g3.gain.setValueAtTime(0, t);
+      g3.gain.linearRampToValueAtTime(0.06, t + 0.018);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o3.connect(g3); g3.connect(self.audioMaster);
+      o3.start(t); o3.stop(t + 0.4);
+    };
+    var playVamos = function() {
+      if (!self.audioCtx || !self.audioMaster) return;
+      var ctx = self.audioCtx;
+      var t = ctx.currentTime;
+      var addBell = function(freq, gain, dur, delay, type) {
+        var osc = ctx.createOscillator();
+        var gn = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, t + delay);
+        gn.gain.setValueAtTime(0, t + delay);
+        gn.gain.linearRampToValueAtTime(gain, t + delay + 0.025);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + delay + dur);
+        osc.connect(gn); gn.connect(self.audioMaster);
+        osc.start(t + delay);
+        osc.stop(t + delay + dur + 0.05);
+      };
+      addBell(523.25, 0.22, 1.40, 0.000, 'triangle');
+      addBell(659.25, 0.20, 1.45, 0.020, 'triangle');
+      addBell(783.99, 0.20, 1.50, 0.040, 'triangle');
+      addBell(1046.5, 0.18, 1.60, 0.060, 'sine');
+      addBell(130.81, 0.18, 0.95, 0.000, 'sine');
+      addBell(261.63, 0.16, 1.05, 0.000, 'sine');
+      addBell(1567.98,0.10, 0.85, 0.250, 'sine');
+      addBell(2093.00,0.07, 0.95, 0.350, 'sine');
+    };
+
+    // Setup inicial (sin transition CSS, controlamos manualmente)
+    if (ringEl) {
+      ringEl.style.transition = 'none';
+      ringEl.style.strokeDashoffset = '0';
+      ringEl.style.stroke   = values[0].color;
+      ringEl.style.opacity  = '1';
+    }
+    if (labelEl) labelEl.style.opacity = '1';
+    if (numEl) {
+      numEl.textContent = values[0].txt;
+      numEl.style.color = values[0].color;
+      numEl.style.textShadow = '0 0 22px ' + values[0].color + ',0 0 50px rgba(125,249,255,0.25)';
+      numEl.classList.remove('cd-pop','cd-pop-final');
+      void numEl.offsetWidth;
+      numEl.classList.add('cd-pop');
+    }
+    if (labelEl) {
+      labelEl.textContent = values[0].label;
+      labelEl.style.color = 'rgba(125,249,255,0.65)';
+    }
+    playTick(369.99); // F#4 inicial
+
+    var startT = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var lastIdx = 0;
+    var vamosFired = false;
+    var musicStarted = false;
+
+    var tick = function() {
+      // Si el estado cambio (p.ej. el usuario reinicio), abortar limpiamente
+      if (self.state !== 'COUNTDOWN' && !musicStarted) return;
+      if (self.state !== 'COUNTDOWN' && self.state !== 'PLAYING') return;
+
+      var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var elapsed = now - startT;
+
+      if (elapsed < COUNTDOWN_DUR) {
+        // FASE 1: 4 -> 3 -> 2 -> 1, anillo se vacia linealmente (perfecto sync)
+        var pct = elapsed / COUNTDOWN_DUR; // 0..1, fraccion consumida
+        if (ringEl) ringEl.style.strokeDashoffset = (CIRC * pct).toFixed(2);
+
+        var idx = Math.min(3, Math.floor(elapsed / 1000)); // 0..3
+        if (idx !== lastIdx) {
+          lastIdx = idx;
+          var v = values[idx];
+          if (numEl) {
+            numEl.textContent = v.txt;
+            numEl.style.color = v.color;
+            numEl.style.textShadow = '0 0 22px ' + v.color + ',0 0 50px ' + v.color + '40';
+            numEl.classList.remove('cd-pop','cd-pop-final');
+            void numEl.offsetWidth;
+            numEl.classList.add('cd-pop');
+          }
+          if (labelEl) {
+            labelEl.textContent = v.label;
+            labelEl.style.color = (idx >= 2 ? v.color : 'rgba(125,249,255,0.65)');
+          }
+          if (ringEl) ringEl.style.stroke = v.color;
+          var freqs = [369.99, 415.30, 466.16, 523.25];
+          playTick(freqs[idx]);
+        }
+        self._countdownRAF = requestAnimationFrame(tick);
+      } else if (elapsed < TOTAL) {
+        // FASE 2: VAMOS! visible y musica arrancada
+        if (!vamosFired) {
+          vamosFired = true;
+          if (numEl) {
+            numEl.textContent = finalValue.txt;
+            numEl.style.color = finalValue.color;
+            numEl.style.textShadow = '0 0 26px ' + finalValue.color + ',0 0 60px ' + finalValue.color + '55';
+            numEl.classList.remove('cd-pop','cd-pop-final');
+            void numEl.offsetWidth;
+            numEl.classList.add('cd-pop-final');
+          }
+          if (labelEl) {
+            labelEl.textContent = finalValue.label;
+            labelEl.style.color = finalValue.color;
+          }
+          if (ringEl) {
+            ringEl.style.strokeDashoffset = CIRC.toFixed(2); // anillo vacio
+            ringEl.style.stroke = finalValue.color;
+          }
+          playVamos();
+          if (!musicStarted) { musicStarted = true; self.startMusic(); }
+        }
+        // Fade out gradual de label y anillo durante VAMOS!
+        var fadePhase = (elapsed - COUNTDOWN_DUR) / VAMOS_DUR; // 0..1
+        var fade = Math.max(0, 1 - Math.pow(fadePhase, 1.8));
+        if (labelEl) labelEl.style.opacity = fade.toFixed(3);
+        if (ringEl)  ringEl.style.opacity  = (fade * 0.5).toFixed(3);
+        self._countdownRAF = requestAnimationFrame(tick);
+      } else {
+        // Limpieza y entrada a PLAYING
+        if (labelEl) labelEl.style.opacity = '';
+        if (ringEl)  ringEl.style.opacity  = '';
+        self._countdownRAF = null;
+        if (self.state === 'COUNTDOWN') self.setState('PLAYING');
+      }
+    };
+
+    this._countdownRAF = requestAnimationFrame(tick);
   },
 
   restartLevel: function() {
@@ -990,7 +2182,7 @@ const G = {
     document.getElementById('hudLevel').textContent = (this.currentLevel + 1) + '. ' + lv.name;
     document.getElementById('hudShots').textContent = 'DISPAROS: ' + this.shots + ' / PAR ' + lv.par;
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       if (i < this.starsCollected) {
         starHtml += '<span style="color:#ffd84d">&#9679;</span> ';
       } else {
@@ -1025,7 +2217,7 @@ const G = {
     this.sfx.victory();
 
     var starHtml = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       if (i < this.starsCollected) {
         starHtml += '<span style="color:#ffd84d;font-size:38px;text-shadow:0 0 12px #ffd84d">&#9679;</span> ';
       } else {
@@ -1067,6 +2259,8 @@ const G = {
   die: function() {
     if (!this.orb || !this.orb.alive) return;
     this.orb.alive = false;
+    this.relaunchCooldown = 0;
+    this.relaunchReadyFlash = 0;
     this.sfx.death();
 
     this.screenShake = 15;
@@ -1194,6 +2388,19 @@ const G = {
       }
     }
 
+    // ============== COLISION CON PINCHOS (instakill) ==============
+    // AABB simple: si el orbe entra en la franja de la tira, muere.
+    // El orbe se trata como su circulo inscrito en el rect; usamos AABB
+    // expandido por el radio para una deteccion redondeada y consistente.
+    for (i = 0; i < this.spikes.length; i++) {
+      var sp = this.spikes[i];
+      if (orb.x + orb.r > sp.x && orb.x - orb.r < sp.x + sp.w &&
+          orb.y + orb.r > sp.y && orb.y - orb.r < sp.y + sp.h) {
+        this.die();
+        return;
+      }
+    }
+
     for (i = 0; i < this.stars.length; i++) {
       var star = this.stars[i];
       if (star.collected) continue;
@@ -1228,13 +2435,22 @@ const G = {
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
-      orb.grounded = true;
+      if (orb.launched) {
+        // Acaba de pararse tras un lanzamiento: arrancar cooldown 3s.
+        // Mantenemos grounded en false hasta que el contador termine.
+        this.relaunchCooldown = this.relaunchCooldownStart;
+        this.relaunchPrevSec = -1;
+        orb.grounded = false;
+      } else if (this.relaunchCooldown <= 0) {
+        // Sin lanzamiento previo (estado inicial) o cooldown ya terminado
+        orb.grounded = true;
+      }
       orb.launched = false;
     }
 
     if (speed > 0.4) {
       this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+      if (this.trail.length > 16) this.trail.shift(); // Estela mas larga para fuego rico
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1255,20 +2471,34 @@ const G = {
     }
     this.bursts = activeBursts;
 
-    // Actualizar partículas de estallidos
+    // Actualizar partículas de estallidos, brasas y humo
     var activeParticles = [];
     for (i = 0; i < this.particles.length; i++) {
       var p = this.particles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.07;
-      p.vx *= 0.98;
-      p.life -= 0.025;
+      if (p.ember) {
+        // Brasas: gravedad negativa (suben), friccion del aire mayor
+        p.vy -= 0.08;
+        p.vx *= 0.94;
+        p.life -= 0.030;
+      } else if (p.smoke) {
+        // Humo: sube despacio y se expande, friccion alta
+        p.vy -= 0.04;
+        p.vx *= 0.96;
+        p.life -= 0.018;
+        p.size *= 1.012; // expansion suave
+      } else {
+        // Comportamiento original (chispas, impactos, etc.)
+        p.vy += 0.07;
+        p.vx *= 0.98;
+        p.life -= 0.025;
+      }
       if (p.life > 0) activeParticles.push(p);
     }
-    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (120 ítems activos)
-    if (activeParticles.length > 120) {
-      activeParticles = activeParticles.slice(-120);
+    // CAPACIDAD MÁXIMA DE PARTÍCULAS PARA EVITAR DESBORDAMIENTO (180 con brasas)
+    if (activeParticles.length > 180) {
+      activeParticles = activeParticles.slice(-180);
     }
     this.particles = activeParticles;
 
@@ -1313,16 +2543,22 @@ const G = {
 
   initBgParticles: function() {
     this.parallaxStars = [];
-    for (var i = 0; i < 45; i++) {
+    // Las particulas de fondo se construyen para todas las dimensiones; en
+    // render() cada dimension elige cuales mostrar segun su estilo ambient.
+    var palette = ['#7df9ff', '#9b59ff', '#ff39b8', '#ffd84d', '#ff8a3a'];
+    for (var i = 0; i < 60; i++) {
       var depth = Math.random() * 0.7 + 0.3;
       this.parallaxStars.push({
         x: Math.random() * this.vW,
         y: Math.random() * this.vH,
         depth: depth,
-        vy: -(depth * 0.25 + 0.05) * 6, 
+        vy: -(depth * 0.25 + 0.05) * 6,
         size: depth * 2.5 + 0.5,
         alpha: depth * 0.4 + 0.1,
-        color: ['#7df9ff', '#9b59ff', '#ff39b8', '#ffd84d'][Math.floor(Math.random() * 4)]
+        color: palette[Math.floor(Math.random() * palette.length)],
+        // Variantes para estilos por dimension
+        wobble: Math.random() * Math.PI * 2,
+        twinkle: Math.random() * Math.PI * 2
       });
     }
 
@@ -1364,14 +2600,224 @@ const G = {
     }
   },
 
+  // ===========================================================================
+  // RENDER POR DIMENSION (NEXUS / VOID / INFERNO)
+  // ===========================================================================
+  // Cada dimension tiene su propio decorado de fondo: rejilla geometrica
+  // (NEXUS), ondas curvas organicas (VOID) o grietas de lava (INFERNO).
+  // Esto + las paredes estilizadas + las particulas ambientales hacen que
+  // cada bloque de 10 niveles se sienta como un mundo completamente distinto.
+  renderWorldDecor: function(ctx, theme) {
+    var t = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+    var style = theme.gridStyle || 'classic';
+
+    if (style === 'classic') {
+      // NEXUS: cuadricula cibernetica clasica en un solo path (1 draw call)
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.0;
+      var gridSize = theme.gridSize || 45;
+      ctx.beginPath();
+      for (var xG = 0; xG < this.vW; xG += gridSize) { ctx.moveTo(xG, 0); ctx.lineTo(xG, this.vH); }
+      for (var yG = 0; yG < this.vH; yG += gridSize) { ctx.moveTo(0, yG); ctx.lineTo(this.vW, yG); }
+      ctx.stroke();
+      // Cruces tenues en intersecciones cada 3 celdas (acento tech)
+      ctx.strokeStyle = theme.accent.replace(/[\d.]+\)/, '0.07)');
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      var step = gridSize * 3;
+      for (var cx = step; cx < this.vW; cx += step) {
+        for (var cy = step; cy < this.vH; cy += step) {
+          ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy);
+          ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4);
+        }
+      }
+      ctx.stroke();
+    }
+    else if (style === 'wave') {
+      // VOID: lineas onduladas organicas que se desplazan lentamente.
+      // Sin rejilla recta para sentir un mundo "fluido y misterioso".
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.4;
+      var amp = 18, freq = 0.012;
+      for (var row = 0; row < this.vH + 60; row += 75) {
+        ctx.beginPath();
+        for (var xx = 0; xx <= this.vW; xx += 16) {
+          var yy = row + Math.sin(xx * freq + t * 0.6 + row * 0.02) * amp;
+          if (xx === 0) ctx.moveTo(xx, yy);
+          else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      }
+      // Constelaciones flotantes purpura
+      ctx.fillStyle = 'rgba(200,120,255,0.10)';
+      for (var pcx = 80; pcx < this.vW; pcx += 200) {
+        for (var pcy = 80; pcy < this.vH; pcy += 220) {
+          var jx = pcx + Math.sin(t * 0.4 + pcx * 0.02) * 12;
+          var jy = pcy + Math.cos(t * 0.5 + pcy * 0.02) * 12;
+          ctx.beginPath(); ctx.arc(jx, jy, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    else if (style === 'cracks') {
+      // INFERNO: grietas de lava agrietadas, tenues pero presentes.
+      // Patron pseudo-aleatorio determinista (no se mueve cada frame).
+      ctx.strokeStyle = theme.gridColor;
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round';
+      var seed = function(n) { return (Math.sin(n * 91.34) * 43758.5453) % 1; };
+      var crackCount = 14;
+      ctx.beginPath();
+      for (var c = 0; c < crackCount; c++) {
+        var sx = Math.abs(seed(c + 1)) * this.vW;
+        var sy = Math.abs(seed(c + 7)) * this.vH;
+        var segs = 5 + Math.floor(Math.abs(seed(c + 13)) * 3);
+        ctx.moveTo(sx, sy);
+        for (var sg = 0; sg < segs; sg++) {
+          sx += (seed(c * 100 + sg) ) * 60;
+          sy += (seed(c * 100 + sg + 50)) * 60;
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.stroke();
+      // Brasas calientes sobre las grietas (puntitos naranja parpadeantes)
+      ctx.fillStyle = 'rgba(255,140,40,0.35)';
+      for (var e = 0; e < 22; e++) {
+        var ex = Math.abs(seed(e * 3 + 100)) * this.vW;
+        var ey = Math.abs(seed(e * 5 + 200)) * this.vH;
+        var pulse = 0.6 + Math.sin(t * 2.0 + e) * 0.4;
+        ctx.globalAlpha = 0.18 + pulse * 0.25;
+        ctx.beginPath(); ctx.arc(ex, ey, 1.4 + pulse * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = 'butt';
+    }
+  },
+
+  // Paredes con estilo distinto segun dimension. Misma geometria fisica,
+  // diferente identidad visual (tech / organic / lava).
+  renderWorldWalls: function(ctx, theme) {
+    var i, w;
+    var style = theme.wallStyle || 'tech';
+    var accent = theme.accent || 'rgba(125,249,255,0.45)';
+    var t = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+
+    if (style === 'tech') {
+      // NEXUS: relleno tenue + borde nitido + esquinas tech
+      var fillTech = accent.replace(/[\d.]+\)/, '0.035)');
+      ctx.fillStyle = fillTech;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.6;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      }
+      ctx.strokeStyle = accent.replace(/[\d.]+\)/, '0.85)');
+      ctx.lineWidth = 2.2;
+      var cPad = 4;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > 16 && w.h > 16) {
+          ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
+        }
+      }
+    }
+    else if (style === 'organic') {
+      // VOID: relleno purpura difuso + borde brillante pulsante (sin esquinas)
+      var pulse = 0.55 + Math.sin(t * 1.2) * 0.15;
+      ctx.fillStyle = 'rgba(120,40,200,0.10)';
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+      // Halo exterior morado
+      ctx.shadowColor = 'rgba(200,120,255,' + pulse + ')';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = 'rgba(220,140,255,0.85)';
+      ctx.lineWidth = 1.8;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+      }
+      ctx.shadowBlur = 0;
+      // Linea central rosa fluctuante (vida organica)
+      ctx.strokeStyle = 'rgba(255,180,255,' + (0.25 + pulse * 0.25) + ')';
+      ctx.lineWidth = 1;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > w.h) {
+          var cy = w.y + w.h / 2;
+          ctx.beginPath(); ctx.moveTo(w.x + 4, cy); ctx.lineTo(w.x + w.w - 4, cy); ctx.stroke();
+        } else {
+          var cx2 = w.x + w.w / 2;
+          ctx.beginPath(); ctx.moveTo(cx2, w.y + 4); ctx.lineTo(cx2, w.y + w.h - 4); ctx.stroke();
+        }
+      }
+    }
+    else if (style === 'lava') {
+      // INFERNO: nucleo oscuro con borde naranja incandescente y "venas" de lava
+      ctx.fillStyle = 'rgba(40,8,4,0.85)';
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+      // Borde con resplandor caliente
+      ctx.shadowColor = 'rgba(255,90,30,0.85)';
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = 'rgba(255,140,50,0.95)';
+      ctx.lineWidth = 1.8;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+      }
+      ctx.shadowBlur = 0;
+      // Venas de magma con pulso (chispas internas)
+      var pulseV = 0.7 + Math.sin(t * 3.0) * 0.3;
+      ctx.strokeStyle = 'rgba(255,200,80,' + (0.4 + pulseV * 0.35) + ')';
+      ctx.lineWidth = 1;
+      for (i = 0; i < this.walls.length; i++) {
+        w = this.walls[i];
+        if (w.w > w.h && w.w > 30) {
+          var ly = w.y + w.h / 2 + Math.sin(i + t * 1.5) * (w.h * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(w.x + 3, ly);
+          for (var lx = w.x + 8; lx < w.x + w.w - 3; lx += 8) {
+            ctx.lineTo(lx, ly + Math.sin(lx * 0.05 + t * 2 + i) * 1.6);
+          }
+          ctx.lineTo(w.x + w.w - 3, ly);
+          ctx.stroke();
+        } else if (w.h >= w.w && w.h > 30) {
+          var lxv = w.x + w.w / 2 + Math.sin(i + t * 1.5) * (w.w * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(lxv, w.y + 3);
+          for (var lyv = w.y + 8; lyv < w.y + w.h - 3; lyv += 8) {
+            ctx.lineTo(lxv + Math.sin(lyv * 0.05 + t * 2 + i) * 1.6, lyv);
+          }
+          ctx.lineTo(lxv, w.y + w.h - 3);
+          ctx.stroke();
+        }
+      }
+    }
+  },
+
   render: function() {
     var ctx = this.ctx;
     var W = this.W;
     var H = this.H;
     var i, grad;
 
+    // Tema visual del mundo actual (cambia con cada grupo de 6 niveles)
+    var theme = (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'COUNTDOWN' || this.state === 'VICTORY' || this.state === 'GAME_OVER')
+                ? this.getWorldTheme(this.currentLevel)
+                : this.getWorldTheme(0);
+
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#030308';
+    // Fondo con gradiente vertical sutil tematico (en lugar del plano #030308)
+    var bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, theme.bgTop);
+    bgGrad.addColorStop(1, theme.bgBot);
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     ctx.save();
@@ -1387,37 +2833,66 @@ const G = {
     ctx.scale(renderScale, renderScale);
 
     // 1. DIBUJAR NEBULOSAS DESDE CACHÉ (CERO DEGRADADOS EN TIEMPO REAL)
+    // Filtramos por las nebulosas asociadas al tema del mundo actual
+    var allowedNebs = theme.nebulaIds || null;
     for (i = 0; i < this.nebulae.length; i++) {
       var n = this.nebulae[i];
+      // Solo dibujamos nebulosas del color del mundo
+      if (allowedNebs && allowedNebs.indexOf(n.id) === -1) continue;
       var cachedNeb = this.cache.nebulae[n.id];
       if (cachedNeb) {
         ctx.drawImage(cachedNeb, n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    ctx.strokeStyle = 'rgba(125,249,255,0.012)';
-    ctx.lineWidth = 1.0;
-    var gridSize = 45; 
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
-    }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
+    // 2. DECORADO DE FONDO POR DIMENSION (3 ESTILOS 100% DISTINTOS)
+    // - NEXUS:   cuadricula clasica geometrica (rejilla cibernetica)
+    // - VOID:    ondas curvas organicas (sin cuadricula recta)
+    // - INFERNO: grietas de lava agrietadas (lineas irregulares incandescentes)
+    this.renderWorldDecor(ctx, theme);
 
     this.updateBgParticles();
-    for (i = 0; i < this.parallaxStars.length; i++) {
-      var bp = this.parallaxStars[i];
-      ctx.globalAlpha = bp.alpha;
-      ctx.fillStyle = bp.color;
-      ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+    // Particulas ambientales segun la dimension (estilos visuales distintos)
+    var ambStyle = theme.ambientStyle || 'star';
+    var nowAmb = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+    if (ambStyle === 'star') {
+      // NEXUS: estrellas pixeladas tradicionales (parpadean ligeramente)
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp = this.parallaxStars[i];
+        var twk = 0.85 + Math.sin(nowAmb * 2.0 + bp.twinkle) * 0.15;
+        ctx.globalAlpha = bp.alpha * twk;
+        ctx.fillStyle = bp.color;
+        ctx.fillRect(bp.x - bp.size / 2, bp.y - bp.size / 2, bp.size, bp.size);
+      }
+    } else if (ambStyle === 'orb') {
+      // VOID: orbes purpura suaves que se balancean lateralmente
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp2 = this.parallaxStars[i];
+        var sway = Math.sin(nowAmb * 0.6 + bp2.wobble) * 6 * bp2.depth;
+        ctx.globalAlpha = bp2.alpha * 0.75;
+        ctx.fillStyle = (bp2.depth > 0.6) ? 'rgba(220,140,255,0.85)' : 'rgba(180,100,255,0.55)';
+        ctx.beginPath();
+        ctx.arc(bp2.x + sway, bp2.y, bp2.size * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (ambStyle === 'spark') {
+      // INFERNO: chispas calientes que ascienden dejando una pequena estela
+      for (i = 0; i < this.parallaxStars.length; i++) {
+        var bp3 = this.parallaxStars[i];
+        var hot = 0.7 + Math.sin(nowAmb * 3.5 + bp3.twinkle) * 0.3;
+        ctx.globalAlpha = bp3.alpha * hot;
+        ctx.fillStyle = (bp3.depth > 0.65) ? 'rgba(255,210,80,0.9)' : 'rgba(255,120,40,0.7)';
+        var sz = bp3.size * 0.9;
+        ctx.fillRect(bp3.x - sz / 2, bp3.y - sz / 2, sz, sz);
+        // Estela hacia abajo (porque las chispas suben)
+        ctx.globalAlpha = bp3.alpha * hot * 0.4;
+        ctx.fillStyle = 'rgba(255,80,20,0.6)';
+        ctx.fillRect(bp3.x - sz * 0.3, bp3.y + sz * 0.3, sz * 0.6, sz * 1.6);
+      }
     }
     ctx.globalAlpha = 1.0;
 
-    if (this.state !== 'PLAYING' && this.state !== 'PAUSED') {
+    if (this.state !== 'PLAYING' && this.state !== 'PAUSED' && this.state !== 'COUNTDOWN') {
       if (this.state === 'VICTORY') this.renderConfetti(ctx);
       ctx.restore();
       return;
@@ -1451,24 +2926,106 @@ const G = {
       ctx.restore();
     }
 
-    // 4. PAREDES
-    ctx.fillStyle = 'rgba(125,249,255,0.035)';
-    ctx.strokeStyle = 'rgba(125,249,255,0.45)';
-    ctx.lineWidth = 1.6;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
+    // 4. PAREDES (estilo segun la dimension actual: tech/organic/lava)
+    this.renderWorldWalls(ctx, theme);
 
-    ctx.strokeStyle = 'rgba(125,249,255,0.8)';
-    ctx.lineWidth = 2.2;
-    var cPad = 4;
-    for (i = 0; i < this.walls.length; i++) {
-      var w = this.walls[i];
-      if (w.w > 16 && w.h > 16) {
-        ctx.beginPath(); ctx.moveTo(w.x + cPad, w.y + cPad + 8); ctx.lineTo(w.x + cPad, w.y + cPad); ctx.lineTo(w.x + cPad + 8, w.y + cPad); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(w.x + w.w - cPad, w.y + w.h - cPad - 8); ctx.lineTo(w.x + w.w - cPad, w.y + w.h - cPad); ctx.lineTo(w.x + w.w - cPad - 8, w.y + w.h - cPad); ctx.stroke();
+    // 4b. PINCHOS (DIENTES TRIANGULARES METALICOS QUE MATAN AL TOCAR)
+    if (this.spikes && this.spikes.length > 0) {
+      var spikePulse = 0.55 + Math.sin(Date.now() * 0.005) * 0.18;
+      for (i = 0; i < this.spikes.length; i++) {
+        var sp = this.spikes[i];
+
+        // Halo rojo difuso de advertencia (muy sutil)
+        ctx.fillStyle = 'rgba(255,57,57,0.10)';
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+
+        ctx.save();
+        // Sombra base (filo metalico oscuro)
+        ctx.fillStyle = '#1a0204';
+        // Brillo intermedio
+        var midColor = '#7a0a18';
+        // Tono caliente en la punta
+        var hotColor = 'rgba(255,90,90,' + spikePulse + ')';
+
+        // Dibujar dientes uno a uno con gradiente vertical fakeado en 3 capas
+        for (var sti = 0; sti < sp.count; sti++) {
+          var ax, ay, bx, by, cx, cy;
+          if (sp.side === 'top') {
+            ax = sp.x + sti * sp.toothW;
+            ay = sp.y + sp.toothH;
+            bx = sp.x + (sti + 1) * sp.toothW;
+            by = sp.y + sp.toothH;
+            cx = sp.x + (sti + 0.5) * sp.toothW;
+            cy = sp.y;
+          } else if (sp.side === 'bottom') {
+            ax = sp.x + sti * sp.toothW;
+            ay = sp.y;
+            bx = sp.x + (sti + 1) * sp.toothW;
+            by = sp.y;
+            cx = sp.x + (sti + 0.5) * sp.toothW;
+            cy = sp.y + sp.toothH;
+          } else if (sp.side === 'left') {
+            ax = sp.x + sp.w; ay = sp.y + sti * sp.toothW;
+            bx = sp.x + sp.w; by = sp.y + (sti + 1) * sp.toothW;
+            cx = sp.x;        cy = sp.y + (sti + 0.5) * sp.toothW;
+          } else { // right
+            ax = sp.x; ay = sp.y + sti * sp.toothW;
+            bx = sp.x; by = sp.y + (sti + 1) * sp.toothW;
+            cx = sp.x + sp.w; cy = sp.y + (sti + 0.5) * sp.toothW;
+          }
+
+          // Triangulo metalico base
+          ctx.fillStyle = '#2b0608';
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Capa intermedia rojo oscuro (mas estrecha hacia la punta)
+          ctx.fillStyle = midColor;
+          ctx.beginPath();
+          var mAx = ax + (cx - ax) * 0.18;
+          var mAy = ay + (cy - ay) * 0.18;
+          var mBx = bx + (cx - bx) * 0.18;
+          var mBy = by + (cy - by) * 0.18;
+          ctx.moveTo(mAx, mAy);
+          ctx.lineTo(mBx, mBy);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Punta caliente (pulsante)
+          ctx.fillStyle = hotColor;
+          ctx.beginPath();
+          var hAx = ax + (cx - ax) * 0.65;
+          var hAy = ay + (cy - ay) * 0.65;
+          var hBx = bx + (cx - bx) * 0.65;
+          var hBy = by + (cy - by) * 0.65;
+          ctx.moveTo(hAx, hAy);
+          ctx.lineTo(hBx, hBy);
+          ctx.lineTo(cx, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Reflejo blanco al filo
+          ctx.strokeStyle = 'rgba(255,200,200,' + (0.55 * spikePulse) + ')';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(ax + (cx - ax) * 0.35, ay + (cy - ay) * 0.35);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+        }
+
+        // Linea base solida que une la tira de pinchos a la pared
+        ctx.fillStyle = '#3a0810';
+        if (sp.side === 'top')         ctx.fillRect(sp.x, sp.y + sp.toothH - 1, sp.w, 1.5);
+        else if (sp.side === 'bottom') ctx.fillRect(sp.x, sp.y - 0.5, sp.w, 1.5);
+        else if (sp.side === 'left')   ctx.fillRect(sp.x + sp.w - 1, sp.y, 1.5, sp.h);
+        else                           ctx.fillRect(sp.x - 0.5, sp.y, 1.5, sp.h);
+
+        ctx.restore();
       }
     }
 
@@ -1663,58 +3220,124 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE FUEGO MULTICAPA (RASTRO DE LLAMAS, BRASAS Y HUMO PROGRESIVO)
+    // Capas: humo (gris semi-transparente, exterior) -> llama externa rojo
+    // oscuro -> naranja -> amarillo -> blanco incandescente. Tinte de skin
+    // sutil en el halo. Brasas: particulas brillantes que ascienden y se
+    // apagan. Humo: particulas grises lentas en la cola. Render orden:
+    // primero humo (source-over), luego llamas (lighter para que sumen).
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var nowFire = Date.now();
 
+      // ----- 9a. CAPA HUMO (cola gris suave por debajo de las llamas) -----
+      ctx.globalCompositeOperation = 'source-over';
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
+        var st0 = this.trail[i - 1];
+        var st1 = this.trail[i];
+        var wv = Math.sin(i * 0.6 + nowFire * 0.018) * 1.8;
+        var sxc = (st1.x + st0.x) / 2;
+        var syc = (st1.y + st0.y) / 2 + wv;
+        ctx.quadraticCurveTo(st0.x, st0.y, sxc, syc);
       }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.strokeStyle = 'rgba(40,30,28,0.22)';
+      ctx.lineWidth = baseR * 2.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
-      }
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
+      // ----- 9b. LLAMAS (capas superpuestas con composite 'lighter') -----
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Construye el path con flicker alterno por punto para sensacion organica
+      var buildFlamePath = function(jitter) {
+        ctx.beginPath();
+        ctx.moveTo(G.trail[0].x, G.trail[0].y);
+        for (var fi = 1; fi < G.trail.length; fi++) {
+          var ft0 = G.trail[fi - 1];
+          var ft1 = G.trail[fi];
+          var w = Math.sin(fi * 0.85 + nowFire * 0.030) * jitter;
+          var fxc = (ft1.x + ft0.x) / 2;
+          var fyc = (ft1.y + ft0.y) / 2 + w;
+          ctx.quadraticCurveTo(ft0.x, ft0.y, fxc, fyc);
+        }
+      };
+
+      // 1) Halo de skin tenue (deja que la firma de la skin se note)
+      buildFlamePath(3.4);
+      ctx.strokeStyle = skin.colorGlow.replace('0.22', '0.18');
+      ctx.lineWidth = baseR * 2.6;
       ctx.stroke();
 
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
-          this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
-            color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
-          });
-        }
-      }
+      // 2) Llama externa: rojo profundo
+      buildFlamePath(2.9);
+      ctx.strokeStyle = 'rgba(180,30,8,0.55)';
+      ctx.lineWidth = baseR * 2.0;
+      ctx.stroke();
+
+      // 3) Llama media: naranja vibrante
+      buildFlamePath(2.2);
+      ctx.strokeStyle = 'rgba(255,120,30,0.78)';
+      ctx.lineWidth = baseR * 1.4;
+      ctx.stroke();
+
+      // 4) Llama interna: amarillo brillante
+      buildFlamePath(1.5);
+      ctx.strokeStyle = 'rgba(255,210,90,0.92)';
+      ctx.lineWidth = baseR * 0.85;
+      ctx.stroke();
+
+      // 5) Nucleo incandescente: blanco-amarillo (la "vena" de la llama)
+      buildFlamePath(0.7);
+      ctx.strokeStyle = 'rgba(255,250,225,0.95)';
+      ctx.lineWidth = baseR * 0.42;
+      ctx.stroke();
 
       ctx.restore();
+
+      // ----- 9c. BRASAS Y HUMO (particulas) -----
+      // Brasas: chispas calientes que ascienden y se enfrian.
+      // Humo: particulas grises mas lentas y oscuras al final del rastro.
+      if (speed > 1) {
+        for (i = 0; i < this.trail.length; i += 1) {
+          var tr = this.trail[i];
+          // Brasas (mas frecuentes en puntos recientes/calientes)
+          if (Math.random() < 0.30 * tr.life) {
+            var emberHue = Math.random();
+            // Mezcla amarillo/naranja/rojo
+            var emberCol;
+            if (emberHue > 0.7)      emberCol = 'rgba(255,250,210,';
+            else if (emberHue > 0.35) emberCol = 'rgba(255,170,40,';
+            else                      emberCol = 'rgba(255,80,20,';
+            this.particles.push({
+              x: tr.x + (Math.random() - 0.5) * baseR * 0.7,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.7,
+              vx: (Math.random() - 0.5) * 2.2,
+              vy: (Math.random() - 0.8) * 2.4, // tendencia a subir
+              life: 0.6 + Math.random() * 0.4,
+              color: emberCol + (0.85 + Math.random() * 0.15) + ')',
+              size: Math.random() * 2.4 + 1.0,
+              ember: true
+            });
+          }
+          // Humo solo en la cola (puntos viejos)
+          if (i < this.trail.length * 0.3 && Math.random() < 0.18) {
+            this.particles.push({
+              x: tr.x + (Math.random() - 0.5) * baseR * 1.1,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.9,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: -0.3 - Math.random() * 0.5,
+              life: 0.55 + Math.random() * 0.3,
+              color: 'rgba(75,68,68,' + (0.35 + Math.random() * 0.18) + ')',
+              size: Math.random() * 3 + 1.5,
+              smoke: true
+            });
+          }
+        }
+      }
     }
 
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
@@ -1811,74 +3434,280 @@ const G = {
     // 11. DIBUJAR ORBE JUGADOR CON DETALLES PREMIUM COMPLETOS Y SOMBREADO CONCÉNTRICO DE EXTREMA VELOCIDAD
     if (this.orb && this.orb.alive) {
       var or = this.orb.r;
-      var rotTime = Date.now() * 0.0022; 
+      var rotTime = Date.now() * 0.0022;
+
+      // Decay de la animacion de retroceso (decae 92% por frame ~ desaparece en 0.5s)
+      if (this.orb.recoil > 0.001) {
+        this.orb.recoil *= 0.85;
+      } else {
+        this.orb.recoil = 0;
+      }
 
       ctx.save();
       ctx.translate(ox, oy);
 
-      // Efectos singulares en vivo de las Skins
-      if (skin.id === 'electric-blue') {
-        ctx.strokeStyle = 'rgba(125,249,255,0.75)';
-        ctx.lineWidth = 1.2;
+      // Aplicar compresion-deformacion del retroceso (escala en eje del lanzamiento)
+      if (this.orb.recoil > 0.01) {
+        var rec = this.orb.recoil;
+        ctx.rotate(this.orb.recoilAngle);
+        ctx.scale(1 + rec * 0.35, 1 - rec * 0.22); // estirado en direccion del tiro
+        ctx.rotate(-this.orb.recoilAngle);
+      }
+
+      // ====================================================================
+      // ACCESORIOS POR SKIN (capa "atras" del orbe: orbita, particulas...)
+      // Se dibujan ANTES del cuerpo del orbe para que queden por detras.
+      // ====================================================================
+      var nowMs = Date.now();
+      var tSlow = nowMs * 0.001;
+      var tFast = nowMs * 0.005;
+
+      if (skin.id === 'default') {
+        // Halo concentrico cian con dos anillos finos rotando + 4 satelites
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125,249,255,0.55)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.55, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(191,248,255,0.32)';
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.85, 0, Math.PI * 2); ctx.stroke();
+        // 4 satelites pequenos orbitando
+        ctx.fillStyle = '#bff8ff';
+        for (var sd = 0; sd < 4; sd++) {
+          var sda = sd * Math.PI * 0.5 + tFast * 0.4;
+          var sdx = Math.cos(sda) * or * 1.55;
+          var sdy = Math.sin(sda) * or * 1.55;
+          ctx.beginPath(); ctx.arc(sdx, sdy, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'neon-lime') {
+        // Lluvia de codigo Matrix + escaner horizontal + anillo digital
+        ctx.save();
+        // Anillo digital con segmentos
+        ctx.strokeStyle = 'rgba(82,255,92,0.55)';
+        ctx.lineWidth = 1.4;
+        var segN = 12;
+        for (var sg = 0; sg < segN; sg++) {
+          var sga = (sg / segN) * Math.PI * 2 + tSlow * 0.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, or * 1.45, sga, sga + 0.22);
+          ctx.stroke();
+        }
+        // Particulas tipo "codigo" cayendo
+        ctx.fillStyle = 'rgba(163,255,174,0.85)';
+        for (var mc = 0; mc < 5; mc++) {
+          var mca = (mc / 5) * Math.PI * 2 + tSlow * 1.2;
+          var mcr = or * 1.7;
+          var mcx = Math.cos(mca) * mcr;
+          var mcy = Math.sin(mca) * mcr;
+          ctx.fillRect(mcx - 0.8, mcy - 2.5, 1.6, 5);
+        }
+        // Linea de escaneo verde
+        var scanY = Math.sin(tSlow * 1.8) * or * 0.6;
+        ctx.strokeStyle = 'rgba(82,255,92,0.55)';
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        var ptsCount = 3;
-        var tAngle = Math.random() * Math.PI * 2;
-        var targetDist = or * 1.5;
-        for (var pIdx = 1; pIdx <= ptsCount; pIdx++) {
-          var stepDist = (targetDist / ptsCount) * pIdx;
-          var dev = (Math.random() - 0.5) * 6;
-          var px = Math.cos(tAngle) * stepDist + Math.sin(tAngle) * dev;
-          var py = Math.sin(tAngle) * stepDist - Math.cos(tAngle) * dev;
-          ctx.lineTo(px, py);
+        ctx.moveTo(-or * 0.95, scanY);
+        ctx.lineTo(or * 0.95, scanY);
+        ctx.stroke();
+        ctx.restore();
+      }
+      else if (skin.id === 'hot-pink') {
+        // 5 petalos sakura orbitando + brillo perlado pulsante
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,184,223,0.45)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.5, 0, Math.PI * 2); ctx.stroke();
+        // Petalos (forma de gota)
+        for (var pp = 0; pp < 5; pp++) {
+          var ppa = (pp / 5) * Math.PI * 2 + tSlow * 0.5;
+          var ppx = Math.cos(ppa) * or * 1.55;
+          var ppy = Math.sin(ppa) * or * 1.55;
+          ctx.save();
+          ctx.translate(ppx, ppy);
+          ctx.rotate(ppa + Math.PI / 2);
+          ctx.fillStyle = 'rgba(255,209,233,0.95)';
+          ctx.beginPath();
+          ctx.moveTo(0, -3.5);
+          ctx.bezierCurveTo(2.6, -3, 3.6, 1.4, 0, 4.5);
+          ctx.bezierCurveTo(-3.6, 1.4, -2.6, -3, 0, -3.5);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,93,187,0.65)';
+          ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Pulse perlado central
+        var pPulse = 0.6 + Math.sin(tSlow * 2.4) * 0.35;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.18 * pPulse) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.18, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      else if (skin.id === 'electric-blue') {
+        // Anillo eléctrico + 3 rayos vibrantes + corona de chispas
+        ctx.save();
+        // Anillo conductor azul
+        ctx.strokeStyle = 'rgba(58,160,255,0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, or * 1.45, 0, Math.PI * 2); ctx.stroke();
+        // 3 rayos zigzag radiales
+        ctx.strokeStyle = 'rgba(168,216,255,0.95)';
+        ctx.lineWidth = 1.3;
+        ctx.lineCap = 'round';
+        for (var bb = 0; bb < 3; bb++) {
+          var bbA = (bb / 3) * Math.PI * 2 + Math.random() * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          var sd2 = 3;
+          for (var bp = 1; bp <= sd2; bp++) {
+            var bpr = (or * 1.6 / sd2) * bp;
+            var bdev = (Math.random() - 0.5) * 5;
+            var bx2 = Math.cos(bbA) * bpr + Math.sin(bbA) * bdev;
+            var by2 = Math.sin(bbA) * bpr - Math.cos(bbA) * bdev;
+            ctx.lineTo(bx2, by2);
+          }
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        // Corona de chispas blancas brillantes
+        ctx.fillStyle = '#ffffff';
+        for (var sp2 = 0; sp2 < 6; sp2++) {
+          var sp2a = (sp2 / 6) * Math.PI * 2 + tFast * 0.7;
+          var sp2x = Math.cos(sp2a) * or * 1.7;
+          var sp2y = Math.sin(sp2a) * or * 1.7;
+          ctx.beginPath(); ctx.arc(sp2x, sp2y, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'vortex-edge') {
+        // Vortice: 3 lunas violetas en orbitas distintas + espiral central
+        ctx.save();
+        // Espiral interior gris-violeta
+        ctx.strokeStyle = 'rgba(168,114,255,0.40)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        for (var sv = 0; sv < 22; sv++) {
+          var svT = sv / 22;
+          var svR = or * (0.55 + svT * 0.95);
+          var svA = svT * Math.PI * 5 + tFast * 0.6;
+          var svX = Math.cos(svA) * svR;
+          var svY = Math.sin(svA) * svR;
+          if (sv === 0) ctx.moveTo(svX, svY); else ctx.lineTo(svX, svY);
         }
         ctx.stroke();
-      } 
-      else if (skin.id === 'vortex-edge') {
-        var orbitAngle = Date.now() * 0.005;
-        var rOrbit = or * 1.45;
-        var mx = Math.cos(orbitAngle) * rOrbit;
-        var my = Math.sin(orbitAngle) * rOrbit;
-        ctx.fillStyle = '#0a0014';
-        ctx.strokeStyle = '#9b59ff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } 
-      else if (skin.id === 'solar-flare') {
-        var flareCount = 10;
-        ctx.fillStyle = 'rgba(255,120,0,0.45)';
-        ctx.beginPath();
-        for (var f = 0; f < flareCount; f++) {
-          var fAngle = (f / flareCount) * Math.PI * 2 + Date.now() * 0.003;
-          var flareLen = or * (1.1 + Math.sin(Date.now() * 0.01 + f) * 0.2);
-          var fx = Math.cos(fAngle) * flareLen;
-          var fy = Math.sin(fAngle) * flareLen;
-          if (f === 0) ctx.moveTo(fx, fy);
-          else ctx.lineTo(fx, fy);
+        // 3 lunas con tamaños diferentes
+        var moons = [
+          { r: or * 1.40, a: tFast * 0.9,        size: 4.5, color: '#d8b8ff' },
+          { r: or * 1.65, a: -tFast * 0.6 + 1.2, size: 3.0, color: '#a872ff' },
+          { r: or * 1.85, a: tFast * 0.4 + 2.4,  size: 2.2, color: '#5e2bff' }
+        ];
+        for (var mm = 0; mm < moons.length; mm++) {
+          var mmM = moons[mm];
+          var mmx = Math.cos(mmM.a) * mmM.r;
+          var mmy = Math.sin(mmM.a) * mmM.r;
+          ctx.fillStyle = '#0a0014';
+          ctx.beginPath(); ctx.arc(mmx, mmy, mmM.size, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = mmM.color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(mmx, mmy, mmM.size, 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.closePath();
-        ctx.fill();
-      } 
+        ctx.restore();
+      }
+      else if (skin.id === 'solar-flare') {
+        // Corona solar con 12 rayos pulsantes + halo dorado + 3 erupciones
+        ctx.save();
+        // Halo dorado exterior pulsante
+        var sPulse = 0.55 + Math.sin(tSlow * 2.2) * 0.28;
+        ctx.fillStyle = 'rgba(255,154,40,' + (0.12 * sPulse) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, or * 2.2, 0, Math.PI * 2); ctx.fill();
+        // 12 rayos solares
+        ctx.fillStyle = 'rgba(255,199,58,0.72)';
+        for (var sr2 = 0; sr2 < 12; sr2++) {
+          var sa = (sr2 / 12) * Math.PI * 2 + tFast * 0.3;
+          var slen = or * (1.45 + Math.sin(tSlow * 3 + sr2) * 0.18);
+          ctx.save();
+          ctx.rotate(sa);
+          ctx.beginPath();
+          ctx.moveTo(or * 1.05, -2.0);
+          ctx.lineTo(slen, 0);
+          ctx.lineTo(or * 1.05, 2.0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        // Erupciones cortas amarillas
+        ctx.fillStyle = 'rgba(255,239,163,0.95)';
+        for (var er = 0; er < 3; er++) {
+          var erA = (er / 3) * Math.PI * 2 + tSlow * 0.7;
+          var erx = Math.cos(erA) * or * 1.25;
+          var ery = Math.sin(erA) * or * 1.25;
+          ctx.beginPath(); ctx.arc(erx, ery, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
       else if (skin.id === 'singularity') {
+        // Aberracion cromatica + 2 anillos de gravedad concentricos
         if (speed > 1) {
-          ctx.fillStyle = 'rgba(255,0,50,0.2)';
+          ctx.fillStyle = 'rgba(255,45,85,0.22)';
           ctx.beginPath();
           ctx.arc(-this.orb.vx * 0.9, -this.orb.vy * 0.9, or, 0, Math.PI * 2);
           ctx.fill();
-
-          ctx.fillStyle = 'rgba(0,100,255,0.2)';
+          ctx.fillStyle = 'rgba(45,150,255,0.22)';
           ctx.beginPath();
           ctx.arc(this.orb.vx * 0.9, this.orb.vy * 0.9, or, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        this.orb.shockwave += 0.05;
+        this.orb.shockwave = (this.orb.shockwave || 0) + 0.04;
         if (this.orb.shockwave > 1) this.orb.shockwave = 0;
-        ctx.strokeStyle = 'rgba(255,0,68,' + (0.85 - this.orb.shockwave) + ')';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, or * (1 + this.orb.shockwave * 1.3), 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.save();
+        // 2 anillos de gravedad expandiendose con desfase
+        var sw1 = this.orb.shockwave;
+        var sw2 = (sw1 + 0.5) % 1;
+        ctx.strokeStyle = 'rgba(255,45,85,' + (0.85 - sw1) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, or * (1 + sw1 * 1.3), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,138,164,' + (0.55 - sw2 * 0.55) + ')';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(0, 0, or * (1 + sw2 * 1.3), 0, Math.PI * 2); ctx.stroke();
+        // 4 puntos de "materia oscura" orbitando
+        ctx.fillStyle = '#ff8aa4';
+        for (var dm = 0; dm < 4; dm++) {
+          var dmA = dm * Math.PI * 0.5 + tFast * 0.55;
+          var dmR = or * 1.4;
+          var dmx = Math.cos(dmA) * dmR;
+          var dmy = Math.sin(dmA) * dmR;
+          ctx.beginPath(); ctx.arc(dmx, dmy, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      else if (skin.id === 'aurora') {
+        // Cintas de aurora boreal multicolor + estrellas titilantes
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        var bands = [
+          { color: 'rgba(58,255,199,0.65)',  r: or * 1.50, p: 0     },
+          { color: 'rgba(157,108,255,0.55)', r: or * 1.65, p: 1.05  },
+          { color: 'rgba(125,249,255,0.55)', r: or * 1.80, p: 2.10  }
+        ];
+        for (var ba = 0; ba < bands.length; ba++) {
+          var bd = bands[ba];
+          ctx.strokeStyle = bd.color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          var sectStart = bd.p + tSlow * 0.5;
+          ctx.arc(0, 0, bd.r, sectStart, sectStart + Math.PI * 1.2);
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        // Estrellas titilantes
+        ctx.fillStyle = '#ffffff';
+        for (var st = 0; st < 5; st++) {
+          var sta = (st / 5) * Math.PI * 2 + tSlow * 0.3;
+          var stx = Math.cos(sta) * or * 1.95;
+          var sty = Math.sin(sta) * or * 1.95;
+          var stsize = 0.8 + Math.abs(Math.sin(tSlow * 3 + st)) * 1.5;
+          ctx.beginPath(); ctx.arc(stx, sty, stsize, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
 
       // Brillo concéntrico de Orbe (reemplaza radial gradients)
@@ -1938,6 +3767,110 @@ const G = {
       ctx.restore();
     }
 
+    // 11b. CONTADOR BONITO DE RECARGA (3,2,1) ALREDEDOR DEL ORBE
+    // Aparece tras un lanzamiento cuando el orbe se detiene. Bloquea el
+    // siguiente disparo durante 3s con un anillo radial que se vacia, un
+    // numero que pulsa y una etiqueta sutil. Al terminar emite un flash
+    // verde "LISTO" que se desvanece.
+    if (this.orb && this.orb.alive && (this.relaunchCooldown > 0 || this.relaunchReadyFlash > 0)) {
+      var cdOx = this.orb.x;
+      var cdOy = this.orb.y;
+      var cdR  = this.orb.r;
+
+      if (this.relaunchCooldown > 0) {
+        var cdProgress = this.relaunchCooldown / this.relaunchCooldownStart; // 1 -> 0
+        var cdSec = Math.max(1, Math.ceil(this.relaunchCooldown));
+        var cdSubFrac = this.relaunchCooldown - Math.floor(this.relaunchCooldown);
+        // "Pop" del numero: justo despues de que cambia el segundo, fade-in
+        var popPhase = 1.0 - cdSubFrac; // 0 al cambiar -> 1 al final del seg
+        var popScale = 1.0 + Math.max(0, 0.35 - popPhase * 0.35);
+        var popAlpha = Math.min(1, popPhase * 1.6);
+        var nowPulse = Math.sin(Date.now() * 0.012);
+
+        ctx.save();
+        // Halo radial muy suave alrededor del orbe (advertencia)
+        ctx.fillStyle = 'rgba(125,249,255,' + (0.06 + 0.04 * nowPulse) + ')';
+        ctx.beginPath(); ctx.arc(cdOx, cdOy, cdR * 4.2, 0, Math.PI * 2); ctx.fill();
+
+        // Anillo de "pista" finito (gris)
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * 2.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Anillo de progreso (se vacia) - color por segundo
+        var ringColor;
+        if (cdSec >= 3)      ringColor = '#7df9ff';
+        else if (cdSec >= 2) ringColor = '#ffd84d';
+        else                  ringColor = '#ff9a4d';
+
+        var startA = -Math.PI / 2;
+        var endA   = startA + Math.PI * 2 * cdProgress;
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * 2.8, startA, endA);
+        ctx.stroke();
+
+        // Halo brillante en la punta del anillo
+        var tipX = cdOx + Math.cos(endA) * cdR * 2.8;
+        var tipY = cdOy + Math.sin(endA) * cdR * 2.8;
+        ctx.fillStyle = ringColor;
+        ctx.beginPath(); ctx.arc(tipX, tipY, 4.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(tipX, tipY, 2.0, 0, Math.PI * 2); ctx.fill();
+
+        // Numero centrado (pop al cambiar de segundo)
+        ctx.save();
+        ctx.translate(cdOx, cdOy - cdR * 4.4);
+        ctx.scale(popScale, popScale);
+        ctx.globalAlpha = popAlpha;
+        ctx.font = '900 ' + Math.round(cdR * 2.6) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        // Sombra/halo del numero
+        ctx.fillStyle = ringColor;
+        ctx.globalAlpha = popAlpha * 0.35;
+        ctx.fillText(cdSec.toString(), 0, 0);
+        ctx.globalAlpha = popAlpha * 0.35;
+        ctx.fillText(cdSec.toString(), 0, 0);
+        // Numero principal
+        ctx.globalAlpha = popAlpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(cdSec.toString(), 0, 0);
+        ctx.restore();
+
+        // Etiqueta inferior
+        ctx.font = '700 ' + Math.round(cdR * 0.7) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.70)';
+        ctx.fillText('RECARGANDO', cdOx, cdOy + cdR * 4.0);
+
+        ctx.restore();
+      }
+
+      if (this.relaunchReadyFlash > 0) {
+        ctx.save();
+        var flashA = this.relaunchReadyFlash;
+        // Anillo verde expandiendose
+        ctx.strokeStyle = 'rgba(57,255,136,' + flashA + ')';
+        ctx.lineWidth = 3.5 * flashA;
+        ctx.beginPath();
+        ctx.arc(cdOx, cdOy, cdR * (2.8 + (1 - flashA) * 1.6), 0, Math.PI * 2);
+        ctx.stroke();
+        // Texto "LISTO"
+        ctx.font = '900 ' + Math.round(cdR * 1.1) + 'px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(57,255,136,' + flashA + ')';
+        ctx.fillText('LISTO', cdOx, cdOy - cdR * 4.0);
+        ctx.restore();
+      }
+    }
+
     // 12. LÍNEA DE APUNTADO Y BARRA DE PODER (COLOR DE ALTO RENDIMIENTO SIN GRADIENTES COMPLEJOS)
     if (this.aiming && this.orb && this.orb.grounded) {
       var adx = this.aimStart.x - this.aimEnd.x;
@@ -1946,6 +3879,42 @@ const G = {
 
       if (alen > 15) {
         var power = Math.min(alen / 165, 1);
+
+        // ANILLO DE CARGA pulsante alrededor del orbe (visualiza la potencia)
+        // Cuanto mas se arrastra, mas brillante y grueso queda el aro.
+        var nowAim = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) * 0.001;
+        var chargePulse = 0.55 + Math.sin(nowAim * 6.5) * 0.25;
+        // Color del aro vira de cian a naranja/rojo conforme aumenta la potencia
+        var crR = Math.floor(125 + (255 - 125) * power);
+        var crG = Math.floor(249 + (130 - 249) * power);
+        var crB = Math.floor(255 + (40 - 255) * power);
+        ctx.save();
+        // Halo exterior tenue
+        ctx.strokeStyle = 'rgba(' + crR + ',' + crG + ',' + crB + ',' + (0.18 + power * 0.20) + ')';
+        ctx.lineWidth = 5 + power * 4;
+        ctx.beginPath();
+        ctx.arc(this.orb.x, this.orb.y, this.orb.r * (1.55 + chargePulse * 0.10 + power * 0.18), 0, Math.PI * 2);
+        ctx.stroke();
+        // Aro principal mas nitido
+        ctx.strokeStyle = 'rgba(' + crR + ',' + crG + ',' + crB + ',' + (0.45 + power * 0.45) + ')';
+        ctx.lineWidth = 2.0 + power * 1.5;
+        ctx.beginPath();
+        ctx.arc(this.orb.x, this.orb.y, this.orb.r * (1.30 + chargePulse * 0.07), 0, Math.PI * 2);
+        ctx.stroke();
+        // Cuatro segmentos rotantes (estilo "energia cargada")
+        var segs = 4;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + power * 0.5) + ')';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        for (var sgI = 0; sgI < segs; sgI++) {
+          var aA = (sgI / segs) * Math.PI * 2 + nowAim * 1.6;
+          var rA = this.orb.r * (1.45 + power * 0.20);
+          ctx.beginPath();
+          ctx.arc(this.orb.x, this.orb.y, rA, aA - 0.18, aA + 0.18);
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        ctx.restore();
 
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + power * 0.45) + ')';
         ctx.lineWidth = 2.2;
@@ -1988,14 +3957,21 @@ const G = {
     }
 
     // 13. MULTI-RENDER DE PARTÍCULAS POR LOTES AGRUPADAS POR COLOR
+    // Particulas con flag `ember` se dibujan en composite 'lighter' como
+    // pequenos circulos brillantes para una sensacion de chispa caliente.
+    // El humo (`smoke`) se dibuja en source-over como circulos suaves.
+    // El resto se renderiza como antes (rect agrupado, mayor velocidad).
     var particlesByColor = {};
+    var emberList = [];
+    var smokeList = [];
     for (i = 0; i < this.particles.length; i++) {
       var p = this.particles[i];
-      if (!particlesByColor[p.color]) {
-        particlesByColor[p.color] = [];
-      }
+      if (p.ember) { emberList.push(p); continue; }
+      if (p.smoke) { smokeList.push(p); continue; }
+      if (!particlesByColor[p.color]) particlesByColor[p.color] = [];
       particlesByColor[p.color].push(p);
     }
+    // Particulas regulares (rect, una llamada por color)
     for (var col in particlesByColor) {
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -2006,6 +3982,32 @@ const G = {
         ctx.rect(pt.x - sz/2, pt.y - sz/2, sz, sz);
       }
       ctx.fill();
+    }
+    // Humo (source-over, circulos suaves)
+    if (smokeList.length) {
+      for (var sk2 = 0; sk2 < smokeList.length; sk2++) {
+        var sm = smokeList[sk2];
+        ctx.fillStyle = sm.color;
+        var ssz = sm.size * (0.7 + sm.life * 0.6);
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, ssz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Brasas (composite 'lighter' para que se vean calientes y se sumen)
+    if (emberList.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var ek = 0; ek < emberList.length; ek++) {
+        var em = emberList[ek];
+        var esz = em.size * em.life;
+        // Halo difuso
+        ctx.fillStyle = em.color;
+        ctx.beginPath(); ctx.arc(em.x, em.y, esz * 1.6, 0, Math.PI * 2); ctx.fill();
+        // Nucleo
+        ctx.beginPath(); ctx.arc(em.x, em.y, esz * 0.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
 
     this.renderConfetti(ctx);
@@ -2052,6 +4054,7 @@ const G = {
   onDown: function(e) {
     if (this.state !== 'PLAYING') return;
     if (!this.orb || !this.orb.alive || !this.orb.grounded) return;
+    if (this.relaunchCooldown > 0) return; // bloqueado durante cooldown
     e.preventDefault();
     this.initAudio();
     var pos = this.getPos(e);
@@ -2089,25 +4092,40 @@ const G = {
     this.shots++;
     
     var skin = this.getSkin();
+    // Animacion de retroceso del orbe (compresion en sentido contrario al lanzamiento)
+    this.orb.recoil = 1.0;
+    this.orb.recoilAngle = Math.atan2(ny, nx);
+    // Sacudida de pantalla proporcional a la potencia (max ~6 a potencia maxima)
+    var shakeAmp = 3.5 + (power / 13.5) * 4.5;
+    this.screenShake = Math.max(this.screenShake || 0, shakeAmp);
+    // Onda expansiva mas pronunciada (visual del lanzamiento)
     this.bursts.push({
       x: this.orb.x,
       y: this.orb.y,
-      r: this.orb.r * 1.5,
+      r: this.orb.r * 1.6,
       life: 1.0,
       angle: Math.atan2(ny, nx)
     });
+    // Onda secundaria mas grande y con mas presencia
+    this.bursts.push({
+      x: this.orb.x,
+      y: this.orb.y,
+      r: this.orb.r * 2.4,
+      life: 0.85,
+      angle: Math.atan2(ny, nx)
+    });
 
-    for (var p = 0; p < 15; p++) {
-      var pAngle = Math.atan2(ny, nx) + Math.PI + (Math.random() - 0.5) * 0.45;
-      var pSpeed = Math.random() * 5 + 4;
+    for (var p = 0; p < 22; p++) {
+      var pAngle = Math.atan2(ny, nx) + Math.PI + (Math.random() - 0.5) * 0.55;
+      var pSpeed = Math.random() * 6 + 5;
       this.particles.push({
         x: this.orb.x,
         y: this.orb.y,
         vx: Math.cos(pAngle) * pSpeed,
         vy: Math.sin(pAngle) * pSpeed,
-        life: 0.8,
+        life: 0.9,
         color: skin.colorCore,
-        size: Math.random() * 2.5 + 1.2
+        size: Math.random() * 2.8 + 1.4
       });
     }
 
@@ -2128,6 +4146,21 @@ const G = {
   },
 
   loop: function(timestamp) {
+    var self = this;
+
+    // ============ LIMITADOR DE FPS A 120 (FRAME PACING ESTABLE) ============
+    // Mantiene la fluidez maxima en pantallas de 60/120Hz, evita ciclos
+    // gastados en pantallas de 144/240Hz. La fisica corre con paso fijo a
+    // 60Hz independiente del rAF, garantizando comportamiento determinista.
+    if (this._lastFrameDraw == null) this._lastFrameDraw = 0;
+    var frameTargetMs = this.targetFrameMs || (1000 / 120);
+    var sinceLast = timestamp - this._lastFrameDraw;
+    if (sinceLast < frameTargetMs - 0.6) {
+      requestAnimationFrame(function(t) { self.loop(t); });
+      return;
+    }
+    this._lastFrameDraw = timestamp;
+
     if (!this.lastTime) {
       this.lastTime = timestamp;
       this.fpsLastTime = timestamp;
@@ -2147,6 +4180,61 @@ const G = {
       }
       if (this.accumulator >= this.dt) {
         this.accumulator = 0; 
+      }
+
+      // ----- Decremento del cooldown de relanzamiento (3s) -----
+      if (this.relaunchCooldown > 0) {
+        this.relaunchCooldown -= delta;
+        var curSec = Math.ceil(this.relaunchCooldown);
+        if (curSec !== this.relaunchPrevSec && curSec >= 1 && curSec <= 3) {
+          this.relaunchPrevSec = curSec;
+          // Tick sutil cada segundo
+          if (this.audioCtx && this.audioMaster) {
+            try {
+              var actx = this.audioCtx;
+              var atime = actx.currentTime;
+              var ao = actx.createOscillator();
+              var ag = actx.createGain();
+              ao.type = 'triangle';
+              ao.frequency.setValueAtTime(curSec === 1 ? 660 : 440, atime);
+              ag.gain.setValueAtTime(0, atime);
+              ag.gain.linearRampToValueAtTime(0.10, atime + 0.01);
+              ag.gain.exponentialRampToValueAtTime(0.0001, atime + 0.25);
+              ao.connect(ag); ag.connect(this.audioMaster);
+              ao.start(atime); ao.stop(atime + 0.30);
+            } catch (e) { /* silent */ }
+          }
+        }
+        if (this.relaunchCooldown <= 0) {
+          this.relaunchCooldown = 0;
+          this.relaunchReadyFlash = 1.0;
+          if (this.orb && this.orb.alive) this.orb.grounded = true;
+          // Tone "listo" mas alto
+          if (this.audioCtx && this.audioMaster) {
+            try {
+              var rctx = this.audioCtx;
+              var rt = rctx.currentTime;
+              var ro1 = rctx.createOscillator(); var rg1 = rctx.createGain();
+              ro1.type = 'sine'; ro1.frequency.setValueAtTime(880, rt);
+              rg1.gain.setValueAtTime(0, rt);
+              rg1.gain.linearRampToValueAtTime(0.13, rt + 0.012);
+              rg1.gain.exponentialRampToValueAtTime(0.0001, rt + 0.45);
+              ro1.connect(rg1); rg1.connect(this.audioMaster);
+              ro1.start(rt); ro1.stop(rt + 0.5);
+              var ro2 = rctx.createOscillator(); var rg2 = rctx.createGain();
+              ro2.type = 'sine'; ro2.frequency.setValueAtTime(1320, rt + 0.04);
+              rg2.gain.setValueAtTime(0, rt + 0.04);
+              rg2.gain.linearRampToValueAtTime(0.10, rt + 0.05);
+              rg2.gain.exponentialRampToValueAtTime(0.0001, rt + 0.5);
+              ro2.connect(rg2); rg2.connect(this.audioMaster);
+              ro2.start(rt + 0.04); ro2.stop(rt + 0.55);
+            } catch (e) { /* silent */ }
+          }
+        }
+      }
+      if (this.relaunchReadyFlash > 0) {
+        this.relaunchReadyFlash -= delta * 1.6;
+        if (this.relaunchReadyFlash < 0) this.relaunchReadyFlash = 0;
       }
     }
 
@@ -2174,10 +4262,9 @@ const G = {
       this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
-      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+      document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps + ' / 120';
     }
 
-    var self = this;
     requestAnimationFrame(function(t) { self.loop(t); });
   },
 
@@ -2243,6 +4330,9 @@ const G = {
         this.goal.y = lv.goal.y * G.vH;
         this.goal.r = lv.goal.r * minDim;
       }
+
+      // Regenerar pinchos con las nuevas dimensiones tras un resize
+      this.spikes = this.generateSpikes(this.currentLevel, minDim);
     }
 
     this.initBgParticles();
@@ -2289,8 +4379,329 @@ const G = {
   }
 };
 
+// =========================================================================
+// MODULO TUTORIAL ONBOARDING (100% aditivo: instala hooks via wrapping)
+// Disenado para el primer ingreso del jugador. Cumple expectativa de
+// portales como Poki / CrazyGames / itch.io que requieren onboarding
+// claro antes de la primera jugada.
+// =========================================================================
+var Tutorial = {
+  installed: false,
+  active: false,
+  step: 0,
+  hasAimed: false,
+  hasLaunched: false,
+
+  animTime: 0,
+  handX: 0, handY: 0,
+  handVisible: false,
+
+  steps: [
+    {
+      label: 'PASO 1 DE 4',
+      title: 'APUNTA',
+      body: 'Manten pulsado el orbe y arrastra <strong style="color:#7df9ff">hacia atras</strong> para apuntar. La flecha muestra hacia donde se lanzara.'
+    },
+    {
+      label: 'PASO 2 DE 4',
+      title: 'LANZA',
+      body: '<strong style="color:#7df9ff">Suelta</strong> para disparar el orbe. Cuanto mas arrastres, mas potencia tendra.'
+    },
+    {
+      label: 'PASO 3 DE 4',
+      title: 'ESTRELLAS',
+      body: 'Pasa por las <strong style="color:#ffd84d">estrellas amarillas</strong> para recogerlas. Te dan stardust para comprar skins.'
+    },
+    {
+      label: 'PASO 4 DE 4',
+      title: 'PORTAL',
+      body: 'Llega al <strong style="color:#7dff9f">portal verde</strong> para completar el nivel.'
+    }
+  ],
+
+  install: function() {
+    if (this.installed) return;
+    this.installed = true;
+    this._wrapGameMethods();
+
+    var origShowLS = G.showLevelSelect.bind(G);
+    G.showLevelSelect = function() {
+      if (!G.tutorialCompleted) {
+        Tutorial._showWelcome();
+      } else {
+        origShowLS();
+      }
+    };
+
+    var skipBtn = document.getElementById('tutorialSkipBtn');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', function() { Tutorial.skipAll(); });
+    }
+  },
+
+  _wrapGameMethods: function() {
+    var self = this;
+
+    var origStartLevel = G.startLevel.bind(G);
+    G.startLevel = function(idx) {
+      origStartLevel(idx);
+      self._onLevelStart(idx);
+    };
+
+    var origOnDown = G.onDown.bind(G);
+    G.onDown = function(e) {
+      origOnDown(e);
+      if (self.active && G.aiming && self.step === 1 && !self.hasAimed) {
+        self.hasAimed = true;
+        self._goto(2);
+      }
+    };
+
+    var origOnUp = G.onUp.bind(G);
+    G.onUp = function(e) {
+      var wasAiming = G.aiming;
+      origOnUp(e);
+      if (self.active && wasAiming && G.orb && G.orb.launched && !self.hasLaunched) {
+        self.hasLaunched = true;
+        self._goto(3);
+        setTimeout(function() {
+          if (self.active && self.step === 3) self._goto(4);
+        }, 4000);
+      }
+    };
+
+    var origCompleteLevel = G.completeLevel.bind(G);
+    G.completeLevel = function() {
+      origCompleteLevel();
+      if (self.active) self._finish();
+    };
+
+    var origRestart = G.restartLevel.bind(G);
+    G.restartLevel = function() {
+      origRestart();
+      if (self.active) self._resetForLevel();
+    };
+
+    var origRender = G.render.bind(G);
+    G.render = function() {
+      origRender();
+      if (self.active && (G.state === 'PLAYING' || G.state === 'PAUSED' || G.state === 'COUNTDOWN')) {
+        self._render(G.ctx);
+      }
+    };
+
+    var origSetState = G.setState.bind(G);
+    G.setState = function(s) {
+      origSetState(s);
+      if (self.active && (s === 'MENU' || s === 'LEVEL_SELECT' || s === 'SHOP')) {
+        self.active = false;
+        self._closeOverlay();
+      }
+    };
+  },
+
+  _showWelcome: function() {
+    G.setState('TUTORIAL_WELCOME');
+  },
+
+  beginFromWelcome: function() {
+    this.active = true;
+    this.step = 1;
+    this.hasAimed = false;
+    this.hasLaunched = false;
+    this.animTime = 0;
+    G.startLevel(0);
+    this._showBubble();
+    this._updateBubble();
+    var skip = document.getElementById('tutorialSkipBtn');
+    if (skip) skip.style.display = 'block';
+    var ov = document.getElementById('tutorialOverlay');
+    if (ov) ov.style.display = 'block';
+  },
+
+  skipAll: function() {
+    this._finish();
+    G.setState('LEVEL_SELECT');
+  },
+
+  replay: function() {
+    this.active = false;
+    this.step = 0;
+    this._showWelcome();
+  },
+
+  _onLevelStart: function(idx) {
+    if (this.active && idx === 0) {
+      this._resetForLevel();
+    } else if (this.active && idx !== 0) {
+      this._closeOverlay();
+      this.active = false;
+    }
+  },
+
+  _resetForLevel: function() {
+    this.hasAimed = false;
+    this.hasLaunched = false;
+    this.animTime = 0;
+    this.step = 1;
+    this._updateBubble();
+  },
+
+  _goto: function(n) {
+    this.step = n;
+    this.animTime = 0;
+    this._updateBubble();
+  },
+
+  _finish: function() {
+    if (!G.tutorialCompleted) {
+      G.tutorialCompleted = true;
+      G.save();
+    }
+    this.active = false;
+    this.step = 0;
+    this._closeOverlay();
+  },
+
+  _closeOverlay: function() {
+    var ov = document.getElementById('tutorialOverlay');
+    if (ov) ov.style.display = 'none';
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) bub.style.opacity = '0';
+    var skip = document.getElementById('tutorialSkipBtn');
+    if (skip) skip.style.display = 'none';
+  },
+
+  _showBubble: function() {
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) {
+      bub.style.opacity = '0';
+      requestAnimationFrame(function() {
+        bub.style.opacity = '1';
+      });
+    }
+  },
+
+  _updateBubble: function() {
+    var def = this.steps[this.step - 1];
+    if (!def) return;
+    var l = document.getElementById('tutorialStepLabel');
+    var t = document.getElementById('tutorialTitle');
+    var b = document.getElementById('tutorialBody');
+    if (l) l.textContent = def.label;
+    if (t) t.textContent = def.title;
+    if (b) b.innerHTML = def.body;
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) {
+      bub.style.opacity = '0';
+      setTimeout(function() {
+        bub.style.opacity = '1';
+      }, 80);
+    }
+  },
+
+  _render: function(ctx) {
+    this.animTime += 1 / 60;
+    var t = this.animTime;
+
+    if (this.step === 1) {
+      this._renderHandHint(ctx, t);
+      this._renderPulseRing(ctx, G.orb.x, G.orb.y, G.orb.r * 2.4, '125,249,255', t);
+    } else if (this.step === 2) {
+      this._renderPulseRing(ctx, G.orb.x, G.orb.y, G.orb.r * 2.0, '125,249,255', t);
+    } else if (this.step === 3) {
+      for (var i = 0; i < G.stars.length; i++) {
+        var s = G.stars[i];
+        if (!s.collected) {
+          this._renderPulseRing(ctx, s.x, s.y, s.r * 4.0, '255,216,77', t + i * 0.3);
+        }
+      }
+    } else if (this.step === 4) {
+      if (G.goal) {
+        this._renderPulseRing(ctx, G.goal.x, G.goal.y, G.goal.r * 2.2, '125,255,159', t);
+      }
+    }
+  },
+
+  _renderPulseRing: function(ctx, x, y, baseR, rgb, time) {
+    var pulses = 2;
+    for (var i = 0; i < pulses; i++) {
+      var phase = (time * 1.1 + i / pulses) % 1;
+      var radius = baseR * (1 + phase * 1.4);
+      var alpha = (1 - phase) * 0.85;
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  },
+
+  _renderHandHint: function(ctx, time) {
+    if (!G.orb) return;
+    var loop = 2.2;
+    var phase = (time % loop) / loop;
+
+    var ox = G.orb.x;
+    var oy = G.orb.y;
+    var maxDist = Math.min(G.vW, G.vH) * 0.13;
+    var dirX = 0.6, dirY = 0.45;
+    var nLen = Math.sqrt(dirX * dirX + dirY * dirY);
+    dirX /= nLen; dirY /= nLen;
+
+    var ease;
+    var alpha;
+    if (phase < 0.55) {
+      ease = phase / 0.55;
+      ease = ease * ease * (3 - 2 * ease);
+      alpha = Math.min(1, phase / 0.15);
+    } else if (phase < 0.75) {
+      ease = 1;
+      alpha = 1;
+    } else {
+      ease = 1;
+      alpha = 1 - (phase - 0.75) / 0.25;
+    }
+
+    var dist = maxDist * ease;
+    var hx = ox + dirX * dist;
+    var hy = oy + dirY * dist;
+    if (alpha < 0.05) return;
+
+    ctx.strokeStyle = 'rgba(255,255,255,' + (alpha * 0.4).toFixed(3) + ')';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 8]);
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    var grad = ctx.createRadialGradient(hx, hy, 0, hx, hy, 28);
+    grad.addColorStop(0, 'rgba(255,255,255,' + (alpha * 0.9).toFixed(3) + ')');
+    grad.addColorStop(0.4, 'rgba(125,249,255,' + (alpha * 0.5).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(125,249,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(125,249,255,' + alpha.toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 13, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+};
+
 window.addEventListener('DOMContentLoaded', function() {
   G.init();
+  Tutorial.install();
 });
 </script>
 </body>
