@@ -46,6 +46,120 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 .level-card .lname{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7df9ff;margin-top:6px;font-weight:600}
 .level-card .lstars{font-size:15px;color:#ffd84d;letter-spacing:2px;margin-top:4px}
 .level-card .lnum{font-size:26px;font-weight:900;color:rgba(125,249,255,0.25)}
+
+/* =================================================================== */
+/*  CONTADORES CINEMÁTICOS HD (PRE-PARTIDA 4-3-2-1-VAMOS Y COOLDOWN 3s) */
+/* =================================================================== */
+/* Anti-aliasing premium global para todo overlay de contador (texto crisp 4K) */
+.countdown-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:none;z-index:60;will-change:transform,opacity;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:geometricPrecision;font-feature-settings:'tnum' 1,'lnum' 1;perspective:900px}
+.countdown-overlay.show{display:block}
+
+/* Viñeta radial sutil tras el contador (aumenta contraste percibido) */
+.countdown-overlay::before{content:'';position:absolute;top:50%;left:50%;width:clamp(420px,80vw,820px);height:clamp(420px,80vw,820px);transform:translate(-50%,-50%);background:radial-gradient(circle at center,rgba(0,0,0,0.55) 0%,rgba(0,0,0,0.35) 30%,rgba(0,0,0,0) 65%);pointer-events:none;opacity:0;animation:vignetteFade 1s ease-out forwards;will-change:opacity}
+
+/* Número central crisp (sin blur acumulado, render por GPU) */
+.countdown-number{position:absolute;top:50%;left:50%;font-size:clamp(160px,32vw,340px);font-weight:900;font-family:'SF Pro Display',system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:-0.04em;line-height:0.85;text-align:center;will-change:transform,opacity,filter;transform:translate3d(-50%,-50%,0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+
+/* Capa duplicada para chroma/glitch en numero principal */
+.countdown-number.shadow-r,.countdown-number.shadow-l{position:absolute;top:50%;left:50%;font-size:inherit;font-weight:inherit;font-family:inherit;letter-spacing:inherit;line-height:inherit;mix-blend-mode:screen;pointer-events:none}
+
+/* ============ ANILLOS ORBITALES MÚLTIPLES (3 capas counter-rotantes) ============ */
+.countdown-ring{position:absolute;top:50%;left:50%;border-radius:50%;will-change:transform,opacity;transform:translate3d(-50%,-50%,0);pointer-events:none}
+.countdown-ring.ring-1{width:clamp(260px,46vw,500px);height:clamp(260px,46vw,500px);border:2px solid rgba(125,249,255,0.55);box-shadow:0 0 60px rgba(125,249,255,0.35),inset 0 0 50px rgba(125,249,255,0.15);animation:ringRotateA 4s linear infinite}
+.countdown-ring.ring-2{width:clamp(330px,58vw,640px);height:clamp(330px,58vw,640px);border:1.5px dashed rgba(255,255,255,0.32);animation:ringRotateB 7s linear infinite reverse}
+.countdown-ring.ring-3{width:clamp(200px,36vw,380px);height:clamp(200px,36vw,380px);border:1px solid rgba(255,255,255,0.18);box-shadow:0 0 30px rgba(255,255,255,0.08);animation:ringRotateA 2.4s linear infinite reverse}
+
+/* Marcadores radiales (4 puntos cardinales orbitando) */
+.countdown-ring.ring-1::before,.countdown-ring.ring-1::after{content:'';position:absolute;top:50%;left:50%;width:12px;height:12px;border-radius:50%;background:currentColor;box-shadow:0 0 18px currentColor;transform:translate(-50%,-50%)}
+.countdown-ring.ring-1::before{left:0}
+.countdown-ring.ring-1::after{left:100%}
+
+/* ============ HACES DE LUZ RADIAL (sunburst a 8 vías) ============ */
+.countdown-burst{position:absolute;top:50%;left:50%;width:clamp(420px,72vw,780px);height:clamp(420px,72vw,780px);transform:translate3d(-50%,-50%,0);pointer-events:none;opacity:0;will-change:transform,opacity}
+.countdown-burst.show-burst{animation:burstFlash 0.85s cubic-bezier(0.2,0.9,0.3,1) forwards}
+.countdown-burst .ray{position:absolute;top:50%;left:50%;width:6px;height:50%;transform-origin:50% 0%;background:linear-gradient(to bottom,currentColor 0%,rgba(255,255,255,0.6) 40%,transparent 100%);filter:blur(1px);opacity:0.85}
+.countdown-burst .ray:nth-child(1){transform:translateX(-50%) rotate(0deg)}
+.countdown-burst .ray:nth-child(2){transform:translateX(-50%) rotate(45deg)}
+.countdown-burst .ray:nth-child(3){transform:translateX(-50%) rotate(90deg)}
+.countdown-burst .ray:nth-child(4){transform:translateX(-50%) rotate(135deg)}
+.countdown-burst .ray:nth-child(5){transform:translateX(-50%) rotate(180deg)}
+.countdown-burst .ray:nth-child(6){transform:translateX(-50%) rotate(225deg)}
+.countdown-burst .ray:nth-child(7){transform:translateX(-50%) rotate(270deg)}
+.countdown-burst .ray:nth-child(8){transform:translateX(-50%) rotate(315deg)}
+
+/* Onda de choque expansiva en cada beat */
+.countdown-shockwave{position:absolute;top:50%;left:50%;width:clamp(220px,40vw,420px);height:clamp(220px,40vw,420px);border-radius:50%;border:3px solid currentColor;transform:translate3d(-50%,-50%,0) scale(0.4);opacity:0;pointer-events:none;will-change:transform,opacity}
+.countdown-shockwave.fire{animation:shockwaveExpand 0.85s cubic-bezier(0.16,1,0.3,1) forwards}
+
+/* Sub-texto de etiqueta (PREPARATE / RECARGANDO / VAMOS) */
+.countdown-sub{position:absolute;top:calc(50% + clamp(105px,20vw,215px));left:50%;transform:translate3d(-50%,0,0);font-size:clamp(13px,2.4vw,20px);letter-spacing:10px;text-transform:uppercase;color:rgba(255,255,255,0.7);font-weight:800;text-align:center;white-space:nowrap;will-change:transform,opacity}
+.countdown-sub::before,.countdown-sub::after{content:'';display:inline-block;width:clamp(28px,5vw,52px);height:1.5px;background:currentColor;vertical-align:middle;margin:0 14px;opacity:0.7;box-shadow:0 0 8px currentColor}
+
+/* === Contador pre-partida 4 -> 3 -> 2 -> 1 -> VAMOS (cromático cinematográfico) === */
+#preLaunchCountdown{color:#7df9ff}
+#preLaunchCountdown .countdown-number{color:#fff;text-shadow:0 0 30px var(--cd-color,#7df9ff),0 0 60px var(--cd-color,#7df9ff),0 0 100px rgba(255,255,255,0.4),0 4px 12px rgba(0,0,0,0.6)}
+#preLaunchCountdown.beat-4{--cd-color:#9b59ff;color:#9b59ff}
+#preLaunchCountdown.beat-3{--cd-color:#7df9ff;color:#7df9ff}
+#preLaunchCountdown.beat-2{--cd-color:#ffd84d;color:#ffd84d}
+#preLaunchCountdown.beat-1{--cd-color:#ff39b8;color:#ff39b8}
+#preLaunchCountdown.beat-go{--cd-color:#39ff88;color:#39ff88}
+#preLaunchCountdown.beat-4 .countdown-number,#preLaunchCountdown.beat-3 .countdown-number,#preLaunchCountdown.beat-2 .countdown-number,#preLaunchCountdown.beat-1 .countdown-number{animation:beatPulseHD 1s cubic-bezier(0.16,1,0.3,1) forwards}
+#preLaunchCountdown.beat-go .countdown-number{animation:vamosFlash 1.05s cubic-bezier(0.16,1,0.3,1) forwards;font-size:clamp(110px,20vw,260px);letter-spacing:0.02em;font-weight:900}
+#preLaunchCountdown.beat-go .countdown-sub{animation:subPulseGo 1s cubic-bezier(0.16,1,0.3,1) forwards}
+
+/* === Cooldown 3 -> 2 -> 1 (paleta fría cromática) === */
+#cooldownCountdown{color:#7df9ff}
+#cooldownCountdown .countdown-number{color:#fff;text-shadow:0 0 30px var(--cd-color,#7df9ff),0 0 60px var(--cd-color,#7df9ff),0 0 100px rgba(255,255,255,0.4),0 4px 12px rgba(0,0,0,0.6)}
+#cooldownCountdown .countdown-sub{color:rgba(125,249,255,0.7)}
+#cooldownCountdown.beat-3{--cd-color:#7df9ff;color:#7df9ff}
+#cooldownCountdown.beat-2{--cd-color:#ffd84d;color:#ffd84d}
+#cooldownCountdown.beat-1{--cd-color:#ff39b8;color:#ff39b8}
+#cooldownCountdown.beat-3 .countdown-number,#cooldownCountdown.beat-2 .countdown-number,#cooldownCountdown.beat-1 .countdown-number{animation:beatPulseHD 1s cubic-bezier(0.16,1,0.3,1) forwards}
+
+/* ============ KEYFRAMES PREMIUM (movimiento cinematográfico fluido) ============ */
+@keyframes beatPulseHD{
+  0%{transform:translate3d(-50%,-50%,0) scale(0.2) rotateZ(-12deg);opacity:0;filter:blur(14px) brightness(2)}
+  12%{transform:translate3d(-50%,-50%,0) scale(1.35) rotateZ(2deg);opacity:1;filter:blur(0) brightness(1.5)}
+  22%{transform:translate3d(-50%,-50%,0) scale(1.05) rotateZ(-1deg);opacity:1;filter:blur(0) brightness(1.15)}
+  35%{transform:translate3d(-50%,-50%,0) scale(1) rotateZ(0);opacity:1;filter:blur(0) brightness(1)}
+  72%{transform:translate3d(-50%,-50%,0) scale(0.96) rotateZ(0);opacity:0.95;filter:blur(0)}
+  100%{transform:translate3d(-50%,-50%,0) scale(0.55) rotateZ(8deg);opacity:0;filter:blur(4px)}
+}
+@keyframes vamosFlash{
+  0%{transform:translate3d(-50%,-50%,0) scale(0.3) rotateZ(-6deg);opacity:0;filter:blur(20px) brightness(2.5) saturate(2)}
+  10%{transform:translate3d(-50%,-50%,0) scale(1.55) rotateZ(2deg);opacity:1;filter:blur(0) brightness(1.7) saturate(1.4)}
+  25%{transform:translate3d(-50%,-50%,0) scale(1.15) rotateZ(-1deg);opacity:1;filter:blur(0) brightness(1.25) saturate(1.15)}
+  55%{transform:translate3d(-50%,-50%,0) scale(1.05);opacity:1;filter:blur(0) brightness(1.05)}
+  100%{transform:translate3d(-50%,-50%,0) scale(2.4);opacity:0;filter:blur(10px) brightness(0.5)}
+}
+@keyframes subPulseGo{
+  0%{opacity:0;transform:translate3d(-50%,15px,0) scale(0.85);letter-spacing:4px}
+  30%{opacity:1;transform:translate3d(-50%,0,0) scale(1.05);letter-spacing:14px}
+  100%{opacity:0;transform:translate3d(-50%,-10px,0) scale(0.95);letter-spacing:18px}
+}
+@keyframes ringRotateA{
+  0%{transform:translate3d(-50%,-50%,0) rotate(0deg)}
+  100%{transform:translate3d(-50%,-50%,0) rotate(360deg)}
+}
+@keyframes ringRotateB{
+  0%{transform:translate3d(-50%,-50%,0) rotate(0deg)}
+  100%{transform:translate3d(-50%,-50%,0) rotate(360deg)}
+}
+@keyframes shockwaveExpand{
+  0%{transform:translate3d(-50%,-50%,0) scale(0.35);opacity:0;border-width:5px}
+  20%{opacity:1;border-width:4px}
+  100%{transform:translate3d(-50%,-50%,0) scale(2.4);opacity:0;border-width:0.5px}
+}
+@keyframes burstFlash{
+  0%{transform:translate3d(-50%,-50%,0) scale(0.4) rotateZ(-30deg);opacity:0}
+  18%{transform:translate3d(-50%,-50%,0) scale(1.05) rotateZ(0deg);opacity:0.85}
+  100%{transform:translate3d(-50%,-50%,0) scale(2.0) rotateZ(40deg);opacity:0}
+}
+@keyframes vignetteFade{
+  0%{opacity:0}
+  20%{opacity:0.85}
+  100%{opacity:0.4}
+}
 </style>
 </head>
 <body>
@@ -121,6 +235,28 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   FPS: --
 </div>
 
+<!-- ====== CONTADOR PRE-PARTIDA 4-3-2-1-VAMOS (BLOQUEA INPUT HASTA QUE TERMINA) ====== -->
+<div id="preLaunchCountdown" class="countdown-overlay">
+  <div class="countdown-ring ring-2"></div>
+  <div class="countdown-ring ring-1"></div>
+  <div class="countdown-ring ring-3"></div>
+  <div class="countdown-burst"><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div></div>
+  <div class="countdown-shockwave"></div>
+  <div class="countdown-number">4</div>
+  <div class="countdown-sub">PREPARATE</div>
+</div>
+
+<!-- ====== COOLDOWN 3 SEGUNDOS POST-LANZAMIENTO (TRAS PERDER VELOCIDAD) ====== -->
+<div id="cooldownCountdown" class="countdown-overlay">
+  <div class="countdown-ring ring-2"></div>
+  <div class="countdown-ring ring-1"></div>
+  <div class="countdown-ring ring-3"></div>
+  <div class="countdown-burst"><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div></div>
+  <div class="countdown-shockwave"></div>
+  <div class="countdown-number">3</div>
+  <div class="countdown-sub">RECARGANDO</div>
+</div>
+
 
 <script>
 'use strict';
@@ -182,6 +318,26 @@ const G = {
   fps: 0,
   fpsFrames: 0,
   fpsLastTime: 0,
+
+  // ============================================================
+  // CONTADORES (Pre-partida 4-3-2-1-GO y Cooldown 3s post-lanzamiento)
+  // ============================================================
+  preLaunchActive: false,      // true mientras corre el contador 4-3-2-1
+  preLaunchTime: 0,            // ms transcurridos desde el inicio del contador
+  preLaunchTotal: 4000,        // 4 segundos => 4,3,2,1
+  preLaunchLastNum: 0,         // último número mostrado para evitar re-disparos
+
+  cooldownActive: false,       // true durante los 3s tras detenerse el orbe
+  cooldownTime: 0,             // ms transcurridos desde el inicio del cooldown
+  cooldownTotal: 3000,         // 3 segundos => 3,2,1
+  cooldownLastNum: 0,
+
+  // ============================================================
+  // CALIDAD ADAPTATIVA: reduce coste si el FPS cae para mantener fluidez
+  // ============================================================
+  perfQuality: 1.0,            // 1.0 = full, baja a 0.6 si hay caídas sostenidas
+  fpsHistory: [],              // muestras del último segundo para suavizado
+  lastQualityCheck: 0,         // throttle de la decisión adaptativa
 
   audioCtx: null,
 
@@ -345,6 +501,26 @@ const G = {
     gCore.addColorStop(1, 'rgba(57,255,136,0.15)');
     gx.fillStyle = gCore;
     gx.beginPath(); gx.arc(64, 64, 24, 0, Math.PI * 2); gx.fill();
+
+    // ============================================================
+    //  CACHÉ DE REJILLA CIBERNÉTICA: se dibuja una vez y se compone
+    //  con drawImage cada frame. Ahorra ~70 lineTo + 1 stroke/frame.
+    // ============================================================
+    this.cache.grid = document.createElement('canvas');
+    this.cache.grid.width = this.vW;
+    this.cache.grid.height = this.vH;
+    var gridCtx = this.cache.grid.getContext('2d');
+    gridCtx.strokeStyle = 'rgba(125,249,255,0.012)';
+    gridCtx.lineWidth = 1.0;
+    var gSize = 45;
+    gridCtx.beginPath();
+    for (var xg = 0; xg < this.vW; xg += gSize) {
+      gridCtx.moveTo(xg, 0); gridCtx.lineTo(xg, this.vH);
+    }
+    for (var yg = 0; yg < this.vH; yg += gSize) {
+      gridCtx.moveTo(0, yg); gridCtx.lineTo(this.vW, yg);
+    }
+    gridCtx.stroke();
   },
 
   skins: [
@@ -722,6 +898,241 @@ const G = {
     }
   },
 
+  // ===========================================================================
+  // SISTEMA DE CONTADORES CINEMÁTICOS HD
+  // ---------------------------------------------------------------------------
+  // Audio multi-capa (sub-bajo, tono filtrado, transitorio de ruido y shimmer)
+  // y animaciones DOM compuestas en GPU para 60fps consistentes.
+  // ===========================================================================
+
+  // Tono con envolvente ADSR + filtro biquad para calidad orgánica (no "beep" plano)
+  playRichTone: function(opts) {
+    if (!this.audioCtx) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime + (opts.delay || 0);
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    var filter = ctx.createBiquadFilter();
+
+    osc.type = opts.type || 'sine';
+    osc.frequency.setValueAtTime(opts.freq, t);
+    if (opts.freqEnd) {
+      osc.frequency.exponentialRampToValueAtTime(opts.freqEnd, t + opts.duration);
+    }
+
+    filter.type = opts.filterType || 'lowpass';
+    filter.frequency.setValueAtTime(opts.filterFreq || 4000, t);
+    if (opts.filterFreqEnd) {
+      filter.frequency.exponentialRampToValueAtTime(opts.filterFreqEnd, t + opts.duration);
+    }
+    filter.Q.setValueAtTime(opts.Q || 0.7, t);
+
+    var peak = (opts.gain || 0.4) * 1.4;
+    var attack = opts.attack || 0.008;
+    var release = opts.release || (opts.duration * 0.9);
+
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(peak, t + attack);
+    gn.gain.exponentialRampToValueAtTime(0.001, t + release);
+
+    osc.connect(filter);
+    filter.connect(gn);
+    gn.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + opts.duration + 0.05);
+  },
+
+  // Transitorio de ruido blanco filtrado (golpe/click) - típica capa premium de SFX moderno
+  playNoiseHit: function(opts) {
+    if (!this.audioCtx) return;
+    var ctx = this.audioCtx;
+    var t = ctx.currentTime + (opts.delay || 0);
+    var bufferSize = Math.floor(ctx.sampleRate * (opts.duration || 0.08));
+    var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < bufferSize; i++) {
+      // Ruido blanco con leve modulación
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(opts.filterFreq || 1800, t);
+    bp.Q.setValueAtTime(opts.Q || 1.4, t);
+    var gn = ctx.createGain();
+    gn.gain.setValueAtTime((opts.gain || 0.3) * 1.4, t);
+    gn.gain.exponentialRampToValueAtTime(0.001, t + (opts.duration || 0.08));
+    src.connect(bp); bp.connect(gn); gn.connect(ctx.destination);
+    src.start(t);
+    src.stop(t + (opts.duration || 0.08) + 0.05);
+  },
+
+  // SFX cinematográfico de cada beat (4-3-2-1 o 3-2-1)
+  // Combina: sub-bajo de impacto + tono medio filtrado + shimmer alto + transitorio ruido
+  beepCountdown: function(n, isGo) {
+    if (!this.audioCtx) return;
+    if (isGo) {
+      // ===== "VAMOS" - hit cinematográfico de inicio (acorde mayor brillante + brass sweep) =====
+      // Sub-bajo de impacto (kick subsónico)
+      this.playRichTone({ freq: 90, freqEnd: 45, duration: 0.32, type: 'sine', gain: 0.85, attack: 0.003, filterFreq: 350, filterType: 'lowpass' });
+      // Capa de brass (sawtooth) acorde mayor
+      this.playRichTone({ freq: 261.63, duration: 0.55, type: 'sawtooth', gain: 0.35, filterFreq: 1200, filterFreqEnd: 4500, filterType: 'lowpass', Q: 4 });          // C4
+      this.playRichTone({ freq: 329.63, duration: 0.55, type: 'sawtooth', gain: 0.32, filterFreq: 1200, filterFreqEnd: 4500, filterType: 'lowpass', Q: 4 });          // E4
+      this.playRichTone({ freq: 392.00, duration: 0.55, type: 'sawtooth', gain: 0.32, filterFreq: 1200, filterFreqEnd: 4500, filterType: 'lowpass', Q: 4 });          // G4
+      // Octava brillante encima (sine pura)
+      this.playRichTone({ freq: 523.25, duration: 0.45, type: 'sine', gain: 0.45, delay: 0.02, filterFreq: 6000, filterType: 'lowpass' });   // C5
+      this.playRichTone({ freq: 1046.50, duration: 0.40, type: 'triangle', gain: 0.35, delay: 0.06, filterFreq: 8000, filterType: 'lowpass' }); // C6
+      // Transitorio de impacto (cymbal/crash)
+      this.playNoiseHit({ duration: 0.42, filterFreq: 5000, Q: 0.7, gain: 0.45 });
+      this.playNoiseHit({ duration: 0.18, filterFreq: 380, Q: 1.2, gain: 0.55, delay: 0.01 });
+      // Shimmer ascendente (sweep brillante)
+      this.playRichTone({ freq: 800, freqEnd: 3200, duration: 0.5, type: 'triangle', gain: 0.22, delay: 0.05, filterFreq: 9000 });
+    } else {
+      // ===== Tic de cuenta regresiva (4/3/2/1) - tono cálido + shimmer + transitorio breve =====
+      // Tono base afinado por cada beat (escala Mi mayor pentatónica ascendente)
+      var tonics = { 4: 392.00, 3: 440.00, 2: 523.25, 1: 659.25 }; // G4, A4, C5, E5
+      var tonic = tonics[n] || 440;
+      // Sub-impacto suave (peso percusivo)
+      this.playRichTone({ freq: 110, freqEnd: 70, duration: 0.16, type: 'sine', gain: 0.35, attack: 0.003, filterFreq: 280 });
+      // Tono medio principal con filtro (más cálido que sine plana)
+      this.playRichTone({ freq: tonic, duration: 0.22, type: 'triangle', gain: 0.42, filterFreq: 2500, filterFreqEnd: 1400, filterType: 'lowpass', Q: 2 });
+      // Octava superior con leve delay (shimmer)
+      this.playRichTone({ freq: tonic * 2, duration: 0.18, type: 'sine', gain: 0.28, delay: 0.025, filterFreq: 5500 });
+      // Transitorio de click metálico breve
+      this.playNoiseHit({ duration: 0.05, filterFreq: 2200, Q: 1.8, gain: 0.22 });
+      // Resonancia armónica brillante (quinta justa) - acentúa anticipación
+      this.playRichTone({ freq: tonic * 1.5, duration: 0.14, type: 'sine', gain: 0.20, delay: 0.04, filterFreq: 4500 });
+    }
+  },
+
+  // ============ CONTADOR PRE-PARTIDA 4-3-2-1-VAMOS ============
+  startPreLaunchCountdown: function() {
+    this.preLaunchActive = true;
+    this.preLaunchTime = 0;
+    this.preLaunchLastNum = 0;
+    var el = document.getElementById('preLaunchCountdown');
+    if (el) {
+      el.classList.add('show');
+      var sub = el.querySelector('.countdown-sub');
+      if (sub) sub.textContent = 'PREPARATE';
+    }
+  },
+
+  hidePreLaunchCountdown: function() {
+    this.preLaunchActive = false;
+    var el = document.getElementById('preLaunchCountdown');
+    if (el) {
+      el.classList.remove('show', 'beat-4', 'beat-3', 'beat-2', 'beat-1', 'beat-go');
+    }
+  },
+
+  // Dispara animaciones de beat: número + onda de choque + ráfaga radial
+  flashPreLaunchNumber: function(n, isGo) {
+    var el = document.getElementById('preLaunchCountdown');
+    if (!el) return;
+    var numEl = el.querySelector('.countdown-number');
+    var subEl = el.querySelector('.countdown-sub');
+    var shockEl = el.querySelector('.countdown-shockwave');
+    var burstEl = el.querySelector('.countdown-burst');
+    if (numEl) numEl.textContent = isGo ? '\u00a1VAMOS!' : String(n);
+    if (subEl) subEl.textContent = isGo ? 'ADELANTE' : 'PREPARATE';
+    el.classList.remove('beat-4', 'beat-3', 'beat-2', 'beat-1', 'beat-go');
+    if (shockEl) shockEl.classList.remove('fire');
+    if (burstEl) burstEl.classList.remove('show-burst');
+    // Reflow para reiniciar animaciones
+    void el.offsetWidth;
+    el.classList.add(isGo ? 'beat-go' : ('beat-' + n));
+    if (shockEl) shockEl.classList.add('fire');
+    if (burstEl) burstEl.classList.add('show-burst');
+  },
+
+  updatePreLaunchCountdown: function(deltaMs) {
+    if (!this.preLaunchActive) return;
+    this.preLaunchTime += deltaMs;
+    var elapsed = this.preLaunchTime;
+    var num = 4 - Math.floor(elapsed / 1000);
+    if (num >= 1 && num <= 4 && num !== this.preLaunchLastNum) {
+      this.preLaunchLastNum = num;
+      this.flashPreLaunchNumber(num, false);
+      this.beepCountdown(num, false);
+    }
+    if (elapsed >= this.preLaunchTotal && this.preLaunchLastNum !== -1) {
+      this.preLaunchLastNum = -1;
+      this.flashPreLaunchNumber(0, true);
+      this.beepCountdown(0, true);
+    }
+    // Ocultar tras la animación de "VAMOS" (~1.05s)
+    if (elapsed >= this.preLaunchTotal + 950) {
+      this.hidePreLaunchCountdown();
+      if (this.orb && this.orb.alive) {
+        this.orb.grounded = true;
+      }
+    }
+  },
+
+  // ============ COOLDOWN POST-LANZAMIENTO 3-2-1 ============
+  startCooldownCountdown: function() {
+    this.cooldownActive = true;
+    this.cooldownTime = 0;
+    this.cooldownLastNum = 0;
+    var el = document.getElementById('cooldownCountdown');
+    if (el) el.classList.add('show');
+  },
+
+  hideCooldownCountdown: function() {
+    this.cooldownActive = false;
+    var el = document.getElementById('cooldownCountdown');
+    if (el) {
+      el.classList.remove('show', 'beat-3', 'beat-2', 'beat-1');
+    }
+  },
+
+  flashCooldownNumber: function(n) {
+    var el = document.getElementById('cooldownCountdown');
+    if (!el) return;
+    var numEl = el.querySelector('.countdown-number');
+    var shockEl = el.querySelector('.countdown-shockwave');
+    var burstEl = el.querySelector('.countdown-burst');
+    if (numEl) numEl.textContent = String(n);
+    el.classList.remove('beat-3', 'beat-2', 'beat-1');
+    if (shockEl) shockEl.classList.remove('fire');
+    if (burstEl) burstEl.classList.remove('show-burst');
+    void el.offsetWidth;
+    el.classList.add('beat-' + n);
+    if (shockEl) shockEl.classList.add('fire');
+    if (burstEl) burstEl.classList.add('show-burst');
+  },
+
+  updateCooldownCountdown: function(deltaMs) {
+    if (!this.cooldownActive) return;
+    this.cooldownTime += deltaMs;
+    var remaining = this.cooldownTotal - this.cooldownTime;
+    var num = Math.ceil(remaining / 1000);
+    if (num >= 1 && num <= 3 && num !== this.cooldownLastNum) {
+      this.cooldownLastNum = num;
+      this.flashCooldownNumber(num);
+      this.beepCountdown(num, false);
+    }
+    if (this.cooldownTime >= this.cooldownTotal) {
+      this.hideCooldownCountdown();
+      if (this.orb && this.orb.alive) {
+        this.orb.grounded = true;
+      }
+    }
+  },
+
+  cancelAllCountdowns: function() {
+    this.hidePreLaunchCountdown();
+    this.hideCooldownCountdown();
+    this.preLaunchActive = false;
+    this.cooldownActive = false;
+    this.preLaunchLastNum = 0;
+    this.cooldownLastNum = 0;
+    this.preLaunchTime = 0;
+    this.cooldownTime = 0;
+  },
+
   save: function() {
     var data = {
       stardust: this.stardust,
@@ -780,7 +1191,12 @@ const G = {
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
     document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
-    
+
+    // Si salimos de PLAYING, ocultar cualquier contador activo
+    if (s !== 'PLAYING') {
+      this.cancelAllCountdowns();
+    }
+
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
     if (s === 'LEVEL_SELECT') this.updateLevelSelectUI();
@@ -912,6 +1328,7 @@ const G = {
 
   startLevel: function(idx) {
     this.initAudio();
+    this.cancelAllCountdowns();   // Asegurar que cualquier contador previo se limpie
     this.currentLevel = idx;
     this.shots = 0;
     this.starsCollected = 0;
@@ -931,8 +1348,10 @@ const G = {
       r: minDim * 0.021, 
       alive: true,
       launched: false,
-      grounded: true,
-      shockwave: 0
+      grounded: false,    // Bloqueado hasta que termine el contador 4-3-2-1-GO
+      shockwave: 0,
+      launchSpeed: 0,     // velocidad de lanzamiento (para gatillo temprano del cooldown)
+      timeSinceLaunch: 0  // pasos físicos transcurridos desde el último lanzamiento
     };
 
     this.walls = lv.walls.map(function(w) {
@@ -960,6 +1379,8 @@ const G = {
     this.aiming = false;
     this.updateHUD();
     this.setState('PLAYING');
+    // Disparar el contador 4-3-2-1-GO antes de permitir lanzar
+    this.startPreLaunchCountdown();
   },
 
   restartLevel: function() {
@@ -1008,6 +1429,7 @@ const G = {
     var total = starReward + perfect + 15;
     this.stardust += total;
 
+    this.cancelAllCountdowns();   // Limpiar contadores al ganar
     this.screenShake = 10;
 
     if (this.starsCollected > this.bestScores[this.currentLevel]) {
@@ -1067,6 +1489,7 @@ const G = {
   die: function() {
     if (!this.orb || !this.orb.alive) return;
     this.orb.alive = false;
+    this.cancelAllCountdowns();   // Detener cualquier contador activo al morir
     this.sfx.death();
 
     this.screenShake = 15;
@@ -1225,16 +1648,47 @@ const G = {
     }
 
     speed = Math.sqrt(orb.vx * orb.vx + orb.vy * orb.vy);
+
+    // === DETECCIÓN DE PÉRDIDA DE VELOCIDAD MÍNIMA (gatillo TEMPRANO del cooldown) ===
+    // El contador 3-2-1 debe aparecer mientras la pelota AÚN se mueve, en cuanto
+    // pierda una fracción significativa de su velocidad de lanzamiento. No esperamos
+    // a que se detenga: el jugador ve el contador anticipando el siguiente turno.
+    if (orb.launched && !this.cooldownActive && !this.preLaunchActive && orb.launchSpeed > 0) {
+      // Umbrales: o bien <50% de la velocidad inicial, o bien por debajo de 4.0 absoluto
+      var lostEnoughSpeed = (speed < orb.launchSpeed * 0.5) || (speed < 4.0);
+      // Pequeña gracia inicial para evitar disparos espurios al inicio del lanzamiento
+      // (cuando un rebote inmediato podría reducir la velocidad por un frame).
+      if (lostEnoughSpeed && (orb.timeSinceLaunch || 0) > 12) {
+        this.startCooldownCountdown();
+      }
+    }
+    // Acumular tiempo desde el lanzamiento (en pasos físicos = ~1/60s c/u)
+    if (orb.launched) orb.timeSinceLaunch = (orb.timeSinceLaunch || 0) + 1;
+
     if (speed < 0.14) {
       orb.vx = 0;
       orb.vy = 0;
-      orb.grounded = true;
-      orb.launched = false;
+      // Si el orbe estaba en vuelo (lanzado), marcar fin de movimiento.
+      // El estado "grounded" lo da el cooldown timer (no aquí), para que el
+      // jugador NO pueda relanzar instantáneamente al detenerse.
+      if (orb.launched) {
+        orb.launched = false;
+        orb.grounded = false;        // Espera al final del cooldown
+        // Si por alguna razón no se disparó el cooldown antes (rebote rápido), dispararlo ahora
+        if (!this.cooldownActive && !this.preLaunchActive) {
+          this.startCooldownCountdown();
+        }
+      } else if (!this.preLaunchActive && !this.cooldownActive) {
+        // Sin contadores activos: orbe estático y listo
+        orb.grounded = true;
+      }
     }
 
-    if (speed > 0.4) {
-      this.trail.push({ x: orb.x, y: orb.y, life: 1.0 });
-      if (this.trail.length > 10) this.trail.shift(); // Historial equilibrado para evitar lag
+    if (speed > 0.3) {
+      // Estela: capturar muestra por paso de física (60Hz). El historial de 28 muestras
+      // permite ~0.47s de cola fluida sin acumular puntos antiguos costosos.
+      this.trail.push({ x: orb.x, y: orb.y, life: 1.0, speed: speed });
+      if (this.trail.length > 28) this.trail.shift();
     }
 
     if (orb.x < -60 || orb.x > this.vW + 60 || orb.y < -60 || orb.y > this.vH + 60) {
@@ -1272,11 +1726,12 @@ const G = {
     }
     this.particles = activeParticles;
 
-    // Desvanecer estela
+    // Desvanecer estela: fade lento (~35 frames de vida útil promedio) para una
+    // cola más continua y fluida sin acumular puntos antiguos
     var activeTrail = [];
     for (i = 0; i < this.trail.length; i++) {
       var t = this.trail[i];
-      t.life -= 0.05;
+      t.life -= 0.028;
       if (t.life > 0) activeTrail.push(t);
     }
     this.trail = activeTrail;
@@ -1364,6 +1819,120 @@ const G = {
     }
   },
 
+  // ===========================================================================
+  // ESTABILIZADOR DE TRAYECTORIA (PHYSICS PREDICTOR)
+  // Simula el orbe hacia adelante 'maxSteps' pasos físicos respetando fricción,
+  // gravedad de agujeros negros y rebotes en paredes. Devuelve una lista de
+  // puntos {x, y, hit?} para renderizar como guía visual al apuntar.
+  // - Frena la simulación al primer contacto con bumper, meta o zona mortal
+  //   para no engañar al jugador con trayectorias post-rebote caóticas.
+  // - Optimizado: O(maxSteps * (walls + blackHoles)) sin allocaciones extra.
+  // ===========================================================================
+  predictTrajectory: function(startX, startY, vx0, vy0, maxSteps) {
+    var points = [];
+    var x = startX, y = startY;
+    var vx = vx0, vy = vy0;
+    var orbR = this.orb ? this.orb.r : 18;
+    var friction = 0.997;
+    var i, j;
+
+    for (var step = 0; step < maxSteps; step++) {
+      // Gravedad de agujeros negros (mismo modelo que physicsStep)
+      for (i = 0; i < this.blackHoles.length; i++) {
+        var bh = this.blackHoles[i];
+        var dxh = bh.x - x;
+        var dyh = bh.y - y;
+        var dh = Math.sqrt(dxh * dxh + dyh * dyh);
+        if (dh < bh.r * 6.5) {
+          var safeD = Math.max(dh, 0.001);
+          var f = bh.strength * 170 / (safeD * safeD + 100);
+          vx += (dxh / safeD) * f;
+          vy += (dyh / safeD) * f;
+        }
+        // Si entra al horizonte de eventos, marcar como kill y terminar
+        if (dh < bh.r * 0.42) {
+          points.push({ x: x, y: y, hit: 'kill' });
+          return points;
+        }
+      }
+
+      // Aplicar fricción y avance
+      vx *= friction;
+      vy *= friction;
+      x += vx;
+      y += vy;
+
+      // Colisiones con paredes (rebote con dampening 0.74 igual al runtime)
+      for (i = 0; i < this.walls.length; i++) {
+        var w = this.walls[i];
+        if (x + orbR > w.x && x - orbR < w.x + w.w &&
+            y + orbR > w.y && y - orbR < w.y + w.h) {
+          var oL = (x + orbR) - w.x;
+          var oR = (w.x + w.w) - (x - orbR);
+          var oT = (y + orbR) - w.y;
+          var oB = (w.y + w.h) - (y - orbR);
+          var mn = Math.min(oL, oR, oT, oB);
+          if (mn === oL) { x = w.x - orbR; vx = -Math.abs(vx) * 0.74; }
+          else if (mn === oR) { x = w.x + w.w + orbR; vx = Math.abs(vx) * 0.74; }
+          else if (mn === oT) { y = w.y - orbR; vy = -Math.abs(vy) * 0.74; }
+          else { y = w.y + w.h + orbR; vy = Math.abs(vy) * 0.74; }
+          // Marcar el punto de rebote para feedback visual
+          points.push({ x: x, y: y, hit: 'wall' });
+          break;
+        }
+      }
+
+      // Colisión con bumpers - terminar predicción (post-bumper es caótico)
+      for (i = 0; i < this.bumpers.length; i++) {
+        var b = this.bumpers[i];
+        var dxb = x - b.x;
+        var dyb = y - b.y;
+        if (Math.sqrt(dxb * dxb + dyb * dyb) < orbR + b.r) {
+          points.push({ x: x, y: y, hit: 'bumper' });
+          return points;
+        }
+      }
+
+      // Zonas mortales -> terminar con marca roja
+      for (i = 0; i < this.killZones.length; i++) {
+        var kz = this.killZones[i];
+        if (x + orbR > kz.x && x - orbR < kz.x + kz.w &&
+            y + orbR > kz.y && y - orbR < kz.y + kz.h) {
+          points.push({ x: x, y: y, hit: 'kill' });
+          return points;
+        }
+      }
+
+      // Meta -> terminar con marca verde
+      if (this.goal) {
+        var dxg = x - this.goal.x;
+        var dyg = y - this.goal.y;
+        if (Math.sqrt(dxg * dxg + dyg * dyg) < this.goal.r + orbR * 0.65) {
+          points.push({ x: x, y: y, hit: 'goal' });
+          return points;
+        }
+      }
+
+      // Fuera del campo -> terminar
+      if (x < -60 || x > this.vW + 60 || y < -60 || y > this.vH + 60) {
+        points.push({ x: x, y: y, hit: 'fade' });
+        return points;
+      }
+
+      // Velocidad ya despreciable -> terminar predicción
+      var spd = Math.sqrt(vx * vx + vy * vy);
+      if (spd < 0.4) {
+        points.push({ x: x, y: y, hit: 'fade' });
+        return points;
+      }
+
+      points.push({ x: x, y: y });
+    }
+    // Si llegamos al límite de pasos, marcar el último como fade
+    if (points.length > 0) points[points.length - 1].hit = 'fade';
+    return points;
+  },
+
   render: function() {
     var ctx = this.ctx;
     var W = this.W;
@@ -1395,18 +1964,23 @@ const G = {
       }
     }
 
-    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL)
-    ctx.strokeStyle = 'rgba(125,249,255,0.012)';
-    ctx.lineWidth = 1.0;
-    var gridSize = 45; 
-    ctx.beginPath();
-    for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
-      ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+    // 2. REJILLA CIBERNÉTICA EN UN SOLO TRAZO AGRUPADO (1 DRAW CALL DESDE CACHÉ)
+    // Reemplazamos el dibujo manual por un drawImage del canvas pre-renderizado.
+    if (this.cache && this.cache.grid) {
+      ctx.drawImage(this.cache.grid, 0, 0, this.vW, this.vH);
+    } else {
+      ctx.strokeStyle = 'rgba(125,249,255,0.012)';
+      ctx.lineWidth = 1.0;
+      var gridSize = 45;
+      ctx.beginPath();
+      for (var xGrid = 0; xGrid < this.vW; xGrid += gridSize) {
+        ctx.moveTo(xGrid, 0); ctx.lineTo(xGrid, this.vH);
+      }
+      for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
+        ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
+      }
+      ctx.stroke();
     }
-    for (var yGrid = 0; yGrid < this.vH; yGrid += gridSize) {
-      ctx.moveTo(0, yGrid); ctx.lineTo(this.vW, yGrid);
-    }
-    ctx.stroke();
 
     this.updateBgParticles();
     for (i = 0; i < this.parallaxStars.length; i++) {
@@ -1663,58 +2237,118 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE PLASMA TAPERED (FLUÍDA Y CONTINUA EN MÁXIMO DOS CAMINOS DE RENDERING)
+    // 9. ESTELA DE PLASMA MULTI-CAPA ANIMADA (FLUIDA, LLAMATIVA Y OPTIMIZADA)
+    //    -------------------------------------------------------------------
+    //    Cuatro pasadas sobre UNA SOLA path Bézier suavizada (paso medio):
+    //      (a) Halo gigante exterior - color de skin con baja opacidad
+    //      (b) Glow medio del color principal - opacidad media
+    //      (c) Núcleo brillante color principal - opacidad alta
+    //      (d) Filamento blanco incandescente con ondulación senoidal - "chispa caliente"
+    //    Más cabezas "afterimage" en los puntos recientes y chispas dinámicas.
+    //    Calidad ajustable con this.perfQuality (1.0 -> 4 pasadas, <1.0 -> 3 pasadas).
     if (this.trail.length > 1 && this.orb && this.orb.alive) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen'; 
       var baseR = this.orb.r;
+      var trailLen = this.trail.length;
+      var nowMs = (typeof performance !== 'undefined' && performance.now)
+        ? performance.now() : Date.now();
+      var wavePhase = nowMs * 0.012;
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var wave = Math.sin(i * 0.6 + Date.now() * 0.024) * 2.8;
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2 + wave;
-        ctx.quadraticCurveTo(t0.x, t0.y, xc, yc);
-      }
-      ctx.strokeStyle = skin.colorGlow; 
-      ctx.lineWidth = baseR * 1.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; // aditivo: glow se suma naturalmente
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+
+      // Construir UNA path con curvas cuadráticas suaves que pasan POR los puntos.
+      // Esto evita la oscilación tipo "diente de sierra" del trazado lineal directo.
+      var buildPath = function(waveAmp) {
+        ctx.beginPath();
+        var first = G.trail[0];
+        ctx.moveTo(first.x, first.y);
+        for (var k = 1; k < trailLen - 1; k++) {
+          var p0 = G.trail[k];
+          var p1 = G.trail[k + 1];
+          // Ondulación senoidal opcional para que el rastro "respire"
+          var wy = waveAmp ? Math.sin(k * 0.55 + wavePhase) * waveAmp : 0;
+          var midX = (p0.x + p1.x) * 0.5;
+          var midY = (p0.y + p1.y) * 0.5 + wy;
+          ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+        }
+        var last = G.trail[trailLen - 1];
+        ctx.lineTo(last.x, last.y);
+      };
+
+      // Pasada 1: HALO EXTERIOR (muy ancho, baja opacidad, ondulación amplia)
+      buildPath(2.0);
+      ctx.strokeStyle = skin.colorTrail + '0.16)';
+      ctx.lineWidth = baseR * 2.6;
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (i = 1; i < this.trail.length; i++) {
-        var t0 = this.trail[i - 1];
-        var t1 = this.trail[i];
-        var xc = (t1.x + t0.x) / 2;
-        var yc = (t1.y + t0.y) / 2;
-        ctx.lineTo(xc, yc);
-      }
+      // Pasada 2: GLOW MEDIO (ancho medio, ondulación suave)
+      buildPath(1.0);
+      ctx.strokeStyle = skin.colorTrail + '0.42)';
+      ctx.lineWidth = baseR * 1.45;
+      ctx.stroke();
+
+      // Pasada 3: NÚCLEO BRILLANTE (estrecho, sin ondulación)
+      buildPath(0);
       ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = baseR * 0.55; 
-      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.92;
+      ctx.lineWidth = baseR * 0.55;
       ctx.stroke();
 
-      for (i = 0; i < this.trail.length; i += 2) {
-        var tr = this.trail[i];
-        if (Math.random() < 0.22 && speed > 1) {
+      // Pasada 4: FILAMENTO BLANCO INCANDESCENTE - omitido en modo bajo rendimiento
+      if (this.perfQuality >= 0.85) {
+        buildPath(2.6);
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = baseR * 0.18;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1.0;
+      ctx.restore();
+
+      // Cabezas "afterimage" pulsantes en los puntos más recientes (4 muestras = barato)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var sampleCount = Math.min(4, trailLen);
+      for (i = 0; i < sampleCount; i++) {
+        var idx = trailLen - 1 - i;
+        if (idx < 0) break;
+        var tr = this.trail[idx];
+        var ageFactor = (i + 1) / sampleCount;        // 0..1 (más antiguo = mayor)
+        var pulse = 0.85 + 0.15 * Math.sin(nowMs * 0.012 + i);
+        var puffR = baseR * (1.05 - ageFactor * 0.55) * tr.life * pulse;
+        if (puffR <= 0.5) continue;
+        ctx.fillStyle = skin.colorTrail + (0.32 * tr.life * (1 - ageFactor)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, puffR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Spawn moderado de chispas tangenciales: solo si el orbe va rápido. Antes se
+      // generaban partículas en CADA punto; ahora máximo 1-2 por frame (~5x más barato).
+      if (speed > 1.5) {
+        var sparkChance = this.perfQuality >= 0.85 ? 0.55 : 0.30;
+        if (Math.random() < sparkChance) {
+          var lastPt = this.trail[trailLen - 1];
+          var perpX = -this.orb.vy;
+          var perpY = this.orb.vx;
+          var perpLen = Math.sqrt(perpX * perpX + perpY * perpY) || 1;
+          perpX /= perpLen; perpY /= perpLen;
+          var sideOffset = (Math.random() - 0.5) * baseR * 0.9;
           this.particles.push({
-            x: tr.x + (Math.random() - 0.5) * baseR * 0.8,
-            y: tr.y + (Math.random() - 0.5) * baseR * 0.8,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: (Math.random() - 0.5) * 1.6,
-            life: tr.life * 0.6,
+            x: lastPt.x + perpX * sideOffset,
+            y: lastPt.y + perpY * sideOffset,
+            vx: -this.orb.vx * 0.05 + (Math.random() - 0.5) * 1.2,
+            vy: -this.orb.vy * 0.05 + (Math.random() - 0.5) * 1.2,
+            life: 0.55,
             color: skin.colorCore,
-            size: Math.random() * 2.2 + 0.8
+            size: Math.random() * 2.0 + 1.0
           });
         }
       }
-
-      ctx.restore();
     }
 
     // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
@@ -1815,6 +2449,59 @@ const G = {
 
       ctx.save();
       ctx.translate(ox, oy);
+
+      // ===== ESTABILIZADOR ORBITAL: 3 fins giroscópicas alrededor del orbe =====
+      // Solo se dibujan en vuelo (speed > 0.5) y se orientan con la velocidad
+      // para reforzar visualmente la dirección del movimiento. Es un detalle
+      // sutil que da sensación de "naveción estabilizada" sin saturar la pantalla.
+      if (speed > 0.5) {
+        var stabAngle = Math.atan2(this.orb.vy, this.orb.vx);
+        var stabPulse = 0.7 + Math.sin(Date.now() * 0.012) * 0.15;
+        var stabAlpha = Math.min(speed / 8, 1) * 0.85;        // Más rápido = más visible
+
+        ctx.save();
+        ctx.rotate(stabAngle);
+        ctx.globalAlpha = stabAlpha;
+        ctx.strokeStyle = skin.colorCore;
+        ctx.lineWidth = 1.4;
+
+        // Tres fins en forma de "V" abierta hacia atrás (efecto cohete)
+        var finLen = or * 1.6 * stabPulse;
+        var finWid = or * 0.55;
+        for (var fi = 0; fi < 3; fi++) {
+          var ang = (fi - 1) * Math.PI / 5;       // -36deg, 0, +36deg
+          ctx.save();
+          ctx.rotate(Math.PI + ang);              // Apuntan hacia atrás
+          ctx.beginPath();
+          ctx.moveTo(or * 0.95, 0);
+          ctx.lineTo(or * 0.95 + finLen, -finWid * 0.5);
+          ctx.moveTo(or * 0.95, 0);
+          ctx.lineTo(or * 0.95 + finLen, finWid * 0.5);
+          ctx.stroke();
+          // Punta brillante de cada fin
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = stabAlpha * 0.65;
+          ctx.beginPath();
+          ctx.arc(or * 0.95 + finLen * 0.95, 0, finWid * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = stabAlpha;
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Anillo estabilizador externo perpendicular al movimiento (giroscopio)
+        ctx.save();
+        ctx.rotate(stabAngle + Math.PI / 2);
+        ctx.globalAlpha = stabAlpha * 0.55;
+        ctx.strokeStyle = skin.colorCore;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        if (ctx.ellipse) ctx.ellipse(0, 0, or * 1.35, or * 0.32, 0, 0, Math.PI * 2);
+        else ctx.arc(0, 0, or * 1.35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.globalAlpha = 1.0;
+      }
 
       // Efectos singulares en vivo de las Skins
       if (skin.id === 'electric-blue') {
@@ -1938,7 +2625,12 @@ const G = {
       ctx.restore();
     }
 
-    // 12. LÍNEA DE APUNTADO Y BARRA DE PODER (COLOR DE ALTO RENDIMIENTO SIN GRADIENTES COMPLEJOS)
+    // 12. ESTABILIZADOR DE TIRO + LÍNEA DE APUNTADO + BARRA DE PODER
+    // ----------------------------------------------------------------
+    // El "estabilizador de tiro" simula el movimiento del orbe hacia adelante
+    // (~70 pasos físicos = ~1.16s de previsión) considerando fricción, gravedad
+    // de agujeros negros y rebotes en paredes. Da al jugador un asistente de
+    // precisión visual sin alterar la física real del juego.
     if (this.aiming && this.orb && this.orb.grounded) {
       var adx = this.aimStart.x - this.aimEnd.x;
       var ady = this.aimStart.y - this.aimEnd.y;
@@ -1947,6 +2639,68 @@ const G = {
       if (alen > 15) {
         var power = Math.min(alen / 165, 1);
 
+        // === TRAYECTORIA PREDICHA (ESTABILIZADOR) ===
+        var simPower = power * 13.5;
+        var simNx = adx / alen;
+        var simNy = ady / alen;
+        var trajPoints = this.predictTrajectory(
+          this.orb.x, this.orb.y,
+          simNx * simPower, simNy * simPower,
+          70  // pasos a simular (~1.16s a 60Hz)
+        );
+
+        if (trajPoints.length > 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          // Línea base: gradiente de puntos cada vez más pequeños/transparentes
+          for (var tj = 0; tj < trajPoints.length; tj++) {
+            var tp = trajPoints[tj];
+            var fadeT = 1 - (tj / trajPoints.length);            // 1 al inicio -> 0 al final
+            var alphaP = fadeT * (0.55 + power * 0.35);
+            var sizeP = this.orb.r * (0.32 + fadeT * 0.18);
+            // Saltar puntos para look "punteado" sin generar exceso de geometría
+            if (tj % 2 !== 0) continue;
+            ctx.fillStyle = skin.colorTrail + alphaP.toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.arc(tp.x, tp.y, sizeP, 0, Math.PI * 2);
+            ctx.fill();
+            // Núcleo blanco en cada cuarto punto para resaltar la trayectoria
+            if (tj % 8 === 0) {
+              ctx.fillStyle = 'rgba(255,255,255,' + (alphaP * 0.7).toFixed(3) + ')';
+              ctx.beginPath();
+              ctx.arc(tp.x, tp.y, sizeP * 0.45, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Marcador de impacto al final de la predicción (anillo objetivo)
+          var endPt = trajPoints[trajPoints.length - 1];
+          var endHit = endPt.hit || 'fade';     // 'wall', 'bumper', 'goal', 'kill', 'fade'
+          var ringColor = '#7df9ff';
+          if (endHit === 'goal') ringColor = '#39ff88';
+          else if (endHit === 'kill') ringColor = '#ff3939';
+          else if (endHit === 'bumper') ringColor = '#ffd84d';
+          else if (endHit === 'wall') ringColor = '#7df9ff';
+
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = 2.0;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.arc(endPt.x, endPt.y, this.orb.r * 1.4, 0, Math.PI * 2);
+          ctx.stroke();
+          // Cruz interna para indicar punto de contacto/parada
+          ctx.beginPath();
+          ctx.moveTo(endPt.x - this.orb.r * 0.7, endPt.y);
+          ctx.lineTo(endPt.x + this.orb.r * 0.7, endPt.y);
+          ctx.moveTo(endPt.x, endPt.y - this.orb.r * 0.7);
+          ctx.lineTo(endPt.x, endPt.y + this.orb.r * 0.7);
+          ctx.stroke();
+          ctx.globalAlpha = 1.0;
+          ctx.restore();
+        }
+
+        // === FLECHA DE APUNTADO CLÁSICA (mantenida por contexto direccional) ===
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + power * 0.45) + ')';
         ctx.lineWidth = 2.2;
         ctx.setLineDash([6, 10]);
@@ -2086,6 +2840,8 @@ const G = {
     this.orb.vy = ny * power;
     this.orb.launched = true;
     this.orb.grounded = false;
+    this.orb.launchSpeed = power;       // velocidad inicial para detectar pérdida del 50%
+    this.orb.timeSinceLaunch = 0;       // contador de pasos físicos desde el lanzamiento
     this.shots++;
     
     var skin = this.getSkin();
@@ -2135,7 +2891,17 @@ const G = {
     var delta = (timestamp - this.lastTime) / 1000;
     this.lastTime = timestamp;
 
-    if (delta > 0.1) delta = 0.1; 
+    if (delta > 0.1) delta = 0.1;
+
+    // Optimización: si la pestaña está oculta, saltamos render y física para
+    // liberar CPU/GPU. requestAnimationFrame ya lo hace sólo, pero lo
+    // reforzamos con una guarda explícita para evitar parpadeos al volver.
+    var documentHidden = (typeof document !== 'undefined' && document.hidden);
+    if (documentHidden) {
+      var selfHidden = this;
+      requestAnimationFrame(function(t) { selfHidden.loop(t); });
+      return;
+    }
 
     if (this.state === 'PLAYING') {
       this.accumulator += delta;
@@ -2148,6 +2914,10 @@ const G = {
       if (this.accumulator >= this.dt) {
         this.accumulator = 0; 
       }
+      // Avance de los contadores (en milisegundos reales)
+      var dms = delta * 1000;
+      this.updatePreLaunchCountdown(dms);
+      this.updateCooldownCountdown(dms);
     }
 
     this.updateParticles();
@@ -2175,6 +2945,22 @@ const G = {
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
       document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps;
+
+      // ===== CALIDAD ADAPTATIVA (auto-degrada bajo carga, recupera en alivio) =====
+      // Mantenemos historial de FPS de los últimos 5 segundos para suavizar decisiones.
+      this.fpsHistory.push(this.fps);
+      if (this.fpsHistory.length > 5) this.fpsHistory.shift();
+      var avg = 0;
+      for (var fi = 0; fi < this.fpsHistory.length; fi++) avg += this.fpsHistory[fi];
+      avg /= this.fpsHistory.length || 1;
+
+      if (avg < 45 && this.perfQuality > 0.6) {
+        this.perfQuality = 0.7;          // Reduce filamento blanco y chispas
+      } else if (avg < 30 && this.perfQuality > 0.5) {
+        this.perfQuality = 0.5;          // Modo agresivo de bajo coste
+      } else if (avg >= 55 && this.perfQuality < 1.0) {
+        this.perfQuality = 1.0;          // Vuelve a calidad plena cuando hay cabeza
+      }
     }
 
     var self = this;
@@ -2209,6 +2995,25 @@ const G = {
     this.vH = newVH;
 
     var minDim = Math.min(this.vW, this.vH);
+
+    // Reconstruir caché de rejilla si cambió la altura virtual
+    if (this.cache && oldVH !== this.vH) {
+      this.cache.grid = document.createElement('canvas');
+      this.cache.grid.width = this.vW;
+      this.cache.grid.height = this.vH;
+      var gctxR = this.cache.grid.getContext('2d');
+      gctxR.strokeStyle = 'rgba(125,249,255,0.012)';
+      gctxR.lineWidth = 1.0;
+      var gSizeR = 45;
+      gctxR.beginPath();
+      for (var xgR = 0; xgR < this.vW; xgR += gSizeR) {
+        gctxR.moveTo(xgR, 0); gctxR.lineTo(xgR, this.vH);
+      }
+      for (var ygR = 0; ygR < this.vH; ygR += gSizeR) {
+        gctxR.moveTo(0, ygR); gctxR.lineTo(this.vW, ygR);
+      }
+      gctxR.stroke();
+    }
 
     if (this.state === 'PLAYING' && this.orb && oldVH > 0 && oldVH !== this.vH) {
       var scaleY = this.vH / oldVH;
