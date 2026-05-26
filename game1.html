@@ -197,7 +197,18 @@ const G = {
   W: 0,
   H: 0,
   dpr: 1,
-  baseDpr: 1.5, // DPR fijo ideal para máxima nitidez y rendimiento óptimo en GPUs móviles
+  baseDpr: 1.3, // DPR fijo (rebajado de 1.5 -> 1.3 para mejorar fluidez en moviles sin perder nitidez aparente)
+
+  // ===================== ADAPTACION DE DETALLE =====================
+  // lowDetail se activa cuando los FPS reales caen sostenidamente por
+  // debajo de 38. Mientras esta activo:
+  //   - Se omiten los shadowBlur en paredes (muy caros en canvas movil)
+  //   - Se reduce el spawn de particulas a la mitad
+  //   - Se acorta la cola del rastro (menos puntos = menos brasas/aura)
+  // Cuando los FPS suben por encima de 50, vuelve a desactivarse.
+  lowDetail: false,
+  lowDetailFramesBelow: 0,
+  lowDetailFramesAbove: 0,
 
   // COORDENADAS VIRTUALES (Eliminan de raíz tirones, resets de nivel y adaptan el POV de forma espaciosa)
   vW: 1200,      
@@ -1554,10 +1565,74 @@ const G = {
       G.playSoft(740, 0.10, 0.16, 'triangle', 0.002);
     },
     buy: function() {
-      G.playSoft(523.25, 1.0, 0.26, 'sine',     0.03);
-      G.playSoft(659.25, 1.0, 0.24, 'sine',     0.05);
-      G.playSoft(783.99, 1.1, 0.22, 'sine',     0.07);
-      G.playSoft(1046.50, 1.2, 0.18, 'triangle', 0.10);
+      // SONIDO DE COMPRA PREMIUM (acorde mayor con campana cristalina)
+      // ----------------------------------------------------------------
+      // Sintesis aditiva tipo "bell": ataque suave (~25ms), tres parciales
+      // (fundamental + 5a + 8a) en triangulo + senoidales agudas para el
+      // brillo, todo unido por una resonancia abierta y reverberacion
+      // simulada con segunda envolvente decayendo a 1.6s. La sensacion
+      // resultante es satisfactoria, calida y nada estridente.
+      if (!G.audioCtx || !G.audioMaster) return;
+      var actx = G.audioCtx;
+      var t0 = actx.currentTime;
+      var dest = G.audioMaster;
+
+      // Envolvente comun (creamos un nodo de mezcla que respira en sostenido)
+      var bus = actx.createGain();
+      bus.gain.setValueAtTime(0, t0);
+      bus.gain.linearRampToValueAtTime(0.85, t0 + 0.030);
+      bus.gain.linearRampToValueAtTime(0.65, t0 + 0.18);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.65);
+      bus.connect(dest);
+
+      // Filtro pasa-bajos para que sea calido (no agresivo)
+      var lp = actx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2600, t0);
+      lp.frequency.linearRampToValueAtTime(1700, t0 + 1.6);
+      lp.Q.value = 0.7;
+      lp.connect(bus);
+
+      // Helper para una "campana" suave con dos parciales
+      var addBell = function(freq, gain, dur, delay, type, detune) {
+        var o = actx.createOscillator();
+        var g = actx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0 + delay);
+        if (detune) o.detune.setValueAtTime(detune, t0 + delay);
+        g.gain.setValueAtTime(0, t0 + delay);
+        g.gain.linearRampToValueAtTime(gain, t0 + delay + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
+        o.connect(g); g.connect(lp);
+        o.start(t0 + delay);
+        o.stop(t0 + delay + dur + 0.05);
+      };
+
+      // Acorde mayor arpegiado (Do, Mi, Sol, Do agudo)
+      addBell(523.25, 0.30, 1.30, 0.000, 'triangle');
+      addBell(659.25, 0.26, 1.30, 0.030, 'triangle');
+      addBell(783.99, 0.24, 1.35, 0.060, 'triangle');
+      addBell(1046.50, 0.22, 1.45, 0.090, 'sine');
+      // Brillos agudos cristalinos
+      addBell(1567.98, 0.10, 1.05, 0.120, 'sine');
+      addBell(2093.00, 0.07, 0.95, 0.180, 'sine');
+      // Sub octava grave para "redondez" (sin emborronar)
+      addBell(261.63, 0.18, 1.00, 0.000, 'sine');
+      // Detuning sutil (segunda voz suave) para sensacion de "rico/ancho"
+      addBell(523.25, 0.10, 1.20, 0.020, 'sine', 6);
+      addBell(659.25, 0.08, 1.20, 0.050, 'sine', -5);
+
+      // Tap inicial muy corto (transitorio satisfactorio del clic)
+      var tap = actx.createOscillator();
+      var tapG = actx.createGain();
+      tap.type = 'sine';
+      tap.frequency.setValueAtTime(1320, t0);
+      tap.frequency.exponentialRampToValueAtTime(440, t0 + 0.08);
+      tapG.gain.setValueAtTime(0, t0);
+      tapG.gain.linearRampToValueAtTime(0.18, t0 + 0.005);
+      tapG.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.10);
+      tap.connect(tapG); tapG.connect(lp);
+      tap.start(t0); tap.stop(t0 + 0.12);
     }
   },
 
@@ -1966,7 +2041,7 @@ const G = {
     this.relaunchCooldown = 0;
     this.relaunchReadyFlash = 0;
     this.relaunchPrevSec = -1;
-
+    this.relaunchCooldownEndsAt = null;
     var lv = this.levels[idx];
     var minDim = Math.min(this.vW, this.vH);
 
@@ -2020,7 +2095,26 @@ const G = {
 
     this.aiming = false;
     this.updateHUD();
-    this.startCountdown();
+    // Si venimos de "REINICIAR" desde el panel de pausa, NO mostramos la
+    // cuenta regresiva 4-3-2-1: el jugador ya estaba jugando, queremos
+    // reanudar instantaneamente. Para el primer arranque del nivel (o al
+    // venir desde menu/seleccion) seguimos mostrandola.
+    if (this._skipNextCountdown) {
+      this._skipNextCountdown = false;
+      // Cancelar cualquier countdown previo que pudiera quedar vivo
+      if (this._countdownRAF) {
+        cancelAnimationFrame(this._countdownRAF);
+        this._countdownRAF = null;
+      }
+      if (this._countdownTimers) {
+        this._countdownTimers.forEach(function(t) { clearTimeout(t); });
+        this._countdownTimers = [];
+      }
+      this.setState('PLAYING');
+      this.startMusic();
+    } else {
+      this.startCountdown();
+    }
   },
 
   // Cuenta regresiva 4-3-2-1-VAMOS antes de jugar.
@@ -2215,6 +2309,10 @@ const G = {
   },
 
   restartLevel: function() {
+    // Reinicio inmediato: marcamos la bandera para que startLevel salte
+    // la cuenta regresiva 4-3-2-1 (el jugador ya estaba en partida; al
+    // pulsar REINICIAR esperamos retomar al instante en estado PLAYING).
+    this._skipNextCountdown = true;
     this.startLevel(this.currentLevel);
   },
 
@@ -2227,11 +2325,28 @@ const G = {
   },
 
   pause: function() {
-    if (this.state === 'PLAYING') this.setState('PAUSED');
+    if (this.state === 'PLAYING') {
+      // Al pausar guardamos cuanto cooldown queda (en seg) para poder
+      // recomponer el "endsAt" exacto al reanudar y que el contador no
+      // pegue un salto por el tiempo que la app estuvo pausada.
+      if (this.relaunchCooldown > 0) {
+        this._pausedCooldownRemain = this.relaunchCooldown;
+      }
+      this.setState('PAUSED');
+    }
   },
 
   resume: function() {
     if (this.state === 'PAUSED') {
+      // Restaurar el "endsAt" del cooldown desde el remanente guardado al
+      // pausar -> evita que el contador termine de golpe por haber estado
+      // pausados varios segundos.
+      if (this._pausedCooldownRemain && this._pausedCooldownRemain > 0) {
+        var nowR = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        this.relaunchCooldown = this._pausedCooldownRemain;
+        this.relaunchCooldownEndsAt = nowR + this._pausedCooldownRemain * 1000;
+        this._pausedCooldownRemain = 0;
+      }
       this.setState('PLAYING');
       this.lastTime = 0;
     }
@@ -2321,6 +2436,7 @@ const G = {
     this.orb.alive = false;
     this.relaunchCooldown = 0;
     this.relaunchReadyFlash = 0;
+    this.relaunchCooldownEndsAt = null;
     this.sfx.death();
 
     this.screenShake = 15;
@@ -2504,6 +2620,9 @@ const G = {
       if (speed > orb.peakSpeed) orb.peakSpeed = speed;
       if (!orb.cooldownArmed && orb.peakSpeed > 1.5 && speed < orb.peakSpeed * 0.65) {
         this.relaunchCooldown = this.relaunchCooldownStart;
+        this.relaunchCooldownEndsAt =
+          ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now())
+          + this.relaunchCooldownStart * 1000;
         this.relaunchPrevSec = -1;
         orb.cooldownArmed = true;
       }
@@ -2518,6 +2637,9 @@ const G = {
         // lo armamos ahora como respaldo para mantener el comportamiento.
         if (!orb.cooldownArmed && this.relaunchCooldown <= 0) {
           this.relaunchCooldown = this.relaunchCooldownStart;
+          this.relaunchCooldownEndsAt =
+            ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now())
+            + this.relaunchCooldownStart * 1000;
           this.relaunchPrevSec = -1;
           orb.cooldownArmed = true;
         }
@@ -2814,9 +2936,11 @@ const G = {
         w = this.walls[i];
         ctx.fillRect(w.x, w.y, w.w, w.h);
       }
-      // Halo exterior morado
-      ctx.shadowColor = 'rgba(200,120,255,' + pulse + ')';
-      ctx.shadowBlur = 14;
+      // Halo exterior morado (omite shadowBlur en lowDetail por ser caro)
+      if (!G.lowDetail) {
+        ctx.shadowColor = 'rgba(200,120,255,' + pulse + ')';
+        ctx.shadowBlur = 14;
+      }
       ctx.strokeStyle = 'rgba(220,140,255,0.85)';
       ctx.lineWidth = 1.8;
       for (i = 0; i < this.walls.length; i++) {
@@ -2845,9 +2969,11 @@ const G = {
         w = this.walls[i];
         ctx.fillRect(w.x, w.y, w.w, w.h);
       }
-      // Borde con resplandor caliente
-      ctx.shadowColor = 'rgba(255,90,30,0.85)';
-      ctx.shadowBlur = 12;
+      // Borde con resplandor caliente (omite shadowBlur en lowDetail)
+      if (!G.lowDetail) {
+        ctx.shadowColor = 'rgba(255,90,30,0.85)';
+        ctx.shadowBlur = 12;
+      }
       ctx.strokeStyle = 'rgba(255,140,50,0.95)';
       ctx.lineWidth = 1.8;
       for (i = 0; i < this.walls.length; i++) {
@@ -3303,211 +3429,82 @@ const G = {
       speed = Math.sqrt(this.orb.vx * this.orb.vx + this.orb.vy * this.orb.vy);
     }
 
-    // 9. ESTELA DE FUEGO REAL (POLIGONO TAPERED + LENGUAS DE LLAMA + BRASAS)
+    // 9. AURA DE FUEGO ALREDEDOR DEL ORBE + PARTICULAS DE BRASAS/HUMO
     // ---------------------------------------------------------------------
-    // Antes la estela se renderizaba con strokes uniformes superpuestos:
-    // resultado parecia "pasta de dientes" (tubo recto y plano).
-    //
-    // Ahora la estela se construye como un POLIGONO con ANCHO VARIABLE por
-    // punto (taper de cola gruesa a cabeza fina), DESPLAZAMIENTO PERPENDICULAR
-    // POR PUNTO con varios octavos de seno (flicker organico) y CINCO CAPAS
-    // apiladas en composite 'lighter' (halo skin tenue + rojo profundo +
-    // naranja vibrante + amarillo + nucleo blanco). Encima se dibujan
-    // "lenguas de llama" perpendiculares al rastro que parpadean por frame
-    // y particulas de brasa que ascienden + humo gris en la cola.
-    if (this.trail.length > 1 && this.orb && this.orb.alive) {
-      ctx.save();
+    // Diseño moderado: SOLO un aura radial de fuego pegada al orbe (que
+    // palpita y crece con la velocidad) + particulas de brasas que vuelan
+    // hacia atras dejando rastro vivo. Se eliminó la "tira/cinta" poligonal
+    // y las "lenguas" perpendiculares (parecian recortes de papel pegados
+    // al orbe). El resultado es mas limpio, menos saturado y mucho mas
+    // ligero (un solo gradiente radial por frame en lugar de cinco poligonos
+    // capa-sobre-capa + tongues), por lo que sube los FPS sin perder magia.
+    if (this.trail.length > 0 && this.orb && this.orb.alive) {
       var baseR = this.orb.r;
-      var nowFire = Date.now();
       var trailLen = this.trail.length;
-
-      // Velocidad para escalar amplitud del flicker (la llama mas ancha
-      // cuando vuela rapido, mas calmada cuando va lenta)
       var flameSpeed = Math.min(1, speed / 9);
 
-      // ---- Pre-calcular puntos con perpendicular y flicker dinamico ----
-      // tCoord: 0 en la cola, 1 en la cabeza (cerca del orbe).
-      var fpoints = [];
-      for (var fi = 0; fi < trailLen; fi++) {
-        var tp = this.trail[fi];
-        var dxN, dyN;
-        if (fi < trailLen - 1) {
-          dxN = this.trail[fi + 1].x - tp.x;
-          dyN = this.trail[fi + 1].y - tp.y;
-        } else {
-          dxN = this.orb.x - tp.x;
-          dyN = this.orb.y - tp.y;
-        }
-        var dN = Math.sqrt(dxN * dxN + dyN * dyN) || 1;
-        dxN /= dN; dyN /= dN;
-        // Perpendicular (vector lateral del rastro)
-        var perpX = -dyN;
-        var perpY = dxN;
-        var tCoord = fi / Math.max(1, trailLen - 1);
-
-        // Flicker organico: combinacion de 3 senos con frecuencias dispares
-        // y fase distinta por punto -> superficie irregular tipo llama.
-        var phase = fi * 7.31 + nowFire * 0.012;
-        var flicker = (Math.sin(phase) * 0.55
-                     + Math.sin(phase * 2.7 + 1.3) * 0.30
-                     + Math.sin(phase * 5.1 + 0.7) * 0.15);
-        // Amplitud del flicker mayor en la cola, menor cerca del orbe
-        var flickerAmp = baseR * 0.55 * (0.35 + (1 - tCoord) * 1.0) * (0.6 + flameSpeed * 0.5);
-        fpoints.push({
-          x: tp.x + perpX * flicker * flickerAmp,
-          y: tp.y + perpY * flicker * flickerAmp,
-          px: perpX, py: perpY,
-          t: tCoord,
-          life: tp.life,
-          flick: flicker
-        });
-      }
-
-      // Ancho per-punto: taper natural (cabeza fina, cola gruesa) + flicker
-      // local para que el contorno sea irregular y nunca recto.
-      var widthAt = function(i, t, base) {
-        // Taper principal: 1.0 cola -> 0.18 cabeza
-        var taper = 0.18 + (1 - t) * 0.82;
-        // Flicker fino (rapido) sobre el ancho
-        var fp = fpoints[i] ? fpoints[i].flick : 0;
-        var jitter = 1.0 + fp * 0.18 + Math.sin(i * 1.7 + nowFire * 0.025) * 0.08;
-        // Decae con la vida de la particula
-        var lifeFade = fpoints[i] ? (0.55 + fpoints[i].life * 0.45) : 1.0;
-        return base * taper * jitter * lifeFade;
-      };
-
-      // Helper: rellena una capa de llama como poligono con ancho variable
-      var drawFlameStrip = function(baseW, fillStyle) {
-        if (fpoints.length < 2) return;
-        ctx.fillStyle = fillStyle;
+      // 9a. AURA RADIAL DE FUEGO PEGADA AL ORBE
+      // Solo se dibuja cuando el orbe esta en movimiento (velocidad > umbral).
+      // El radio palpita con dos senos desfasados para sentir "vivo" el fuego
+      // sin caer en sobreactuacion. Composite 'lighter' aporta el brillo
+      // calido caracteristico sin oscurecer el fondo.
+      if (flameSpeed > 0.04) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var nowFire = Date.now();
+        var auraFlick = 1
+          + Math.sin(nowFire * 0.018) * 0.07
+          + Math.sin(nowFire * 0.041 + 1.3) * 0.04;
+        var auraR = baseR * (2.4 + flameSpeed * 0.9) * auraFlick;
+        var aura = ctx.createRadialGradient(ox, oy, baseR * 0.35, ox, oy, auraR);
+        aura.addColorStop(0.00, 'rgba(255,250,225,' + (0.32 * flameSpeed + 0.10) + ')');
+        aura.addColorStop(0.28, 'rgba(255,200,90,'  + (0.24 * flameSpeed + 0.07) + ')');
+        aura.addColorStop(0.62, 'rgba(255,110,30,'  + (0.16 * flameSpeed + 0.04) + ')');
+        aura.addColorStop(1.00, 'rgba(140,30,10,0)');
+        ctx.fillStyle = aura;
         ctx.beginPath();
-        // Borde "+ perpendicular"
-        var p0 = fpoints[0];
-        var w0 = widthAt(0, p0.t, baseW);
-        ctx.moveTo(p0.x + p0.px * w0, p0.y + p0.py * w0);
-        for (var pi = 1; pi < fpoints.length; pi++) {
-          var p = fpoints[pi];
-          var pw = widthAt(pi, p.t, baseW);
-          ctx.lineTo(p.x + p.px * pw, p.y + p.py * pw);
-        }
-        // Punta superior fina (suaviza la cabeza junto al orbe)
-        var pH = fpoints[fpoints.length - 1];
-        ctx.lineTo(pH.x, pH.y);
-        // Borde "- perpendicular" recorrido al reves
-        for (var pj = fpoints.length - 1; pj >= 0; pj--) {
-          var p2 = fpoints[pj];
-          var p2w = widthAt(pj, p2.t, baseW);
-          ctx.lineTo(p2.x - p2.px * p2w, p2.y - p2.py * p2w);
-        }
-        ctx.closePath();
+        ctx.arc(ox, oy, auraR, 0, Math.PI * 2);
         ctx.fill();
-      };
-
-      // 9a. HUMO base: linea gris suave por debajo, source-over para que no
-      // se sume a las llamas y de sensacion de "rastro de combustion".
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(38,30,28,0.18)';
-      ctx.lineWidth = baseR * 1.6;
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (var sm = 1; sm < trailLen; sm++) {
-        ctx.lineTo(this.trail[sm].x, this.trail[sm].y);
-      }
-      ctx.stroke();
-
-      // 9b. CAPAS DE LLAMA en composite 'lighter' (los colores se suman)
-      ctx.globalCompositeOperation = 'lighter';
-
-      // 1) Halo de skin tenue (deja la firma del color del orbe)
-      drawFlameStrip(baseR * 1.55, skin.colorGlow.replace('0.22', '0.18'));
-      // 2) Rojo profundo (llama externa)
-      drawFlameStrip(baseR * 1.30, 'rgba(190,40,12,0.55)');
-      // 3) Naranja vibrante (cuerpo de llama)
-      drawFlameStrip(baseR * 0.98, 'rgba(255,120,30,0.78)');
-      // 4) Amarillo brillante
-      drawFlameStrip(baseR * 0.62, 'rgba(255,210,90,0.92)');
-      // 5) Nucleo blanco-amarillo incandescente
-      drawFlameStrip(baseR * 0.32, 'rgba(255,250,225,0.95)');
-
-      // 9c. LENGUAS DE LLAMA PERPENDICULARES (flame tongues)
-      // Cada frame elegimos algunos puntos del rastro y disparamos una
-      // pequena lengua triangular hacia un lado, con curva tipo gota.
-      // Esto crea esa silueta "viva" e irregular tipica del fuego real.
-      for (var ti = 0; ti < trailLen; ti += 1) {
-        var fpT = fpoints[ti];
-        if (!fpT) continue;
-        if (fpT.t > 0.88) continue; // sin lenguas justo detras del orbe
-        var tongueChance = 0.32 * fpT.life * (0.5 + flameSpeed * 0.5);
-        if (Math.random() < tongueChance) {
-          var dirSign = (Math.random() < 0.5 ? 1 : -1);
-          var tlen = baseR * (0.55 + Math.random() * 1.3) * fpT.life;
-          var tw  = baseR * (0.20 + Math.random() * 0.22);
-          var bx = fpT.x + fpT.px * dirSign * baseR * 0.35;
-          var by = fpT.y + fpT.py * dirSign * baseR * 0.35;
-          var tipx = bx + fpT.px * dirSign * tlen;
-          var tipy = by + fpT.py * dirSign * tlen;
-
-          // Color dependiente de la vida: amarillo en lengua viva, naranja
-          // si esta en la cola y a punto de apagarse.
-          var colTongue = fpT.life > 0.6
-            ? 'rgba(255,205,90,' + (0.55 * fpT.life) + ')'
-            : 'rgba(255,140,40,' + (0.45 * fpT.life) + ')';
-          ctx.fillStyle = colTongue;
-          ctx.beginPath();
-          ctx.moveTo(bx - fpT.py * tw * 0.5, by + fpT.px * tw * 0.5);
-          ctx.quadraticCurveTo(
-            bx + fpT.px * dirSign * tlen * 0.45 - fpT.py * tw * 0.7,
-            by + fpT.py * dirSign * tlen * 0.45 + fpT.px * tw * 0.7,
-            tipx, tipy
-          );
-          ctx.quadraticCurveTo(
-            bx + fpT.px * dirSign * tlen * 0.45 + fpT.py * tw * 0.7,
-            by + fpT.py * dirSign * tlen * 0.45 - fpT.px * tw * 0.7,
-            bx + fpT.py * tw * 0.5, by - fpT.px * tw * 0.5
-          );
-          ctx.closePath();
-          ctx.fill();
-        }
+        ctx.restore();
       }
 
-      ctx.restore();
-
-      // 9d. BRASAS Y HUMO (particulas)
-      // Brasas: chispas calientes que ascienden y se enfrian.
-      // Humo: particulas grises mas lentas y oscuras al final del rastro.
+      // 9b. PARTICULAS DE BRASAS Y HUMO desde el rastro
+      // Spawn moderado (probabilidades reducidas vs. version anterior) para
+      // mantener fluidez. Brasas calidas que ascienden + humo en la cola.
+      // En lowDetail se reducen aun mas (factor 0.5) para subir FPS.
       if (speed > 1) {
-        for (i = 0; i < this.trail.length; i += 1) {
+        var detailMul = G.lowDetail ? 0.5 : 1.0;
+        var emberStep = G.lowDetail ? 2 : 1;
+        for (i = 0; i < trailLen; i += emberStep) {
           var tr = this.trail[i];
-          // Brasas (mas frecuentes en puntos recientes/calientes)
-          if (Math.random() < 0.30 * tr.life) {
+          // Brasas (chispas calientes)
+          if (Math.random() < 0.20 * tr.life * detailMul) {
             var emberHue = Math.random();
             var emberCol;
-            if (emberHue > 0.7)      emberCol = 'rgba(255,250,210,';
+            if (emberHue > 0.7)       emberCol = 'rgba(255,250,210,';
             else if (emberHue > 0.35) emberCol = 'rgba(255,170,40,';
             else                      emberCol = 'rgba(255,80,20,';
             this.particles.push({
-              x: tr.x + (Math.random() - 0.5) * baseR * 0.7,
-              y: tr.y + (Math.random() - 0.5) * baseR * 0.7,
-              vx: (Math.random() - 0.5) * 2.2,
-              vy: (Math.random() - 0.8) * 2.4,
-              life: 0.6 + Math.random() * 0.4,
-              color: emberCol + (0.85 + Math.random() * 0.15) + ')',
-              size: Math.random() * 2.4 + 1.0,
+              x: tr.x + (Math.random() - 0.5) * baseR * 0.6,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.6,
+              vx: (Math.random() - 0.5) * 1.9,
+              vy: (Math.random() - 0.8) * 2.1,
+              life: 0.55 + Math.random() * 0.35,
+              color: emberCol + (0.80 + Math.random() * 0.18) + ')',
+              size: Math.random() * 2.0 + 0.9,
               ember: true
             });
           }
-          // Humo solo en la cola (puntos viejos)
-          if (i < this.trail.length * 0.3 && Math.random() < 0.18) {
+          // Humo en la cola del rastro
+          if (i < trailLen * 0.3 && Math.random() < 0.10 * detailMul) {
             this.particles.push({
-              x: tr.x + (Math.random() - 0.5) * baseR * 1.1,
-              y: tr.y + (Math.random() - 0.5) * baseR * 0.9,
-              vx: (Math.random() - 0.5) * 0.8,
-              vy: -0.3 - Math.random() * 0.5,
-              life: 0.55 + Math.random() * 0.3,
-              color: 'rgba(75,68,68,' + (0.35 + Math.random() * 0.18) + ')',
-              size: Math.random() * 3 + 1.5,
+              x: tr.x + (Math.random() - 0.5) * baseR * 0.9,
+              y: tr.y + (Math.random() - 0.5) * baseR * 0.7,
+              vx: (Math.random() - 0.5) * 0.7,
+              vy: -0.25 - Math.random() * 0.4,
+              life: 0.45 + Math.random() * 0.25,
+              color: 'rgba(75,68,68,' + (0.28 + Math.random() * 0.14) + ')',
+              size: Math.random() * 2.5 + 1.3,
               smoke: true
             });
           }
@@ -3515,36 +3512,38 @@ const G = {
       }
     }
 
-    // 10. PROPULSIÓN VECTORIAL Y ONDAS DE CHOQUE DE PLASMA CROMÁTICO (HIPERREALISTAS SIN LAG)
+    // 10. PROPULSION DE LANZAMIENTO MODERADA (onda de choque + estela corta)
+    // ---------------------------------------------------------------------
+    // Antes: triple anillo de aberracion cromatica + plume gigante con dos
+    // capas + 12 fringes vectoriales. Resultado bonito pero abusivo: pintaba
+    // ~30 paths por frame mientras quedaban bursts en pantalla, ademas el
+    // efecto "se comia" la silueta del orbe. Ahora dejamos solo:
+    //   - Una onda de choque blanca con un sutil halo del color de la skin
+    //   - Una pluma de propulsion mas corta y comedida (1 capa coloreada +
+    //     nucleo blanco mas pequeno)
+    // El efecto sigue siendo legible pero deja de competir con el orbe.
     for (i = 0; i < this.bursts.length; i++) {
       var b = this.bursts[i];
-      
-      // ONDA DE CHOQUE AL LANZAMIENTO (Anillo de plasma cromático en expansión exponencial radial masiva)
-      var maxWaveRadius = this.orb.r * 4.8;
-      var waveRadius = maxWaveRadius * (1.0 - Math.pow(b.life, 2)); // Aceleración de expansión no lineal hacia afuera
-      var waveAlpha = Math.pow(b.life, 3.2); // Caída de intensidad muy marcada/exponencial para simular enfriamiento
-      
-      if (waveAlpha > 0.015) {
+
+      // ONDA DE CHOQUE AL LANZAMIENTO (anillo simple, expansion suavizada)
+      var maxWaveRadius = this.orb.r * 3.6;
+      var waveRadius = maxWaveRadius * (1.0 - Math.pow(b.life, 2));
+      var waveAlpha = Math.pow(b.life, 3.0);
+
+      if (waveAlpha > 0.02) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        
-        // Halo de aberración cromática Magenta (Desventaja izquierda)
-        ctx.strokeStyle = 'rgba(255, 0, 150, ' + (waveAlpha * 0.42) + ')';
-        ctx.lineWidth = 4.2 * b.life;
+
+        // Halo del color de la skin (un solo trazo, sin aberracion cromatica)
+        ctx.strokeStyle = skin.colorGlow.replace('0.22', (waveAlpha * 0.55).toFixed(3));
+        ctx.lineWidth = 3.2 * b.life;
         ctx.beginPath();
-        ctx.arc(b.x - 1.8, b.y, waveRadius, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, waveRadius, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Halo de aberración cromática Cian (Desventaja derecha)
-        ctx.strokeStyle = 'rgba(0, 255, 230, ' + (waveAlpha * 0.42) + ')';
-        ctx.lineWidth = 4.2 * b.life;
-        ctx.beginPath();
-        ctx.arc(b.x + 1.8, b.y, waveRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Filamento central de blanco incandescente supercaliente
-        ctx.strokeStyle = 'rgba(255, 255, 255, ' + (waveAlpha * 0.85) + ')';
-        ctx.lineWidth = 1.4 * b.life;
+        // Filamento blanco interior (nitidez)
+        ctx.strokeStyle = 'rgba(255,255,255,' + (waveAlpha * 0.70) + ')';
+        ctx.lineWidth = 1.2 * b.life;
         ctx.beginPath();
         ctx.arc(b.x, b.y, waveRadius, 0, Math.PI * 2);
         ctx.stroke();
@@ -3552,55 +3551,38 @@ const G = {
         ctx.restore();
       }
 
-      // EMBESTIDA DE LLAMA PROPULSORA (Vectorizada y orientada según ángulo de tiro)
+      // PLUMA DE PROPULSION CORTA Y CONTROLADA (rotada al angulo de tiro)
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
+      ctx.globalCompositeOperation = 'lighter';
 
-      var plumeLen = this.orb.r * 4.2 * b.life;
-      var plumeW = this.orb.r * 1.8 * b.life;
-      
-      // Capa de plasma coloreado exterior
+      var plumeLen = this.orb.r * 2.6 * b.life;   // antes 4.2 (~38% mas corta)
+      var plumeW   = this.orb.r * 1.1 * b.life;   // antes 1.8 (~38% mas estrecha)
+
+      // Capa de plasma coloreado (skin) - una sola capa, sin fringes
       ctx.fillStyle = skin.colorCore;
-      ctx.globalAlpha = b.life * 0.48;
+      ctx.globalAlpha = b.life * 0.40;
       ctx.beginPath();
-      ctx.moveTo(0, -this.orb.r * 0.42);
-      ctx.lineTo(-plumeLen, -plumeW * 0.5);
-      ctx.lineTo(-plumeLen * 1.18, 0);
-      ctx.lineTo(-plumeLen, plumeW * 0.52);
-      ctx.lineTo(0, this.orb.r * 0.42);
+      ctx.moveTo(0, -this.orb.r * 0.30);
+      ctx.lineTo(-plumeLen, -plumeW * 0.45);
+      ctx.lineTo(-plumeLen * 1.10, 0);
+      ctx.lineTo(-plumeLen, plumeW * 0.45);
+      ctx.lineTo(0, this.orb.r * 0.30);
       ctx.closePath();
       ctx.fill();
 
-      // Capa de llama interna color blanco incandescente
+      // Nucleo blanco incandescente mas pequeno (acento, no protagonista)
       ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = b.life * 0.8;
+      ctx.globalAlpha = b.life * 0.55;
       ctx.beginPath();
-      ctx.moveTo(0, -this.orb.r * 0.16);
-      ctx.lineTo(-plumeLen * 0.62, -plumeW * 0.16);
-      ctx.lineTo(-plumeLen * 0.72, 0);
-      ctx.lineTo(-plumeLen * 0.62, plumeW * 0.16);
-      ctx.lineTo(0, this.orb.r * 0.16);
+      ctx.moveTo(0, -this.orb.r * 0.10);
+      ctx.lineTo(-plumeLen * 0.55, -plumeW * 0.10);
+      ctx.lineTo(-plumeLen * 0.62, 0);
+      ctx.lineTo(-plumeLen * 0.55, plumeW * 0.10);
+      ctx.lineTo(0, this.orb.r * 0.10);
       ctx.closePath();
       ctx.fill();
-
-      // Fringes de eyección lateral de gases vectorizados
-      ctx.strokeStyle = skin.colorCore;
-      ctx.lineWidth = 1.5 * b.life;
-      ctx.globalAlpha = b.life;
-      ctx.beginPath();
-      var pts = 12;
-      for (var j = 0; j < pts; j++) {
-        var a = (j / pts) * Math.PI * 2;
-        var rOffset = (j % 2 === 0 ? 1.1 : 0.9) * 6 * b.life;
-        var currentR = b.r * 1.1 + rOffset;
-        var px = Math.cos(a) * currentR;
-        var py = Math.sin(a) * currentR;
-        if (j === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
 
       ctx.restore();
     }
@@ -3958,20 +3940,21 @@ const G = {
         var cdSubFrac = this.relaunchCooldown - Math.floor(this.relaunchCooldown);
         // "Pop" del numero: justo despues de que cambia el segundo, fade-in
         var popPhase = 1.0 - cdSubFrac; // 0 al cambiar -> 1 al final del seg
-        var popScale = 1.0 + Math.max(0, 0.35 - popPhase * 0.35);
-        var popAlpha = Math.min(1, popPhase * 1.6);
+        var popScale = 1.0 + Math.max(0, 0.40 - popPhase * 0.40);
+        var popAlpha = Math.min(1, 0.35 + popPhase * 1.0);
         var nowPulse = Math.sin(Date.now() * 0.012);
 
         ctx.save();
         // Halo radial muy suave alrededor del orbe (advertencia)
-        ctx.fillStyle = 'rgba(125,249,255,' + (0.06 + 0.04 * nowPulse) + ')';
-        ctx.beginPath(); ctx.arc(cdOx, cdOy, cdR * 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(125,249,255,' + (0.07 + 0.04 * nowPulse) + ')';
+        ctx.beginPath(); ctx.arc(cdOx, cdOy, cdR * 4.6, 0, Math.PI * 2); ctx.fill();
 
         // Anillo de "pista" finito (gris)
-        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-        ctx.lineWidth = 3.0;
+        var ringRadius = cdR * 3.2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 4.0;
         ctx.beginPath();
-        ctx.arc(cdOx, cdOy, cdR * 2.8, 0, Math.PI * 2);
+        ctx.arc(cdOx, cdOy, ringRadius, 0, Math.PI * 2);
         ctx.stroke();
 
         // Anillo de progreso (se vacia) - color por segundo
@@ -3983,33 +3966,31 @@ const G = {
         var startA = -Math.PI / 2;
         var endA   = startA + Math.PI * 2 * cdProgress;
         ctx.strokeStyle = ringColor;
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 5.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(cdOx, cdOy, cdR * 2.8, startA, endA);
+        ctx.arc(cdOx, cdOy, ringRadius, startA, endA);
         ctx.stroke();
 
         // Halo brillante en la punta del anillo
-        var tipX = cdOx + Math.cos(endA) * cdR * 2.8;
-        var tipY = cdOy + Math.sin(endA) * cdR * 2.8;
+        var tipX = cdOx + Math.cos(endA) * ringRadius;
+        var tipY = cdOy + Math.sin(endA) * ringRadius;
         ctx.fillStyle = ringColor;
-        ctx.beginPath(); ctx.arc(tipX, tipY, 4.0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.beginPath(); ctx.arc(tipX, tipY, 2.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(tipX, tipY, 5.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.90)';
+        ctx.beginPath(); ctx.arc(tipX, tipY, 2.4, 0, Math.PI * 2); ctx.fill();
 
-        // Numero centrado (pop al cambiar de segundo)
+        // Numero centrado (pop al cambiar de segundo) - mas grande y arriba
         ctx.save();
-        ctx.translate(cdOx, cdOy - cdR * 4.4);
+        ctx.translate(cdOx, cdOy - cdR * 5.2);
         ctx.scale(popScale, popScale);
         ctx.globalAlpha = popAlpha;
-        ctx.font = '900 ' + Math.round(cdR * 2.6) + 'px system-ui, -apple-system, sans-serif';
+        ctx.font = '900 ' + Math.round(cdR * 3.2) + 'px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        // Sombra/halo del numero
+        // Halo del numero (color del segundo)
         ctx.fillStyle = ringColor;
-        ctx.globalAlpha = popAlpha * 0.35;
-        ctx.fillText(cdSec.toString(), 0, 0);
-        ctx.globalAlpha = popAlpha * 0.35;
+        ctx.globalAlpha = popAlpha * 0.45;
         ctx.fillText(cdSec.toString(), 0, 0);
         // Numero principal
         ctx.globalAlpha = popAlpha;
@@ -4018,11 +3999,11 @@ const G = {
         ctx.restore();
 
         // Etiqueta inferior
-        ctx.font = '700 ' + Math.round(cdR * 0.7) + 'px system-ui, -apple-system, sans-serif';
+        ctx.font = '700 ' + Math.round(cdR * 0.85) + 'px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(255,255,255,0.70)';
-        ctx.fillText('RECARGANDO', cdOx, cdOy + cdR * 4.0);
+        ctx.fillStyle = 'rgba(255,255,255,0.78)';
+        ctx.fillText('RECARGANDO', cdOx, cdOy + cdR * 4.5);
 
         ctx.restore();
       }
@@ -4361,9 +4342,18 @@ const G = {
         this.accumulator = 0; 
       }
 
-      // ----- Decremento del cooldown de relanzamiento (3s) -----
+      // ----- Decremento del cooldown de relanzamiento (3s, basado en
+      // tiempo real con performance.now). Ventajas: si hay un parpadeo
+      // de FPS, el numero NO se atasca ni salta porque la cuenta se calcula
+      // contra el reloj de pared, no contra la suma de deltas de cada frame.
       if (this.relaunchCooldown > 0) {
-        this.relaunchCooldown -= delta;
+        var nowCD = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (this.relaunchCooldownEndsAt == null) {
+          // Compatibilidad si por algun motivo no se fijo al armarse
+          this.relaunchCooldownEndsAt = nowCD + this.relaunchCooldown * 1000;
+        }
+        var remainingMs = this.relaunchCooldownEndsAt - nowCD;
+        this.relaunchCooldown = Math.max(0, remainingMs / 1000);
         var curSec = Math.ceil(this.relaunchCooldown);
         if (curSec !== this.relaunchPrevSec && curSec >= 1 && curSec <= 3) {
           this.relaunchPrevSec = curSec;
@@ -4386,6 +4376,7 @@ const G = {
         }
         if (this.relaunchCooldown <= 0) {
           this.relaunchCooldown = 0;
+          this.relaunchCooldownEndsAt = null;
           this.relaunchReadyFlash = 1.0;
           // OJO: con el cooldown anticipado puede acabar mientras la pelota
           // todavia se mueve. Solo marcamos grounded si la pelota ya esta
@@ -4448,6 +4439,21 @@ const G = {
       this.fpsFrames = 0;
       this.fpsLastTime = timestamp;
       document.getElementById('fpsCounter').textContent = 'FPS: ' + this.fps + ' / 120';
+
+      // ----- Adaptacion automatica de detalle segun FPS reales -----
+      // Histeresis para evitar parpadeos: 38 fps activa, 50 fps desactiva.
+      if (this.fps < 38) {
+        this.lowDetailFramesBelow++;
+        this.lowDetailFramesAbove = 0;
+        if (this.lowDetailFramesBelow >= 2) this.lowDetail = true;
+      } else if (this.fps > 50) {
+        this.lowDetailFramesAbove++;
+        this.lowDetailFramesBelow = 0;
+        if (this.lowDetailFramesAbove >= 3) this.lowDetail = false;
+      } else {
+        this.lowDetailFramesBelow = 0;
+        this.lowDetailFramesAbove = 0;
+      }
     }
 
     requestAnimationFrame(function(t) { self.loop(t); });
