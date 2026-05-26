@@ -58,6 +58,7 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   <div style="font-size:clamp(10px,2vw,14px);letter-spacing:8px;color:rgba(255,255,255,0.45);margin-bottom:50px;text-transform:uppercase">PRECISIÓN ORBITAL</div>
   <button class="btn btn-cyan btn-large" onclick="G.showLevelSelect()">JUGAR</button>
   <button class="btn btn-pink" onclick="G.setState('SHOP')">BÓVEDA DE SKINS</button>
+  <button class="btn btn-gold" onclick="G.replayTutorial()" style="min-width:170px;font-size:13px;letter-spacing:2px">TUTORIAL</button>
   <div style="position:absolute;bottom:24px;color:rgba(255,255,255,0.25);font-size:11px;letter-spacing:2px;text-transform:uppercase">ARRASTRA PARA LANZAR - RECOLECTA LAS ESTRELLAS</div>
 </div>
 
@@ -121,6 +122,30 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   FPS: --
 </div>
 
+<!-- TUTORIAL ONBOARDING OVERLAY (paso a paso, no bloquea gameplay) -->
+<div id="tutorialOverlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:60;display:none">
+  <!-- Bocadillo de instruccion -->
+  <div id="tutorialBubble" style="position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(5,8,20,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:2px solid rgba(125,249,255,0.55);border-radius:14px;padding:18px 26px;max-width:88%;width:520px;box-shadow:0 0 30px rgba(125,249,255,0.25);text-align:center;pointer-events:none;opacity:0;transition:opacity 0.35s cubic-bezier(0.25,1,0.5,1)">
+    <div id="tutorialStepLabel" style="font-size:10px;letter-spacing:3px;color:rgba(125,249,255,0.7);text-transform:uppercase;font-weight:800;margin-bottom:8px">PASO 1 DE 4</div>
+    <div id="tutorialTitle" style="font-size:18px;color:#7df9ff;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">APUNTA</div>
+    <div id="tutorialBody" style="font-size:14px;color:rgba(255,255,255,0.85);line-height:1.55;letter-spacing:0.5px"></div>
+  </div>
+  <!-- Boton de saltar -->
+  <button id="tutorialSkipBtn" style="position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(5,8,20,0.85);border:1.5px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.7);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:7px 16px;border-radius:6px;cursor:pointer;pointer-events:all;transition:all 0.2s;display:none">OMITIR TUTORIAL</button>
+</div>
+
+<!-- TUTORIAL: PANEL BIENVENIDA (mostrado antes del nivel 1 si nunca se completo) -->
+<div id="tutorialWelcomePanel" class="panel">
+  <div class="panel-title cyan" style="font-size:clamp(28px,6vw,48px);margin-bottom:10px">BIENVENIDO</div>
+  <div style="font-size:13px;letter-spacing:6px;color:rgba(125,249,255,0.7);margin-bottom:30px;text-transform:uppercase">PRECISION ORBITAL</div>
+  <div style="max-width:520px;width:90%;font-size:15px;color:rgba(255,255,255,0.8);line-height:1.7;text-align:center;margin-bottom:36px;letter-spacing:0.5px">
+    Tu mision: lanzar el orbe, recolectar estrellas y llegar al portal.<br><br>
+    Te ensenaremos a manejarlo en <strong style="color:#7df9ff">4 pasos rapidos</strong>.
+  </div>
+  <button class="btn btn-cyan btn-large" onclick="Tutorial.beginFromWelcome()">EMPEZAR</button>
+  <button class="btn btn-red" onclick="Tutorial.skipAll()" style="min-width:160px;font-size:13px">OMITIR</button>
+</div>
+
 
 <script>
 'use strict';
@@ -156,6 +181,7 @@ const G = {
   TOTAL_LEVELS: 30,
   unlockedSkins: ['default'],
   equippedSkin: 'default',
+  tutorialCompleted: false,
 
   orb: null,
   trail: [],
@@ -1259,7 +1285,8 @@ const G = {
       unlockedLevels: this.unlockedLevels,
       bestScores: this.bestScores,
       unlockedSkins: this.unlockedSkins,
-      equippedSkin: this.equippedSkin
+      equippedSkin: this.equippedSkin,
+      tutorialCompleted: this.tutorialCompleted
     };
     try { localStorage.setItem('neogravity_premium_ultimate_save', JSON.stringify(data)); } catch (e) { /* silent */ }
     
@@ -1296,6 +1323,7 @@ const G = {
       if (data.bestScores) this.bestScores = data.bestScores;
       if (data.unlockedSkins) this.unlockedSkins = data.unlockedSkins;
       if (data.equippedSkin) this.equippedSkin = data.equippedSkin;
+      if (data.tutorialCompleted) this.tutorialCompleted = true;
       while (this.unlockedLevels.length < this.TOTAL_LEVELS) this.unlockedLevels.push(false);
       while (this.bestScores.length < this.TOTAL_LEVELS) this.bestScores.push(0);
     } catch (e) { /* silent */ }
@@ -1310,6 +1338,8 @@ const G = {
     document.getElementById('pausePanel').classList.toggle('active', s === 'PAUSED');
     document.getElementById('victoryPanel').classList.toggle('active', s === 'VICTORY');
     document.getElementById('gameoverPanel').classList.toggle('active', s === 'GAME_OVER');
+    var twp = document.getElementById('tutorialWelcomePanel');
+    if (twp) twp.classList.toggle('active', s === 'TUTORIAL_WELCOME');
     document.getElementById('hud').style.display = (s === 'PLAYING' || s === 'PAUSED') ? 'block' : 'none';
     
     if (s === 'MENU') this.updateMenuUI();
@@ -1319,6 +1349,11 @@ const G = {
 
   showLevelSelect: function() {
     this.setState('LEVEL_SELECT');
+  },
+
+  // Reactiva el tutorial en el nivel 1 (boton del menu)
+  replayTutorial: function() {
+    Tutorial.replay();
   },
 
   updateMenuUI: function() {
@@ -2832,8 +2867,374 @@ const G = {
   }
 };
 
+// =========================================================================
+// MODULO TUTORIAL ONBOARDING (100% aditivo: instala hooks via wrapping)
+// Disenado para el primer ingreso del jugador. Cumple expectativa de
+// portales como Poki / CrazyGames / itch.io que requieren onboarding
+// claro antes de la primera jugada.
+// =========================================================================
+var Tutorial = {
+  // Estado
+  installed: false,
+  active: false,        // true cuando estamos guiando al jugador en el nivel 1
+  step: 0,              // 0..4 (1..4 son visibles, 0 inactivo)
+  hasAimed: false,      // detectamos cuando empieza a arrastrar
+  hasLaunched: false,   // detectamos cuando solta y se dispara
+  starsAtStart: 0,      // estrellas iniciales del nivel para detectar coleccion
+
+  // Animacion (mano + pulsos)
+  animTime: 0,          // tiempo acumulado en segundos
+  handX: 0, handY: 0,   // posicion actual de la mano demo
+  handVisible: false,
+
+  // Definicion de pasos
+  steps: [
+    {
+      label: 'PASO 1 DE 4',
+      title: 'APUNTA',
+      body: 'Manten pulsado el orbe y arrastra <strong style="color:#7df9ff">hacia atras</strong> para apuntar. La flecha muestra hacia donde se lanzara.'
+    },
+    {
+      label: 'PASO 2 DE 4',
+      title: 'LANZA',
+      body: '<strong style="color:#7df9ff">Suelta</strong> para disparar el orbe. Cuanto mas arrastres, mas potencia tendra.'
+    },
+    {
+      label: 'PASO 3 DE 4',
+      title: 'ESTRELLAS',
+      body: 'Pasa por las <strong style="color:#ffd84d">estrellas amarillas</strong> para recogerlas. Te dan stardust para comprar skins.'
+    },
+    {
+      label: 'PASO 4 DE 4',
+      title: 'PORTAL',
+      body: 'Llega al <strong style="color:#7dff9f">portal verde</strong> para completar el nivel.'
+    }
+  ],
+
+  // Llamado una sola vez al cargar la pagina
+  install: function() {
+    if (this.installed) return;
+    this.installed = true;
+    this._wrapGameMethods();
+
+    // Intercepta el boton JUGAR si el tutorial nunca se completo
+    // y enruta al panel de bienvenida del tutorial primero
+    var origShowLS = G.showLevelSelect.bind(G);
+    G.showLevelSelect = function() {
+      if (!G.tutorialCompleted) {
+        Tutorial._showWelcome();
+      } else {
+        origShowLS();
+      }
+    };
+
+    // Skip button durante el tutorial
+    var skipBtn = document.getElementById('tutorialSkipBtn');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', function() { Tutorial.skipAll(); });
+    }
+  },
+
+  _wrapGameMethods: function() {
+    var self = this;
+
+    // Hook startLevel: detectamos entrada al nivel 1 sin tutorial completado
+    var origStartLevel = G.startLevel.bind(G);
+    G.startLevel = function(idx) {
+      origStartLevel(idx);
+      self._onLevelStart(idx);
+    };
+
+    // Hook onDown: cuando el jugador empieza a apuntar -> avanza paso 1->2
+    var origOnDown = G.onDown.bind(G);
+    G.onDown = function(e) {
+      origOnDown(e);
+      if (self.active && G.aiming && self.step === 1 && !self.hasAimed) {
+        self.hasAimed = true;
+        self._goto(2);
+      }
+    };
+
+    // Hook onUp: cuando se completa lanzamiento -> avanza paso 2->3
+    var origOnUp = G.onUp.bind(G);
+    G.onUp = function(e) {
+      var wasAiming = G.aiming;
+      origOnUp(e);
+      if (self.active && wasAiming && G.orb && G.orb.launched && !self.hasLaunched) {
+        self.hasLaunched = true;
+        self._goto(3);
+        // Tras 4 segundos avanza a paso 4 (portal) si todavia esta activo
+        setTimeout(function() {
+          if (self.active && self.step === 3) self._goto(4);
+        }, 4000);
+      }
+    };
+
+    // Hook completeLevel: nivel 1 completado con tutorial activo -> finaliza
+    var origCompleteLevel = G.completeLevel.bind(G);
+    G.completeLevel = function() {
+      origCompleteLevel();
+      if (self.active) self._finish();
+    };
+
+    // Hook restartLevel: reset banderas internas para mantener tutorial coherente
+    var origRestart = G.restartLevel.bind(G);
+    G.restartLevel = function() {
+      origRestart();
+      if (self.active) self._resetForLevel();
+    };
+
+    // Hook render: dibujamos overlay del tutorial encima de todo
+    var origRender = G.render.bind(G);
+    G.render = function() {
+      origRender();
+      if (self.active && (G.state === 'PLAYING' || G.state === 'PAUSED')) {
+        self._render(G.ctx);
+      }
+    };
+
+    // Hook setState: si el jugador sale al menu/level select durante el tutorial,
+    // cerramos el overlay limpiamente (pero no marcamos completado)
+    var origSetState = G.setState.bind(G);
+    G.setState = function(s) {
+      origSetState(s);
+      if (self.active && (s === 'MENU' || s === 'LEVEL_SELECT' || s === 'SHOP')) {
+        self.active = false;
+        self._closeOverlay();
+      }
+    };
+  },
+
+  // -------------------- Control de flujo --------------------
+  _showWelcome: function() {
+    G.setState('TUTORIAL_WELCOME');
+  },
+
+  beginFromWelcome: function() {
+    this.active = true;
+    this.step = 1;
+    this.hasAimed = false;
+    this.hasLaunched = false;
+    this.animTime = 0;
+    G.startLevel(0);
+    this._showBubble();
+    this._updateBubble();
+    var skip = document.getElementById('tutorialSkipBtn');
+    if (skip) skip.style.display = 'block';
+    var ov = document.getElementById('tutorialOverlay');
+    if (ov) ov.style.display = 'block';
+  },
+
+  skipAll: function() {
+    this._finish();
+    G.setState('LEVEL_SELECT');
+  },
+
+  replay: function() {
+    // Permite volver a hacer el tutorial desde el menu
+    this.active = false;
+    this.step = 0;
+    this._showWelcome();
+  },
+
+  _onLevelStart: function(idx) {
+    // Si arranca el nivel 1 con tutorial activo: reset banderas
+    if (this.active && idx === 0) {
+      this._resetForLevel();
+    } else if (this.active && idx !== 0) {
+      // Cambio a otro nivel manualmente: cerrar tutorial sin marcarlo completado
+      this._closeOverlay();
+      this.active = false;
+    }
+  },
+
+  _resetForLevel: function() {
+    this.hasAimed = false;
+    this.hasLaunched = false;
+    this.animTime = 0;
+    this.step = 1;
+    this._updateBubble();
+  },
+
+  _goto: function(n) {
+    this.step = n;
+    this.animTime = 0;
+    this._updateBubble();
+  },
+
+  _finish: function() {
+    if (!G.tutorialCompleted) {
+      G.tutorialCompleted = true;
+      G.save();
+    }
+    this.active = false;
+    this.step = 0;
+    this._closeOverlay();
+  },
+
+  _closeOverlay: function() {
+    var ov = document.getElementById('tutorialOverlay');
+    if (ov) ov.style.display = 'none';
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) bub.style.opacity = '0';
+    var skip = document.getElementById('tutorialSkipBtn');
+    if (skip) skip.style.display = 'none';
+  },
+
+  _showBubble: function() {
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) {
+      // Forzamos reflow para que la transicion de opacity sea visible
+      bub.style.opacity = '0';
+      requestAnimationFrame(function() {
+        bub.style.opacity = '1';
+      });
+    }
+  },
+
+  _updateBubble: function() {
+    var def = this.steps[this.step - 1];
+    if (!def) return;
+    var l = document.getElementById('tutorialStepLabel');
+    var t = document.getElementById('tutorialTitle');
+    var b = document.getElementById('tutorialBody');
+    if (l) l.textContent = def.label;
+    if (t) t.textContent = def.title;
+    if (b) b.innerHTML = def.body;
+    // Re-trigger fade
+    var bub = document.getElementById('tutorialBubble');
+    if (bub) {
+      bub.style.opacity = '0';
+      setTimeout(function() {
+        bub.style.opacity = '1';
+      }, 80);
+    }
+  },
+
+  // -------------------- Render (overlay canvas) --------------------
+  _render: function(ctx) {
+    // animTime avanza con cada frame; usamos fps aproximado
+    this.animTime += 1 / 60;
+    var t = this.animTime;
+
+    if (this.step === 1) {
+      this._renderHandHint(ctx, t);
+      this._renderPulseRing(ctx, G.orb.x, G.orb.y, G.orb.r * 2.4, '125,249,255', t);
+    } else if (this.step === 2) {
+      // Mientras apunta: mostramos texto reforzando "suelta"
+      // El propio juego dibuja la trayectoria y la barra de poder.
+      // Anadimos un anillo expandiendose en el orbe.
+      this._renderPulseRing(ctx, G.orb.x, G.orb.y, G.orb.r * 2.0, '125,249,255', t);
+    } else if (this.step === 3) {
+      // Resaltar estrellas no recolectadas
+      for (var i = 0; i < G.stars.length; i++) {
+        var s = G.stars[i];
+        if (!s.collected) {
+          this._renderPulseRing(ctx, s.x, s.y, s.r * 4.0, '255,216,77', t + i * 0.3);
+        }
+      }
+    } else if (this.step === 4) {
+      // Resaltar el portal
+      if (G.goal) {
+        this._renderPulseRing(ctx, G.goal.x, G.goal.y, G.goal.r * 2.2, '125,255,159', t);
+      }
+    }
+  },
+
+  // Dibuja un anillo pulsante expandiendose
+  _renderPulseRing: function(ctx, x, y, baseR, rgb, time) {
+    var pulses = 2;
+    for (var i = 0; i < pulses; i++) {
+      var phase = (time * 1.1 + i / pulses) % 1;
+      var radius = baseR * (1 + phase * 1.4);
+      var alpha = (1 - phase) * 0.85;
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  },
+
+  // Dibuja una mano animada arrastrando hacia atras desde el orbe (2s loop)
+  _renderHandHint: function(ctx, time) {
+    if (!G.orb) return;
+    var loop = 2.2; // segundos por ciclo
+    var phase = (time % loop) / loop; // 0..1
+
+    // Trayectoria: desde el orbe hacia abajo-derecha (ejemplo) hasta cierta distancia
+    var ox = G.orb.x;
+    var oy = G.orb.y;
+    var maxDist = Math.min(G.vW, G.vH) * 0.13;
+    // Direccion de arrastre: ligeramente hacia abajo-derecha (lo lanza arriba-izquierda)
+    var dirX = 0.6, dirY = 0.45;
+    var nLen = Math.sqrt(dirX * dirX + dirY * dirY);
+    dirX /= nLen; dirY /= nLen;
+
+    var ease;
+    var alpha;
+    if (phase < 0.55) {
+      // Fase 1: la mano se mueve desde el orbe hacia atras
+      ease = phase / 0.55;
+      ease = ease * ease * (3 - 2 * ease); // smoothstep
+      alpha = Math.min(1, phase / 0.15);
+    } else if (phase < 0.75) {
+      // Fase 2: pausa al final (suelta)
+      ease = 1;
+      alpha = 1;
+    } else {
+      // Fase 3: fade out volviendo a empezar
+      ease = 1;
+      alpha = 1 - (phase - 0.75) / 0.25;
+    }
+
+    var dist = maxDist * ease;
+    var hx = ox + dirX * dist;
+    var hy = oy + dirY * dist;
+    this.handX = hx;
+    this.handY = hy;
+    this.handVisible = alpha > 0.05;
+
+    if (!this.handVisible) return;
+
+    // Estela del arrastre
+    ctx.strokeStyle = 'rgba(255,255,255,' + (alpha * 0.4).toFixed(3) + ')';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 8]);
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Glow de la mano
+    var grad = ctx.createRadialGradient(hx, hy, 0, hx, hy, 28);
+    grad.addColorStop(0, 'rgba(255,255,255,' + (alpha * 0.9).toFixed(3) + ')');
+    grad.addColorStop(0.4, 'rgba(125,249,255,' + (alpha * 0.5).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(125,249,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Circulo central solido (representa el dedo)
+    ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anillo
+    ctx.strokeStyle = 'rgba(125,249,255,' + alpha.toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 13, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+};
+
 window.addEventListener('DOMContentLoaded', function() {
   G.init();
+  Tutorial.install();
 });
 </script>
 </body>
