@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0a0a1a"/>
+      <stop offset="100%" stop-color="#030308"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7df9ff" stop-opacity="0.5"/>
+      <stop offset="55%" stop-color="#7df9ff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#7df9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbBody" cx="38%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#7df9ff"/>
+      <stop offset="80%" stop-color="#1a4860"/>
+      <stop offset="100%" stop-color="#020a18"/>
+    </radialGradient>
+    <radialGradient id="nebulaA" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9b59ff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#9b59ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaB" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff39b8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ff39b8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo con esquinas redondeadas (compatible con maskable) -->
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+
+  <!-- Nebulosas decorativas -->
+  <circle cx="120" cy="120" r="180" fill="url(#nebulaA)"/>
+  <circle cx="400" cy="400" r="180" fill="url(#nebulaB)"/>
+
+  <!-- Estrellas de fondo -->
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="80"  cy="180" r="1.6"/>
+    <circle cx="430" cy="90"  r="1.4"/>
+    <circle cx="100" cy="400" r="1.2"/>
+    <circle cx="380" cy="160" r="1"/>
+    <circle cx="160" cy="80"  r="1"/>
+    <circle cx="440" cy="320" r="1.6"/>
+    <circle cx="60"  cy="300" r="1"/>
+    <circle cx="350" cy="430" r="1.2"/>
+  </g>
+  <g fill="#ffd84d" opacity="0.7">
+    <circle cx="200" cy="60"  r="1.6"/>
+    <circle cx="460" cy="220" r="1.2"/>
+    <circle cx="280" cy="450" r="1.4"/>
+  </g>
+
+  <!-- Halo del orbe -->
+  <circle cx="256" cy="256" r="180" fill="url(#halo)"/>
+
+  <!-- Anillos orbitales -->
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#7df9ff" stroke-width="2.5" opacity="0.55"/>
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#7df9ff" stroke-width="1.6" opacity="0.32" stroke-dasharray="6 8"/>
+
+  <!-- Cuerpo principal del orbe -->
+  <circle cx="256" cy="256" r="92" fill="url(#orbBody)"/>
+
+  <!-- Núcleo brillante -->
+  <circle cx="256" cy="256" r="38" fill="#7df9ff" opacity="0.92"/>
+  <circle cx="256" cy="256" r="18" fill="#ffffff"/>
+
+  <!-- Brillo especular -->
+  <ellipse cx="228" cy="228" rx="22" ry="9" fill="#ffffff" opacity="0.78" transform="rotate(-32 228 228)"/>
+</svg>
