@@ -53,6 +53,7 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
 
 <!-- PANEL MENÚ PRINCIPAL -->
 <div id="menuPanel" class="panel active">
+  <button id="menuMuteBtn" onclick="G.toggleMute()" title="Silenciar audio" style="position:absolute;top:24px;left:24px;width:42px;height:42px;border:2px solid rgba(125,249,255,0.6);background:rgba(5,5,12,0.85);color:#7df9ff;font-size:18px;font-weight:900;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;z-index:10;font-family:inherit;letter-spacing:0">&#9835;</button>
   <div id="menuStardust" style="position:absolute;top:24px;right:24px;color:#ffd84d;font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:800">STARDUST: <span id="menuStardustVal">0</span></div>
   <div class="panel-title cyan" style="font-size:clamp(38px,8.5vw,72px);animation:floatTitle 3.5s ease-in-out infinite;margin-bottom:8px">NEO GRAVITY</div>
   <div style="font-size:clamp(10px,2vw,14px);letter-spacing:8px;color:rgba(255,255,255,0.45);margin-bottom:50px;text-transform:uppercase">PRECISIÓN ORBITAL</div>
@@ -82,6 +83,10 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   <button class="btn btn-cyan btn-large" onclick="G.resume()">REANUDAR</button>
   <button class="btn btn-gold" onclick="G.restartLevel()">REINICIAR</button>
   <button class="btn btn-red" onclick="G.setState('MENU')">VOLVER AL MENÚ</button>
+  <div style="display:flex;gap:10px;margin-top:18px;justify-content:center;flex-wrap:wrap">
+    <button id="musicToggle" onclick="G.toggleMusic()" style="padding:8px 16px;border:1.5px solid rgba(125,249,255,0.5);background:rgba(5,5,12,0.7);color:#7df9ff;font-size:11px;letter-spacing:2px;font-weight:800;cursor:pointer;border-radius:6px;font-family:inherit">MUSICA: ON</button>
+    <button id="sfxToggle" onclick="G.toggleSfx()" style="padding:8px 16px;border:1.5px solid rgba(125,249,255,0.5);background:rgba(5,5,12,0.7);color:#7df9ff;font-size:11px;letter-spacing:2px;font-weight:800;cursor:pointer;border-radius:6px;font-family:inherit">EFECTOS: ON</button>
+  </div>
 </div>
 
 <!-- PANEL DE VICTORIA -->
@@ -109,6 +114,7 @@ canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%;z-ind
   </div>
   <div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:14px;pointer-events:all">
     <div id="hudStars" style="font-size:18px;letter-spacing:4px;color:#ffd84d"></div>
+    <button id="muteBtn" onclick="G.toggleMute()" title="Silenciar audio" style="width:48px;height:48px;border:2px solid rgba(125,249,255,0.6);background:rgba(5,5,12,0.85);color:#7df9ff;font-size:20px;font-weight:900;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-family:inherit;letter-spacing:0">&#9835;</button>
     <button id="pauseBtn" onclick="G.pause()" style="width:48px;height:48px;border:2px solid rgba(125,249,255,0.6);background:rgba(5,5,12,0.85);color:#7df9ff;font-size:18px;font-weight:900;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all 0.2s">||</button>
   </div>
   <div style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);pointer-events:none">
@@ -184,6 +190,20 @@ const G = {
   fpsLastTime: 0,
 
   audioCtx: null,
+  masterGain: null,
+  musicGain: null,
+  sfxGain: null,
+  musicEnabled: true,
+  sfxEnabled: true,
+  muted: false,
+  music: {
+    track: null,        // 'menu' | 'play' | null
+    nextTrack: null,
+    schedulerTimer: null,
+    nextStepTime: 0,
+    step: 0,
+    activeNodes: []     // refs to running oscillator/gain nodes for stop/cleanup
+  },
 
   cache: null,
   initCache: function() {
@@ -653,30 +673,49 @@ const G = {
       try {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       } catch (e) { /* silent */ }
+      if (this.audioCtx) {
+        // Cadena de routing: SFX/Music -> sub gain -> master gain -> destination.
+        // Esto permite mutear/atenuar grupos por separado y un fade global rapido.
+        this.masterGain = this.audioCtx.createGain();
+        this.musicGain = this.audioCtx.createGain();
+        this.sfxGain = this.audioCtx.createGain();
+        this.musicGain.gain.value = 0.0;   // arranca silenciado, fade-in al iniciar track
+        this.sfxGain.gain.value = 1.0;
+        this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.musicGain.connect(this.masterGain);
+        this.sfxGain.connect(this.masterGain);
+        this.masterGain.connect(this.audioCtx.destination);
+      }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
       try {
         this.audioCtx.resume();
       } catch (e) { /* silent */ }
     }
+    // Si el usuario ya esta en un estado donde toca musica y aun no arranco, arranca.
+    if (this.audioCtx && !this.music.track && this.musicEnabled && !this.muted) {
+      var t = this._musicTrackForState(this.state);
+      if (t) this.musicStart(t);
+    }
   },
 
   playTone: function(freq, duration, type, gain, delay) {
-    if (!this.audioCtx) return;
+    if (!this.audioCtx || !this.sfxEnabled || this.muted) return;
     var ctx = this.audioCtx;
+    var dest = this.sfxGain || ctx.destination;
     var t = ctx.currentTime + (delay || 0);
     var osc = ctx.createOscillator();
     var gn = ctx.createGain();
-    
+
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, t);
-    
+
     // Potencia del volumen incrementada un 1.6x para máxima claridad acústica
     gn.gain.setValueAtTime((gain || 0.45) * 1.6, t);
     gn.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    
+
     osc.connect(gn);
-    gn.connect(ctx.destination);
+    gn.connect(dest);
     osc.start(t);
     osc.stop(t + duration);
   },
@@ -722,13 +761,279 @@ const G = {
     }
   },
 
+  // =========================================================================
+  // MOTOR DE MUSICA PROCEDURAL (NO USA ARCHIVOS - 100% WEB AUDIO)
+  // Dos tracks ambient/synthwave generados en tiempo real con un secuenciador
+  // de "lookahead" (estandar de la industria de audio web). Loops de 4-8 bars
+  // que se evaluan paso a paso (16 pasos por bar = semicorcheas).
+  // =========================================================================
+  musicTracks: {
+    // TRACK MENU: ambient cosmico, 75 BPM, progresion Am - F - C - G (4 bars).
+    // Capas: pad triangulo (chord hold), bajo sine (root cada beat), arp sine
+    // de 4 notas que solo aparece en bars 3-4 para que el loop respire.
+    menu: {
+      bpm: 72,
+      stepsPerBeat: 4,           // 16 pasos por bar (semicorcheas)
+      barsPerLoop: 4,
+      // Cada chord = [root, third, fifth, octave] en Hz, octava media (3-4)
+      chords: [
+        [110.00, 130.81, 164.81, 220.00],  // Am  : A2 C3 E3 A3
+        [ 87.31, 110.00, 130.81, 174.61],  // F   : F2 A2 C3 F3
+        [130.81, 164.81, 196.00, 261.63],  // C   : C3 E3 G3 C4
+        [ 98.00, 123.47, 146.83, 196.00]   // G   : G2 B2 D3 G3
+      ],
+      voices: {
+        pad:  { type: 'triangle', gain: 0.055, attack: 1.2, release: 2.5 },
+        bass: { type: 'sine',     gain: 0.085, attack: 0.02, release: 0.5 },
+        arp:  { type: 'sine',     gain: 0.055, attack: 0.005, release: 0.35 }
+      },
+      // Pattern de arp por bar (16 steps). 0 = silencio, 1-4 = nota del chord (1=root...4=octave)
+      // Solo suena en bars 3-4 para que la progresion respire.
+      arpPattern: [
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 1: silencio
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 2: silencio
+        [3,0,2,0, 4,0,2,0, 3,0,2,0, 4,0,3,0],   // bar 3: arp activo
+        [3,0,2,0, 4,0,2,0, 4,0,3,0, 2,0,1,0]    // bar 4: arp variacion
+      ]
+    },
+    // TRACK GAMEPLAY: synthwave energetico, 104 BPM, 8 bars.
+    // Progresion vi-IV-V-vi (Am-F-G-Am) repetida con pequena variacion.
+    play: {
+      bpm: 104,
+      stepsPerBeat: 4,
+      barsPerLoop: 8,
+      chords: [
+        [110.00, 130.81, 164.81, 220.00],  // Am
+        [110.00, 130.81, 164.81, 220.00],  // Am
+        [ 87.31, 110.00, 130.81, 174.61],  // F
+        [ 87.31, 110.00, 130.81, 174.61],  // F
+        [ 98.00, 123.47, 146.83, 196.00],  // G
+        [ 98.00, 123.47, 146.83, 196.00],  // G
+        [110.00, 130.81, 164.81, 220.00],  // Am
+        [130.81, 164.81, 196.00, 261.63]   // C   (final flourish)
+      ],
+      voices: {
+        pad:  { type: 'triangle', gain: 0.045, attack: 0.4, release: 1.6 },
+        bass: { type: 'square',   gain: 0.060, attack: 0.005, release: 0.18 },
+        arp:  { type: 'sawtooth', gain: 0.040, attack: 0.005, release: 0.22 }
+      },
+      // Bass: octavas pulsantes en 8th notes (paso 0,2,4,6,8,10,12,14)
+      // Arp: melodia de lead en bars 5-8
+      arpPattern: [
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 1: pad+bass solos
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 2
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 3
+        [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],   // bar 4
+        [4,0,3,0, 2,0,3,0, 4,0,0,0, 3,0,2,0],   // bar 5: lead entra
+        [4,0,3,0, 2,0,1,0, 2,0,3,0, 4,0,0,0],   // bar 6
+        [3,0,4,0, 3,0,2,0, 3,0,4,0, 2,0,1,0],   // bar 7
+        [4,0,3,0, 4,0,3,0, 2,0,3,0, 4,4,0,0]    // bar 8: cierre
+      ]
+    }
+  },
+
+  _musicTrackForState: function(s) {
+    if (s === 'PLAYING') return 'play';
+    if (s === 'MENU' || s === 'LEVEL_SELECT' || s === 'SHOP' || s === 'PAUSED' ||
+        s === 'VICTORY' || s === 'GAME_OVER') return 'menu';
+    return null;
+  },
+
+  musicStart: function(trackName) {
+    if (!this.audioCtx || !this.musicEnabled || this.muted) return;
+    if (this.music.track === trackName) return;  // ya sonando
+    var ctx = this.audioCtx;
+    // Si hay track activo, fade-out rapido y reemplazo.
+    if (this.music.track) {
+      this.musicStop(0.25);
+    }
+    this.music.track = trackName;
+    this.music.step = 0;
+    this.music.nextStepTime = ctx.currentTime + 0.05;
+    // Fade-in del bus de musica
+    try {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, ctx.currentTime);
+      this.musicGain.gain.linearRampToValueAtTime(0.85, ctx.currentTime + 0.6);
+    } catch (e) { /* silent */ }
+    // Lanza scheduler. setInterval cada 25ms; ventana de lookahead 120ms.
+    var self = this;
+    if (this.music.schedulerTimer) clearInterval(this.music.schedulerTimer);
+    this.music.schedulerTimer = setInterval(function() { self._musicTick(); }, 25);
+  },
+
+  musicStop: function(fadeSec) {
+    var ctx = this.audioCtx;
+    if (!ctx) { this.music.track = null; return; }
+    var fade = (typeof fadeSec === 'number') ? fadeSec : 0.4;
+    if (this.musicGain) {
+      try {
+        this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+        this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, ctx.currentTime);
+        this.musicGain.gain.linearRampToValueAtTime(0.0, ctx.currentTime + fade);
+      } catch (e) { /* silent */ }
+    }
+    if (this.music.schedulerTimer) {
+      clearInterval(this.music.schedulerTimer);
+      this.music.schedulerTimer = null;
+    }
+    this.music.track = null;
+    this.music.step = 0;
+  },
+
+  _musicTick: function() {
+    if (!this.audioCtx || !this.music.track) return;
+    var track = this.musicTracks[this.music.track];
+    if (!track) return;
+    var ctx = this.audioCtx;
+    var stepDur = 60.0 / track.bpm / track.stepsPerBeat;
+    var totalSteps = track.barsPerLoop * track.stepsPerBeat * 4;  // 4 beats/bar
+    var lookahead = 0.12;  // 120ms
+
+    while (this.music.nextStepTime < ctx.currentTime + lookahead) {
+      this._musicScheduleStep(track, this.music.step, this.music.nextStepTime, stepDur);
+      this.music.step = (this.music.step + 1) % totalSteps;
+      this.music.nextStepTime += stepDur;
+    }
+  },
+
+  _musicScheduleStep: function(track, step, when, stepDur) {
+    var stepsPerBar = track.stepsPerBeat * 4;   // 16
+    var bar = Math.floor(step / stepsPerBar);
+    var stepInBar = step % stepsPerBar;
+    var chord = track.chords[bar % track.chords.length];
+
+    // BASS: en track menu suena cada beat (step 0,4,8,12) con la fundamental.
+    //       en track play suena cada 8th (step 0,2,4,6,8,10,12,14) alternando root/octava.
+    if (this.music.track === 'menu') {
+      if (stepInBar % 4 === 0) {
+        this._musicNote(track.voices.bass, chord[0], when, stepDur * 3.5);
+      }
+    } else {
+      if (stepInBar % 2 === 0) {
+        var bassFreq = (stepInBar % 4 === 0) ? chord[0] : chord[0] * 2;
+        this._musicNote(track.voices.bass, bassFreq, when, stepDur * 1.6);
+      }
+    }
+
+    // PAD: chord hold solo en step 0 de cada bar (cubre todo el bar con release largo)
+    if (stepInBar === 0) {
+      this._musicNote(track.voices.pad, chord[0] * 2, when, stepDur * stepsPerBar * 0.95);
+      this._musicNote(track.voices.pad, chord[1] * 2, when, stepDur * stepsPerBar * 0.95);
+      this._musicNote(track.voices.pad, chord[2] * 2, when, stepDur * stepsPerBar * 0.95);
+    }
+
+    // ARP / LEAD: usa arpPattern[bar % patternLen][stepInBar]
+    var patternRow = track.arpPattern[bar % track.arpPattern.length];
+    var noteIdx = patternRow[stepInBar];
+    if (noteIdx > 0) {
+      var f = chord[noteIdx - 1] * (this.music.track === 'menu' ? 4 : 4);  // dos octavas arriba para brillo
+      this._musicNote(track.voices.arp, f, when, stepDur * 1.8);
+    }
+  },
+
+  _musicNote: function(voice, freq, when, dur) {
+    if (!this.audioCtx || !this.musicGain) return;
+    var ctx = this.audioCtx;
+    var osc = ctx.createOscillator();
+    var gn = ctx.createGain();
+    osc.type = voice.type;
+    osc.frequency.setValueAtTime(freq, when);
+    var atk = voice.attack || 0.005;
+    var rel = voice.release || 0.2;
+    var peak = voice.gain;
+    // Envelope ADSR simplificado (AR + sustain en peak durante dur)
+    gn.gain.setValueAtTime(0.0001, when);
+    gn.gain.exponentialRampToValueAtTime(peak, when + atk);
+    gn.gain.setValueAtTime(peak, when + Math.max(atk, dur - rel));
+    gn.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(gn);
+    gn.connect(this.musicGain);
+    osc.start(when);
+    osc.stop(when + dur + 0.05);
+  },
+
+  // =========================================================================
+  // CONTROLES DE AUDIO (UI)
+  // =========================================================================
+  toggleMute: function() {
+    this.muted = !this.muted;
+    this.applyAudioState();
+    this.save();
+    this.updateMuteUI();
+  },
+
+  toggleMusic: function() {
+    this.musicEnabled = !this.musicEnabled;
+    this.applyAudioState();
+    this.save();
+    this.updateMuteUI();
+  },
+
+  toggleSfx: function() {
+    this.sfxEnabled = !this.sfxEnabled;
+    this.save();
+    this.updateMuteUI();
+  },
+
+  applyAudioState: function() {
+    if (!this.audioCtx) return;
+    var ctx = this.audioCtx;
+    // Master mute: corta todo de un tajo.
+    try {
+      this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.masterGain.gain.linearRampToValueAtTime(this.muted ? 0 : 1, ctx.currentTime + 0.15);
+    } catch (e) { /* silent */ }
+    // Musica activa segun toggle y estado actual.
+    if (!this.musicEnabled || this.muted) {
+      if (this.music.track) this.musicStop(0.3);
+    } else {
+      var t = this._musicTrackForState(this.state);
+      if (t && this.music.track !== t) this.musicStart(t);
+    }
+  },
+
+  updateMuteUI: function() {
+    var allOn = !this.muted && this.musicEnabled;
+    var symbol = this.muted ? '\u266B\u0338' : '\u266B';   // ♫ con strike si muted
+    // Boton del HUD
+    var hudBtn = document.getElementById('muteBtn');
+    if (hudBtn) {
+      hudBtn.textContent = this.muted ? '\u2715' : '\u266B';
+      hudBtn.style.color = this.muted ? '#ff6b6b' : '#7df9ff';
+      hudBtn.style.borderColor = this.muted ? 'rgba(255,107,107,0.6)' : 'rgba(125,249,255,0.6)';
+      hudBtn.title = this.muted ? 'Activar audio' : 'Silenciar todo';
+    }
+    // Boton del menu
+    var menuBtn = document.getElementById('menuMuteBtn');
+    if (menuBtn) {
+      menuBtn.textContent = this.muted ? '\u2715' : '\u266B';
+      menuBtn.style.color = this.muted ? '#ff6b6b' : '#7df9ff';
+      menuBtn.style.borderColor = this.muted ? 'rgba(255,107,107,0.6)' : 'rgba(125,249,255,0.6)';
+    }
+    // Toggles del panel de pausa
+    var mTog = document.getElementById('musicToggle');
+    if (mTog) {
+      mTog.textContent = 'MUSICA: ' + (this.musicEnabled ? 'ON' : 'OFF');
+      mTog.style.opacity = this.musicEnabled ? '1' : '0.55';
+    }
+    var sTog = document.getElementById('sfxToggle');
+    if (sTog) {
+      sTog.textContent = 'EFECTOS: ' + (this.sfxEnabled ? 'ON' : 'OFF');
+      sTog.style.opacity = this.sfxEnabled ? '1' : '0.55';
+    }
+  },
+
   save: function() {
     var data = {
       stardust: this.stardust,
       unlockedLevels: this.unlockedLevels,
       bestScores: this.bestScores,
       unlockedSkins: this.unlockedSkins,
-      equippedSkin: this.equippedSkin
+      equippedSkin: this.equippedSkin,
+      musicEnabled: this.musicEnabled,
+      sfxEnabled: this.sfxEnabled,
+      muted: this.muted
     };
     try { localStorage.setItem('neogravity_premium_ultimate_save', JSON.stringify(data)); } catch (e) { /* silent */ }
     
@@ -765,6 +1070,9 @@ const G = {
       if (data.bestScores) this.bestScores = data.bestScores;
       if (data.unlockedSkins) this.unlockedSkins = data.unlockedSkins;
       if (data.equippedSkin) this.equippedSkin = data.equippedSkin;
+      if (typeof data.musicEnabled === 'boolean') this.musicEnabled = data.musicEnabled;
+      if (typeof data.sfxEnabled === 'boolean') this.sfxEnabled = data.sfxEnabled;
+      if (typeof data.muted === 'boolean') this.muted = data.muted;
       while (this.unlockedLevels.length < 10) this.unlockedLevels.push(false);
       while (this.bestScores.length < 10) this.bestScores.push(0);
     } catch (e) { /* silent */ }
@@ -784,6 +1092,12 @@ const G = {
     if (s === 'MENU') this.updateMenuUI();
     if (s === 'SHOP') this.updateShopUI();
     if (s === 'LEVEL_SELECT') this.updateLevelSelectUI();
+
+    // Cambio de track de musica segun el nuevo estado
+    if (this.audioCtx && this.musicEnabled && !this.muted) {
+      var nextTrack = this._musicTrackForState(s);
+      if (nextTrack && this.music.track !== nextTrack) this.musicStart(nextTrack);
+    }
   },
 
   showLevelSelect: function() {
@@ -2249,8 +2563,16 @@ const G = {
   },
 
   onVisChange: function() {
-    if (document.hidden && this.state === 'PLAYING') {
-      this.pause();
+    if (document.hidden) {
+      if (this.state === 'PLAYING') this.pause();
+      // Pausa la musica cuando la pestana esta oculta para no consumir bateria.
+      if (this.music.track) this.musicStop(0.1);
+    } else {
+      // Al volver, restaura el track del estado actual si corresponde.
+      if (this.audioCtx && this.musicEnabled && !this.muted) {
+        var t = this._musicTrackForState(this.state);
+        if (t) this.musicStart(t);
+      }
     }
   },
 
@@ -2283,6 +2605,7 @@ const G = {
     this.unlockedLevels[0] = true;
 
     this.updateMenuUI();
+    this.updateMuteUI();
     this.setState('MENU');
 
     requestAnimationFrame(function(t) { self.loop(t); });
